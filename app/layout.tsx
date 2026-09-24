@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LaVita",
-  description: "Your personal command center · 今日行动、目标与生活记录",
+  title: "Aevia",
+  description: "Aevia · Personal Life OS — 时间、行动与长期成长",
   other: {
     "codex-preview": "development",
   },

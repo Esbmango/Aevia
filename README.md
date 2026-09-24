@@ -1,6 +1,6 @@
-# LaVita
+# Aevia
 
-Private personal workspace for daily missions, tasks, calendar events, quarterly goals, books, workout plans and logs, finances, and notes.
+A private Personal Life OS: Today, Timeline, and Life connect daily action to long-term goals and projects. Reward points remain independent from Momentum trends.
 
 ## Run locally
 
@@ -39,3 +39,12 @@ WebMCP exposes a read-only today summary and a tool to stage a new to-do editor.
 
 ## Activity timing
 Custom activities have server-timestamped start/stop sessions. One active session per account; revision checks prevent concurrent overlap. The timer survives closing the page. Weekly reports use Monday–Sunday in America/New_York, clip cross-week sessions, account for DST, and put elapsed but untracked time in Other. The current week excludes future time. Completed weeks are derived from saved sessions without requiring a notification scheduler. Legacy state saves preserve all timing data.
+
+## Life line and linked progress
+Today prioritizes tasks, events, spending, fitness, and Focus; longer-term progress follows. Timeline combines existing records, recurring events, target dates, completed actions, and time sessions in a seven-day window around any selected date. Life contains goals, projects, reading, fitness, finance, notes, and settings.
+
+Link tasks, daily objectives, books, or workouts to a goal/project and choose a percentage contribution. Full daily completion or Bonus earns that contribution; partial completion earns reward points only. Credits are keyed by action (daily objectives also by date), so retries cannot duplicate them, and undo withdraws the credit. Target progress is the manual baseline plus contributions, capped at 100%. Historical contributions retain their amount even if the source is edited later.
+
+Momentum compares completion counts across the latest two complete seven-day windows and shows recorded time separately. It is not a combined life score. No-data states never fabricate progress. Existing point rewards and accumulated records are retained.
+
+The sidebar slogan is editable, with dated prior versions, restore-to-editor, and confirmed history deletion. It is saved with the account in D1. State version 2 supplies defaults for old records and rejects writes from outdated clients to avoid dropping new fields. The database schema is unchanged. The opening animation joins two rails at the center and respects reduced-motion preferences.
