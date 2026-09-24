@@ -4,7 +4,18 @@ Private personal workspace for daily missions, tasks, calendar events, quarterly
 
 ## Run locally
 
-Install dependencies with the Sites installer, then `npm run dev`. The portable Sites preview supplies a development-only identity. Production requests require the platform's authenticated user headers; user records are isolated by that identity.
+Requires Node.js 22.13 or newer. From a fresh clone:
+
+```sh
+npm run install:ci
+npm run build
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_futuristic_magneto.sql
+npm run dev
+```
+
+Run the SQL command only when initializing a fresh local database. Open the local URL printed by the development server. Keep this development server bound to localhost. GitHub stores the source; production hosting and authentication remain on Sites.
+
+ The portable Sites preview supplies a development-only identity. Production requests require the platform's authenticated user headers; user records are isolated by that identity.
 
 ## Persistence
 
