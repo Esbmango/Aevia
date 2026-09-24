@@ -1,4 +1,4 @@
-# Life Ops
+# LaVita
 
 Private personal workspace for daily missions, tasks, calendar events, quarterly goals, books, workout plans and logs, finances, and notes.
 
@@ -25,3 +25,6 @@ Generate migrations with `npm run db:generate`. For local preview, build once an
 Manual finance entries; no bank integration or exchange-rate conversion. To-do due dates appear in-app; there are no OS push notifications. Reading/workout-to-goal automatic progress and an AI chat assistant are future additions. All primary records support editable text. Data can be exported as JSON from Settings. The current per-account save payload is limited to 2 MB and reports an error before exceeding it.
 
 WebMCP exposes a read-only today summary and a tool to stage a new to-do editor. It never silently commits a task.
+
+## Activity timing
+Custom activities have server-timestamped start/stop sessions. One active session per account; revision checks prevent concurrent overlap. The timer survives closing the page. Weekly reports use Monday–Sunday in America/New_York, clip cross-week sessions, account for DST, and put elapsed but untracked time in Other. The current week excludes future time. Completed weeks are derived from saved sessions without requiring a notification scheduler. Legacy state saves preserve all timing data.
