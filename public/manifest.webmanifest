@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Aevia",
-  "short_name": "Aevia",
+  "name": "AETIVA",
+  "short_name": "AETIVA",
   "description": "Personal Life OS — your time, direction and long-term growth.",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#101619",
-  "theme_color": "#101619",
+  "background_color": "#1D1C1A",
+  "theme_color": "#1D1C1A",
   "icons": [
     {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
     {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
