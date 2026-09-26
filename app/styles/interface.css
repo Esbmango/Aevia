@@ -50,3 +50,10 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 @media(max-width:767px){
  .quick-add-dialog[data-slot=dialog-content]{left:max(16px,env(safe-area-inset-left))!important;right:max(16px,env(safe-area-inset-right))!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom));width:auto!important;max-width:none!important;margin:0;translate:none!important;transform:none!important;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));transform-origin:center bottom}
 }
+/* Command positioning belongs to a viewport frame, not the animated dialog.
+   No percentage translate utilities are attached to this Radix content. */
+.command-dialog-frame{position:fixed;inset:0;z-index:50;display:grid;place-items:center;box-sizing:border-box;padding:16px;pointer-events:none}
+.command-dialog-frame>.command-dialog-content[data-slot=dialog-content]{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-width:580px!important;margin:0!important;translate:none!important;transform:none!important;-webkit-transform:none!important;pointer-events:auto;max-height:calc(100dvh - 32px);overflow:auto;-webkit-backdrop-filter:none;backdrop-filter:none;animation:command-dialog-fade 180ms var(--ease-precise) both!important}
+@keyframes command-dialog-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:767px){.command-dialog-frame{align-items:end;padding: max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.command-dialog-frame>.command-dialog-content[data-slot=dialog-content]{max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.command-dialog-frame>.command-dialog-content[data-slot=dialog-content]{animation:none!important}}
