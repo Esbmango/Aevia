@@ -27,3 +27,26 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 .time-quick{border-top:2px solid var(--aetiva-blueprint);padding-block:var(--space-6)}
 :root,:root[data-theme]{--boot-accent:var(--aetiva-cobalt)}
 [data-slot=sidebar-menu-button][data-active=true]::before{left:-12px;top:50%;bottom:auto;height:2px;width:16px}
+/* Focused polish: structure stays quiet; only state and direction use Cobalt. */
+[data-slot=sidebar-menu-button]::before,[data-slot=sidebar-menu-button]::after{content:none;border:0;box-shadow:none;background:none;inset:auto;transform:none;clip-path:none}
+[data-slot=sidebar-menu-button][data-active=true]::before{content:'';position:absolute;left:-8px;top:50%;bottom:auto;width:2px;height:18px;translate:0 -50%;border:0;border-radius:1px;background:var(--aetiva-cobalt);box-shadow:none}
+[data-slot=sidebar-menu-button][data-active=true]::after{content:'';position:absolute;left:-10px;top:calc(50% - 12px);width:6px;height:6px;border:0;border-radius:50%;background:var(--aetiva-cobalt);box-shadow:none}
+[data-slot=sidebar-menu-button][data-active=true]{color:var(--foreground);outline:none;font-weight:600}
+[data-slot=sidebar-menu-button]:focus-visible{outline:2px solid var(--aetiva-cobalt);outline-offset:4px}
+[data-slot=button][data-variant=outline],[data-slot=button][data-variant=default]{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;color:var(--foreground)}
+[data-slot=button][data-variant=default]{color:var(--aetiva-cobalt)}
+[data-slot=button][data-variant=outline]:hover,[data-slot=button][data-variant=default]:hover{background:transparent;border-bottom-color:var(--aetiva-cobalt);color:var(--aetiva-cobalt)}
+.quick-grid>[data-slot=button]{position:relative;border-bottom:1px solid var(--border);padding-inline:0 20px}
+.quick-grid>[data-slot=button]::after{content:'';position:absolute;right:0;top:50%;width:10px;height:1px;background:var(--aetiva-cobalt);transform-origin:left;transform:scaleX(.6);transition:transform var(--motion-control) var(--ease-precise)}
+.quick-grid>[data-slot=button]:hover::after,.quick-grid>[data-slot=button]:focus-visible::after{transform:scaleX(1)}
+.quick-grid>[data-slot=button]:hover{background:transparent}
+.editor button[type=submit],.motto-save,.install-aevia>[data-slot=button]{background:var(--aetiva-cobalt);color:var(--primary-foreground);border:0;border-radius:var(--radius-button)}
+.editor button[type=submit]:hover,.motto-save:hover,.install-aevia>[data-slot=button]:hover{background:var(--aetiva-cobalt);color:var(--primary-foreground)}
+.line-node::before{width:1px;background:var(--border);opacity:1}.life-line-day.is-now .line-node::before{width:2px;background:var(--aetiva-cobalt)}
+.line-node::after{border-color:var(--aetiva-blueprint)}.time-quick{border-top:1px solid var(--border)}
+.mission-meta span{color:color-mix(in srgb,var(--module-accent,var(--muted-foreground)) 35%,var(--muted-foreground))}
+.progress-motion{height:2px}.daily-progress{height:2px}.sidebar-life-line i{background:var(--border)}
+/* Mobile command sheet uses edge anchoring, never stacked centering transforms. */
+@media(max-width:767px){
+ .quick-add-dialog[data-slot=dialog-content]{left:max(16px,env(safe-area-inset-left))!important;right:max(16px,env(safe-area-inset-right))!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom));width:auto!important;max-width:none!important;margin:0;translate:none!important;transform:none!important;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));transform-origin:center bottom}
+}
