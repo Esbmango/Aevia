@@ -1,6 +1,6 @@
 # AETIVA-ML-001 implementation plan
 
-This change implements **Milestone 1 only**, after auditing existing components. Each later milestone requires its own implementation, verification and review. No speculative services, ML dependencies or UI redesign are included.
+The original change implemented **Milestone 1 only**, after auditing existing components. Each later milestone requires its own implementation, verification and review. The subsequent privacy extension adds a mandatory gate before M2; it does not start model training or redesign the existing screens.
 
 ## Exact M1 file scope
 
@@ -34,3 +34,12 @@ Tests use synthetic data only. Reopening an injected persistence adapter verifie
 Before creating training examples, define explicit decision/observation coverage, stable recurrence-instance IDs, undo/reopen semantics and matured outcome windows. Existing snapshots cannot supply trustworthy historical negatives. A cold-start interface should return unavailable probabilities or transparent rules, without inventing learned confidence. Build the training/evaluation harness on labeled synthetic scenarios for correctness, but keep production learned inference unavailable until real authorized data meets adequacy checks.
 
 Preserve independent AETIVA operation throughout. Laurentina integration stays an optional adapter; do not duplicate behavioral records or modify its repository.
+
+
+## Mandatory privacy extension — implemented before M2
+
+New files: `lib/behavior/{account,audit,browser-session,decision-schema,vault}.ts`, `app/api/behavior-identity/route.ts`, `components/behavior-privacy.tsx`, `tests/behavior/privacy.test.ts`, and the privacy threat-model, decision-trace and verification documents.
+
+Updated: existing behavioral schema/store/storage/exports, test fixture/runner, Settings composition/styles, README and the four M1 documents. No dependencies, database migrations, reward/task mutations or Laurentina files change.
+
+The extension adds an encrypted local vault, authenticated account binding, separate purpose flags, fail-closed decision audit, bounded traces with deletion lineage, user overrides and Settings controls. The only supported decision is an explicit-request deterministic rule; it is not a trained model or completion of M3. Automatic task collection, M2 training and M3–M5 learning workflows remain pending. See `privacy-verification.md` for actual verification and residual gaps.

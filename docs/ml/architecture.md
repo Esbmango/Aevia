@@ -1,87 +1,90 @@
 # AETIVA Behavioral Intelligence Engine — architecture
 
-Status: **Milestone 1 implemented. Milestones 2–5 planned.** No trained model, outcome predictor, intervention policy, LLM integration, or automatic task collection exists yet. AETIVA continues to function independently. The product principle is **Incomplete, but directed.**
+Status: **M1 data foundation plus mandatory privacy/audit gate implemented. M2 training remains disabled.** There is no trained personalized model, outcome probability predictor, LLM integration, automatic task collection or bandit. AETIVA remains independent of Laurentina. The product principle is **Incomplete, but directed.**
 
 ## Repository audit
 
-The existing application is React 19 / TypeScript on Vinext, with App Router conventions, Zod validation and Cloudflare D1 via Drizzle. `app/page.tsx` owns the interactive workspace; `components/life-editor.tsx` edits records. `lib/life.ts`, `lib/life-os.ts` and `lib/time.ts` implement tasks, recurrence, linked progress, points, timeline and activity timing. Activity timing is not an explicit task-start history.
+The application uses React 19 / TypeScript on Vinext, Zod, and Cloudflare D1 via Drizzle. `app/page.tsx` owns the workspace; `components/life-editor.tsx` edits records. `lib/life.ts`, `lib/life-os.ts` and `lib/time.ts` implement tasks, recurrence, points, linked progress and timing. Authenticated state/timer APIs remain separate from behavioral storage. Existing snapshots cannot establish historical starts, blockage or abandonment and are not converted into invented events.
 
-`app/api/state/route.ts` persists versioned per-account snapshots with optimistic revision checks. `app/api/timer/route.ts` timestamps activity sessions. `app/chatgpt-auth.ts` obtains a trusted site-scoped identity from the platform; that identity is not currently exposed to the browser. `lib/storage.ts` supplies the existing D1 binding. The UI also stores device-local appearance preferences. Existing tests cover PWA/offline behavior.
+M1 supplied structured events, localStorage transactions, feature extraction and tests, but no encryption, trusted browser identity, distinct training/sharing consent, decision evidence, validation gate or user controls. The [threat model and gap assessment](privacy-threat-model.md) was written before this privacy extension. No new dependencies, database migrations or Laurentina changes were needed.
 
-There was no structured behavioral event log, training pipeline, feature layer, ML model, or LLM adapter. Existing snapshots cannot establish when a task was first started, blocked, or abandoned. They must not be converted into invented historical events. The new foundation reuses TypeScript, Zod and Node's test runner without additional dependencies, migrations, services or frameworks.
+## Current components
 
-## Implemented boundaries
-
-| Component | Current implementation |
+| Component | Files and responsibility |
 | --- | --- |
-| Event validation | `lib/behavior/schema.ts`: strict, versioned event and snapshot schemas |
-| Identity adapter | `lib/behavior/identity.ts`: salted pseudonymous ID derivation from an opaque authenticated subject |
-| Storage adapter | `lib/behavior/storage.ts`: atomic snapshot transactions using browser localStorage + Web Locks; injectable test adapter |
-| Event store | `lib/behavior/store.ts`: opt-in collection, idempotency, retention, deletion, partition checks, graceful errors |
-| Shared features | `lib/behavior/features.ts`: deterministic point-in-time observations, independent of model training |
-| Public entry | `lib/behavior/index.ts` |
+| Event/schema layer | `lib/behavior/schema.ts`: 13 strict events, minimized context, consent, account snapshot |
+| Atomic persistence | `storage.ts`: transaction contract and synthetic adapter; legacy plaintext browser factory now returns unavailable |
+| Encrypted vault | `vault.ts`: AES-GCM, passphrase-derived memory-only key, fresh IVs, account-bound AAD, lock/rekey |
+| Account binding | `account.ts`, `app/api/behavior-identity/route.ts`: trusted platform subject → pseudonymous namespace; no-store response |
+| Browser lifecycle | `browser-session.ts`: authenticated identity checks before/after operations, no behavioral network payload |
+| Event lifecycle | `store.ts`: retention, deletion, consent/revocation, atomic decision storage and invalidation |
+| Shared features | `features.ts`: time-cutoff observations, no fabricated probabilities |
+| Decision evidence | `decision-schema.ts`: bounded structured `DecisionTrace` |
+| Mandatory audit | `audit.ts`: version allowlist, consent/provenance/output/explanation checks, no-action fallback, release gates |
+| Transparency UI | `components/behavior-privacy.tsx`: Settings controls and reusable decision disclosure |
 
 ```text
-Future authenticated task-flow adapter (M5)
-       ↓ explicit consent + allowlisted context
-BehavioralEventStore → local atomic account snapshot
-       ↓ validated retained events
-extractBehavioralFeatures(events, {userId, asOf, taskId})
-       ├── TaskOutcomePredictor                 [M2 planned]
-       ├── InterventionPolicy                  [M3 planned]
-       └── DecompositionSelectionPolicy        [M4 planned]
-                     ↑ candidates
-          DecompositionCandidateGenerator      [M4 planned]
+Trusted authentication → same-origin namespace endpoint (no behavioral payload)
+       ↓ user-held passphrase + purpose-specific consent
+BehavioralSession → encrypted atomic account snapshot
+       ↓ current consent + eligible observations
+Known rule / future candidate → enforceDecisionGate
+       ├── passes → mechanism-derived explanation + DecisionTrace
+       └── critical failure → safe-none-v1 (no probability, no personalized action)
+       ↓ persisted only with collection + personalization consent
+Settings transparency → inspect / export / override / revoke / erase
 ```
 
-Collection does not call a predictor or train a model. No code in this module sends data over the network. No task UI or server endpoint imports the module yet. Users' task records and their current experience are unchanged by M1.
+All production learned predictions, training and external behavioral transfers are release-disabled. No function sends behavioral records to a server, provider, analytics system or Laurentina. The sole network operation in this subsystem is a same-origin identity GET, before and after protected UI operations. Ordinary task syncing remains cloud-based and independent.
 
-## Current interfaces
+## Interfaces
 
 ```ts
-pseudonymousUserId(authenticatedSubject, installationSalt): Promise<string>
-createBrowserBehavioralStore(pseudonymousUserId): BehavioralEventStore
+BehavioralSession.unlock(passphrase): Promise<BehavioralSession>
+session.run(store => store.read())
+session.changePassphrase(newPassphrase)
+session.lock()
+eraseCurrentBehavioralVault() // Authenticated, scoped, explicit user action; works while locked.
 
-store.configure(preferences): Promise<Result<Preferences>>
-store.record(input): Promise<Result<RecordReceipt>>
-store.read(): Promise<Result<Snapshot>>
-store.deleteTask(taskInstanceId): Promise<Result<number>>
-store.deleteAll(): Promise<Result<null>>
+store.configure(preferences)
+store.record(input)
+store.read()                 // Prunes and re-audits retained decisions.
+store.decide(candidate?)     // Mandatory gate; default is the registered explicit-request rule.
+store.overrideDecision(id, {action, correction, timestamp})
+store.revoke()
+store.deleteTask(taskInstanceId)
+store.deleteAll()
 
-extractBehavioralFeatures(events, {
-  userId, asOf, taskId?, includeSynthetic?
-})
+extractBehavioralFeatures(events, {userId, asOf, taskId?, includeSynthetic?})
+auditCandidate(candidate, snapshot, now)
+enforceDecisionGate(candidate, snapshot, now)
+auditEvaluationReport(report, now) // Preflight only; cannot enable models.
 ```
 
-`Result` is either `{ok: true, value}` or `{ok: false, code}`. Codes are `invalid_input`, `unavailable`, `corrupt_or_unsupported`, and `conflict`. A successful `record` reports `recorded`, `duplicate`, `disabled`, `expired`, or `outside_retained_window`. Only retained records have an `event` receipt. Callers must inspect results, never assume persistence succeeded. Schema validation/feature extraction and invalid identity construction throw for programming/input errors; store I/O failures return results. Future adapters must catch boundary failures so ordinary tasks remain usable.
+Store APIs return `{ok:true,value}` or `{ok:false,code}` (`invalid_input`, `unavailable`, `corrupt_or_unsupported`, `conflict`). Storage failure never yields a positive reliable prediction: UI hides the result and reports that ordinary tasks remain available. Candidate validation failures produce a structured no-action fallback. Invalid schema/identity programming inputs can throw at validation boundaries; the session/UI catch failures and lock.
 
-`AtomicStorage.transaction(key, update)` provides serialized, atomic read/modify/write for a single partition. Alternative backends must preserve that contract. Injected clocks make retention and test scenarios reproducible. Browser storage requires a secure context with Web Locks and available localStorage. If either is unavailable, the optional subsystem reports unavailable; it does not silently switch to ephemeral storage or a remote service.
+`AtomicStorage.transaction` serializes asynchronous read/modify/write under an exclusive Web Lock per partition. Browser production code uses `EncryptedVault`; low-level plaintext/in-memory adapters remain injectable for tests and are not a browser security boundary. No browser UI imports them. The old `createBrowserBehavioralStore` is intentionally locked/unavailable so old callers cannot accidentally start plaintext collection. No runtime model-training dependency exists.
 
-## Privacy, isolation and lifecycle
+## Privacy and lifecycle
 
-Collection and interventions both default **off**. M1 persists preferences programmatically; user-facing controls and authenticated account wiring are M5. Enabling collection never enables intervention delivery. M1 records supplied intervention observations but never sends notifications or chooses actions.
+Collection, local personalization, intervention permission, model training and external transfer are separate flags, all default false. Settings exposes the first three; training and transfer remain unavailable, and `configure` refuses to enable them. `revoke` disables all flags, increments consent revision and removes decisions. Disabling collection alone keeps existing events until retention/deletion but stops use and clears decisions. No task render, save or Focus action emits a behavioral event yet.
 
-A future authenticated adapter must acquire the subject from trusted authentication, generate and persist a random installation salt (at least 32 characters), and derive the pseudonymous ID. Do not pass email, names or user-entered account IDs. M1's identity function does not fetch authentication or persist the salt. Do not ship UI tracking before the authenticated adapter and consent controls exist. The raw subject is not stored in events.
+The namespace endpoint derives an opaque site-scoped pseudonym from the existing trusted server identity, not client-supplied account fields, names or email. A client namespace is not server authorization. The browser checks the current authenticated account before an operation and before exposing its result; mismatch or failed authentication locks the session. Settings also drops plaintext/key references on navigation/unmount, page hiding, cross-tab changes and five minutes of inactivity. These controls cover normal account transitions; they do not defeat malicious same-origin code or all session-race/OS threats.
 
-Keys are `aetiva.behavior.v1.<pseudonymous-user-id>`. Reads validate ownership of both snapshot and every event. Writes always bind the store's identity. Account A's API calls cannot read or delete B's partition. This is **logical application isolation, not encryption or a security boundary against same-origin scripts, browser-profile access, or XSS**. Shared-browser privacy requires account-switch gating and an explicit local-data removal option in M5. No client partition identifier may authorize future server access.
+A passphrase (12–1024 characters; a long independent passphrase is recommended) derives a non-extractable AES-256-GCM key with PBKDF2-SHA-256, 600,000 iterations and a random 16-byte salt. Every write uses a fresh 12-byte IV and authenticates the account partition and envelope version. The key/passphrase is not persisted. Rekeying atomically re-encrypts the same snapshot. Forgetting the passphrase requires erasure; there is no escrow or recovery. JavaScript reference clearing is not guaranteed memory zeroization.
 
-Retention defaults to 90 days, configurable from 1–365 days, with 2,000 retained events by default (10–5,000 configurable). Enforcement is lazy on store access: closing the browser prevents scheduled deletion, and the next access prunes expired records before returning them. The newest events by occurrence time, ingestion time, then ID survive count limits. `historyTruncated` stays true after retention, capacity or task deletion. A full erase resets consent to off. Disabling collection retains past data until retention/deletion; it is distinct from deleting data.
+Events and traces share the same encrypted snapshot. Default event retention is 90 days (1–365 configurable), with 2,000 events (10–5,000 configurable). Decisions have a shorter maximum of seven days and 50 records, never longer than event retention. Any event removal increments `dataEpoch` and clears all derived traces conservatively. Consent changes increment `consentRevision` and clear traces. No independent feature cache, prediction cache, training dataset or model artifact exists to retain deleted information. Future artifacts must use the same generation gates and deletion contract before they may be enabled.
 
-Browser localStorage persists across reloads but can be cleared or denied by the browser. Snapshots are limited to 2 MB; quota failures return unavailable and leave the prior snapshot intact. Writes use one exclusive Web Lock per account across tabs. Unsupported/corrupt snapshots are not overwritten; explicit deletion can recover. Backups, device synchronization and recovery from browser deletion are not implemented.
+Retention runs on access, not while the browser is closed/locked. Encrypted data may remain on disk beyond the retention interval until the next unlock/read. Full deletion removes the encrypted partition, consent and audit evidence. Downloaded exports and browser/OS backups cannot be recalled or guaranteed erased. Exports are explicit plaintext local downloads and are labeled accordingly.
 
-## Future replaceable modules
+## Rule and explanation scope
 
-The following contracts are design targets, **not callable exports in M1**:
+`blocked-step-v1` considers only the count of eligible `step_blocked` events during the last seven days. Two or more → offer a smaller step; otherwise → no adjustment. It does not infer motivation, health, success probability or causality. `safe-none-v1` consumes no behavioral history and gives no personalized action. Every explanation is generated from the same recomputed rule predicate. An LLM-provided retrospective narrative is rejected.
 
-- `predictTaskOutcome(userId, taskFeatures, context)` → independently optional start and conditional completion probabilities, reliability, version, source (`rule`, `statistical_baseline`, `trained_model`). Cold-start rules must not fabricate calibrated probabilities.
-- `chooseIntervention(userId, context, candidateActions)` → action, reason, policy version and fallback status. Start with deterministic rules, then observational outcome statistics; an opt-in bandit remains disabled until offline evaluation and safety gates pass.
-- `generateTaskBreakdowns(task, context)` via a provider-neutral generator adapter → micro/balanced/coarse candidates. Include a deterministic mock with explicit provenance and unavailable-provider fallback.
-- `selectTaskBreakdown(userId, task, candidates, context)` → chosen candidate, reason and version. Preserve the original goal and revisions; changing steps requires user acceptance.
+The future full `predictTaskOutcome`, `chooseIntervention`, candidate-generation and decomposition-ranking interfaces remain separate planned modules. This small explicit-request rule validates the audit path; it is not a completed personalized intervention learner or M3.
 
-## Today and Laurentina integration notes
+## Integration gates for Today and Laurentina
 
-M5 will add explicit opt-in controls and authenticated local identity resolution. Only committed, observable task actions should emit events; render effects, failed saves and retries must not duplicate them. Stable action IDs should survive a save retry. Task instances and steps need stable IDs; current editable subtask arrays are not sufficient for immutable event lineage. Repeated tasks must have distinct occurrence IDs. Undo/reopen semantics need explicit design before supervised labels are generated.
+Before automatic collection, assign immutable task/step/occurrence/action IDs, track only committed observable actions with consent, and define undo/reopen semantics. No starts should be inferred from completions or Focus sessions. Before training, implement trustworthy observation coverage and matured/censored labels. Before learned prediction admission, bind a reviewed model artifact and feature version to held-out evaluation/calibration evidence; metadata assertions alone are not proof.
 
-Do not treat a Focus timer as proof of a task start or a deleted task as an abandonment. Do not backfill starts from completion snapshots. Track voluntary energy only when supplied, never infer health or other sensitive attributes. Store privacy controls must be separate from existing cloud task export controls.
-
-Laurentina is a future optional adapter for routing, identity and memory. AETIVA owns the behavioral event IDs and store. Any authorized exchange must retain event IDs/schema versions and provenance, with idempotent import and an explicit identity mapping. Do not mirror the log into a second competing source of truth. No Laurentina code, dependency or repository is changed by this milestone.
+Laurentina remains an optional future adapter. AETIVA retains canonical event IDs and provenance; any future exchange requires specific transfer consent, destination/purpose restrictions and idempotent identity mapping. No current behavioral information is added to the existing WebMCP task summaries. No Laurentina repository or dependency is modified.

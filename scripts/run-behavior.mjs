@@ -17,4 +17,4 @@ mkdirSync(output, {recursive: true});
 const sources = ['lib/behavior', 'tests/behavior'].flatMap(dir => readdirSync(path.join(root, dir)).filter(file => file.endsWith('.ts')).map(file => `${dir}/${file}`));
 run(['node_modules/typescript/bin/tsc', '--module', 'commonjs', '--moduleResolution', 'node', '--target', 'ES2022', '--esModuleInterop', '--skipLibCheck', '--strict', '--outDir', output, '--rootDir', '.', ...sources]);
 writeFileSync(path.join(output, 'package.json'), '{"type":"commonjs"}\n');
-run(mode === 'test' ? ['--test', path.join(output, 'tests/behavior/foundation.test.js')] : ['scripts/behavior-demo.mjs']);
+run(mode === 'test' ? ['--test', ...readdirSync(path.join(output, 'tests/behavior')).filter(file => file.endsWith('.test.js')).map(file => path.join(output, 'tests/behavior', file))] : ['scripts/behavior-demo.mjs']);

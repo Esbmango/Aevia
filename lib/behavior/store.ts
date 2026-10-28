@@ -1,6 +1,8 @@
 import {eventInputSchema, eventSchema, preferencesSchema, snapshotSchema, userIdSchema,
   type EventInput, type Snapshot, type Preferences, type BehavioralEvent} from './schema';
 import {browserStorage, type AtomicStorage} from './storage';
+import {createRuleCandidate, enforceDecisionGate, safeFallback} from './audit';
+import {decisionTraceSchema, type DecisionTrace} from './decision-schema';
 
 export type Result<T> = {ok: true; value: T} |
   {ok: false; code: 'invalid_input' | 'unavailable' | 'corrupt_or_unsupported' | 'conflict'};
@@ -20,7 +22,7 @@ export class BehavioralEventStore {
   }
   private fresh(now: number): Snapshot {
     return {schemaVersion: 1, userId: this.userId, preferences: preferencesSchema.parse({}),
-      createdAt: new Date(now).toISOString(), historyTruncated: false, events: []};
+      createdAt: new Date(now).toISOString(), historyTruncated: false, events: [], consentRevision: 0, dataEpoch: 0, decisions: []};
   }
   private decode(raw: string | null, now: number): Snapshot {
     if (raw === null) return this.fresh(now);
@@ -36,16 +38,23 @@ export class BehavioralEventStore {
     state.events = state.events.filter(event => Date.parse(event.timestamp) >= cutoff).sort((a, b) =>
       Date.parse(a.timestamp) - Date.parse(b.timestamp) || Date.parse(a.recordedAt) - Date.parse(b.recordedAt) ||
       a.eventId.localeCompare(b.eventId)).slice(-state.preferences.maxEvents);
-    if (state.events.length < before) state.historyTruncated = true;
+    if (state.events.length < before) {
+      state.historyTruncated = true;
+      state.dataEpoch++;
+      state.decisions = [];
+    }
+    state.decisions = state.decisions.filter(trace => Date.parse(trace.timestamp) >= now - Math.min(state.preferences.retentionDays, 7) * DAY &&
+      trace.provenance.dataEpoch === state.dataEpoch && trace.provenance.consentRevision === state.consentRevision);
+    if (!state.preferences.collectionEnabled || !state.preferences.personalizationEnabled) state.decisions = [];
   }
-  private async transact<T>(action: (state: Snapshot, now: number) => T): Promise<Result<T>> {
+  private async transact<T>(action: (state: Snapshot, now: number) => T | Promise<T>): Promise<Result<T>> {
     if (!this.backend) return {ok: false, code: 'unavailable'};
     try {
-      return await this.backend.transaction(this.key, raw => {
+      return await this.backend.transaction(this.key, async raw => {
         const now = this.clock();
         const state = this.decode(raw, now);
         this.prune(state, now);
-        const value = action(state, now);
+        const value = await action(state, now);
         this.prune(state, now);
         return {value: {ok: true as const, value}, next: JSON.stringify(state)};
       });
@@ -54,12 +63,16 @@ export class BehavioralEventStore {
     }
   }
   read(): Promise<Result<Snapshot>> {
-    return this.transact(state => structuredClone(state));
+    return this.transact(async (state, now) => {
+      state.decisions = await Promise.all(state.decisions.map(trace => enforceDecisionGate(trace, state, now)));
+      return structuredClone(state);
+    });
   }
   async configure(preferences: Preferences): Promise<Result<Preferences>> {
     const parsed = preferencesSchema.safeParse(preferences);
-    if (!parsed.success) return {ok: false, code: 'invalid_input'};
+    if (!parsed.success || parsed.data.trainingEnabled || parsed.data.externalTransferEnabled) return {ok: false, code: 'invalid_input'};
     return this.transact((state, now) => {
+      if (JSON.stringify(state.preferences) !== JSON.stringify(parsed.data)) {state.consentRevision++; state.decisions = [];}
       state.preferences = parsed.data;
       this.prune(state, now);
       return structuredClone(state.preferences);
@@ -95,8 +108,43 @@ export class BehavioralEventStore {
     return this.transact(state => {
       const count = state.events.length;
       state.events = state.events.filter(event => event.taskId !== taskId);
-      if (count !== state.events.length) state.historyTruncated = true;
+      if (count !== state.events.length) {state.historyTruncated = true; state.dataEpoch++; state.decisions = [];}
       return count - state.events.length;
+    });
+  }
+  /** Only this gate emits decisions. Candidate provider failures become a no-action rule. */
+  async decide(candidate?: unknown): Promise<Result<DecisionTrace>> {
+    return this.transact(async (state, now) => {
+      const proposed = candidate === undefined ? await createRuleCandidate(state, now) : candidate;
+      let trace = await enforceDecisionGate(proposed, state, now);
+      if (state.decisions.some(existing => existing.decisionId === trace.decisionId)) trace = await safeFallback(state, now, ['malformed_trace']);
+      if (state.preferences.collectionEnabled && state.preferences.personalizationEnabled) {
+        state.decisions = [...state.decisions, trace].slice(-50);
+      }
+      return trace;
+    });
+  }
+  async overrideDecision(decisionId: string, correction: NonNullable<DecisionTrace['userOverride']>): Promise<Result<DecisionTrace | null>> {
+    const parsed = decisionTraceSchema.shape.userOverride.safeParse(correction);
+    if (!parsed.success || !parsed.data) return {ok: false, code: 'invalid_input'};
+    return this.transact(async (state, now) => {
+      const index = state.decisions.findIndex(trace => trace.decisionId === decisionId);
+      if (index < 0) return null;
+      const original = state.decisions[index];
+      if (Date.parse(parsed.data!.timestamp) > now || Date.parse(parsed.data!.timestamp) < Date.parse(original.timestamp)) return null;
+      const trace = await enforceDecisionGate({...original, userOverride: parsed.data}, state, now);
+      state.decisions[index] = trace;
+      // No task events, reward points or task state are changed by an override.
+      return trace;
+    });
+  }
+  async revoke(): Promise<Result<Preferences>> {
+    return this.transact(state => {
+      state.preferences = {...state.preferences, collectionEnabled: false, personalizationEnabled: false,
+        interventionsEnabled: false, trainingEnabled: false, externalTransferEnabled: false};
+      state.consentRevision++;
+      state.decisions = [];
+      return structuredClone(state.preferences);
     });
   }
   /** Erases this partition, including preferences. Next access defaults to collection OFF. */

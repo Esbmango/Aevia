@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {decisionTraceSchema} from './decision-schema';
 
 export const EVENT_VERSION = 1 as const;
 export const EVENT_TYPES = ['task_created','task_started','task_completed','task_abandoned','step_generated','step_started','step_completed','step_blocked','step_resumed','intervention_shown','intervention_accepted','intervention_dismissed','task_breakdown_modified'] as const;
@@ -51,6 +52,9 @@ export const eventSchema=z.object({...fields,schemaVersion:z.literal(EVENT_VERSI
 export const preferencesSchema=z.object({
  collectionEnabled:z.boolean().default(false),
  interventionsEnabled:z.boolean().default(false),
+ personalizationEnabled:z.boolean().default(false),
+ trainingEnabled:z.boolean().default(false),
+ externalTransferEnabled:z.boolean().default(false),
  retentionDays:z.number().int().min(1).max(365).default(90),
  maxEvents:z.number().int().min(10).max(5000).default(2000),
 }).strict();
@@ -58,7 +62,12 @@ export const snapshotSchema=z.object({
  schemaVersion:z.literal(1),userId:userIdSchema,
  preferences:preferencesSchema,createdAt:timestamp,
  historyTruncated:z.boolean(),events:z.array(eventSchema).max(5000),
+ consentRevision:z.number().int().nonnegative().default(0),
+ dataEpoch:z.number().int().nonnegative().default(0),
+ decisions:z.array(decisionTraceSchema).max(50).default([]),
 }).strict().superRefine((value,ctx)=>{
+ if(value.decisions.some(d=>d.userId!==value.userId))ctx.addIssue({code:'custom',message:'Mixed decision partition'});
+ if(new Set(value.decisions.map(d=>d.decisionId)).size!==value.decisions.length)ctx.addIssue({code:'custom',message:'Duplicate decision IDs'});
  if(value.events.some(e=>e.userId!==value.userId))ctx.addIssue({code:'custom',message:'Mixed user partition'});
  if(new Set(value.events.map(e=>e.eventId)).size!==value.events.length)ctx.addIssue({code:'custom',message:'Duplicate event IDs'});
 });

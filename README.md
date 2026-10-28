@@ -51,8 +51,15 @@ The sidebar slogan is editable, with dated prior versions, restore-to-editor, an
 
 ## Behavioral Intelligence Engine (AETIVA-ML-001)
 
-Milestone 1 supplies an optional, local-first behavioral event foundation in `lib/behavior`: strict versioned events, account-scoped persistence, point-in-time observations, opt-in settings, retention and deletion. It does **not yet collect task actions from the UI**, train a model, predict outcomes, choose interventions or call an LLM. AETIVA remains independently functional.
+Milestone 1 supplies an optional, local-first behavioral event foundation in `lib/behavior`: strict versioned events, account-scoped persistence, point-in-time observations, opt-in settings, retention and deletion. It does **not yet collect task actions from the UI**, train a model, predict outcomes or call an LLM. The mandatory privacy extension adds only a small explicit-request rule with verifiable explanations. AETIVA remains independently functional.
 
-Run `npm test` for existing PWA and new foundation checks, `npm run test:behavior` for the focused suite, and `npm run demo:behavior` for an explicitly synthetic offline demonstration. No new dependencies are required. The demo simulates persistence in memory; the browser adapter uses localStorage with Web Locks and reports unavailable storage without a remote fallback.
+Run `npm test` for existing PWA and new foundation checks, `npm run test:behavior` for the focused suite, and `npm run demo:behavior` for an explicitly synthetic offline demonstration. No new dependencies are required. The demo simulates persistence in memory; the browser adapter now encrypts localStorage snapshots with a user-held passphrase and Web Locks, with no remote fallback.
 
-See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start boundaries](docs/ml/model-evaluation.md), and [milestone plan](docs/ml/implementation-plan.md). Behavioral data is device-local and separate from the existing D1 task source of record. Browser identity wiring and consent/deletion UI are deferred to Milestone 5; collection defaults off.
+See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start boundaries](docs/ml/model-evaluation.md), and [milestone plan](docs/ml/implementation-plan.md). Behavioral data is device-local and separate from the existing D1 task source of record. Settings now includes authenticated local-vault controls and purpose-specific consent; collection defaults off. Automatic task-action integration remains deferred.
+
+
+### Privacy and verifiability gate
+
+Before M2 training, read the [threat model and M1 gaps](docs/ml/privacy-threat-model.md), [DecisionTrace contract](docs/ml/decision-traces.md) and [verification matrix](docs/ml/privacy-verification.md). Learned predictions, training and external behavioral transfers are release-disabled. Known rules must pass consent, identity, time, provenance, feature, output and explanation validation; failures produce a no-action fallback.
+
+In Settings → 隐私与个性化, users can create/unlock an encrypted device-local vault, control collection/personalization/rule consent, inspect/export records, override a suggestion, revoke permissions, change the local passphrase or delete behavioral data. Exports are explicitly unencrypted downloads. Ordinary task management works while this subsystem is locked or disabled. Encryption does not defeat XSS/unlocked-device access, retention runs on access, and passing tests is not a security/compliance certification.

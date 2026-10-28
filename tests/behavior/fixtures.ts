@@ -3,7 +3,7 @@ import {EVENT_TYPES, type BehavioralEvent, type EventInput, type Preferences} fr
 export const NOW = Date.parse('2026-10-28T12:00:00.000Z');
 export const USER_A = 'u_' + 'a'.repeat(64);
 export const USER_B = 'u_' + 'b'.repeat(64);
-export const ENABLED: Preferences = {collectionEnabled: true, interventionsEnabled: false, retentionDays: 90, maxEvents: 2000};
+export const ENABLED: Preferences = {collectionEnabled: true, interventionsEnabled: false, personalizationEnabled: false, trainingEnabled: false, externalTransferEnabled: false, retentionDays: 90, maxEvents: 2000};
 export const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 export const iso = (offset = 0) => new Date(NOW + offset).toISOString();
 export function syntheticInput(n: number, type: EventInput['type'] = 'task_created', overrides: Partial<EventInput> = {}): EventInput {

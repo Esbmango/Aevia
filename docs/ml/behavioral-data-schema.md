@@ -1,6 +1,6 @@
 # Behavioral data schema v1
 
-Executable source of truth: `lib/behavior/schema.ts`. Unknown fields are rejected, not silently retained. Every fixture/demo event is marked `source: synthetic`; production features exclude synthetic events by default.
+Executable source of truth: `lib/behavior/schema.ts`. Unknown fields are rejected, not silently retained. Demo events are marked `source: synthetic`; production features exclude them by default. Adversarial tests additionally use explicitly labeled synthetic fixtures with live-shaped provenance to exercise the eligibility gate; these are never real user evidence.
 
 ## Event envelope
 
@@ -41,7 +41,7 @@ Task, step, parent and revision IDs use 1–120 ASCII letters, digits, `_:@.-`. 
 | `intervention_dismissed` | User dismissed |
 | `task_breakdown_modified` | A committed breakdown revision; history remains intact |
 
-Intervention types: `gentle_encouragement`, `direct_action`, `smaller_step`, `short_session`, `break`, `replanning`, `neutral_reminder`, `none`. M1 stores observations only; policies and delivery are not implemented. Avoid emitting a `shown` event for a `none` decision that never presented anything. Policy decision logging is a later concern.
+Intervention types: `gentle_encouragement`, `direct_action`, `smaller_step`, `short_session`, `break`, `replanning`, `neutral_reminder`, `none`. A small explicit-request blocked-step rule now exercises the privacy gate; full M3 policy learning/delivery is not implemented. Avoid emitting a `shown` event for a `none` decision that never presented anything. Decision evidence follows the separate bounded `DecisionTrace` schema; it does not create synthetic behavior events.
 
 ## Context allowlist
 
@@ -79,7 +79,7 @@ Example (entirely synthetic):
 
 ## Storage, retries and deletion
 
-Snapshot v1 contains `userId`, `createdAt`, `preferences`, `historyTruncated` and `events`. `preferences` includes independent `collectionEnabled` and `interventionsEnabled` (both default false), `retentionDays` (90) and `maxEvents` (2,000). The store binds the envelope's identity and ingestion time. A duplicate ID with identical normalized input is idempotent; the same ID with different content produces `conflict`. Deduplication lasts only as long as retained events. Do not replay erased history or maintain a hidden analytics backup.
+Snapshot v1 contains `userId`, `createdAt`, `preferences`, `historyTruncated`, `events`, `decisions`, `dataEpoch` and `consentRevision`. The additive privacy fields default to empty/zero for compatible injected M1 snapshots. Preferences independently declare `collectionEnabled`, `personalizationEnabled`, `interventionsEnabled`, `trainingEnabled` and `externalTransferEnabled` (all default false), `retentionDays` (90) and `maxEvents` (2,000). Training/transfer cannot be enabled in this release. Production browser storage wraps this snapshot in an authenticated encrypted vault envelope; old plaintext is never silently migrated. The store binds the envelope's identity and ingestion time. A duplicate ID with identical normalized input is idempotent; the same ID with different content produces `conflict`. Deduplication lasts only as long as retained events. Do not replay erased history or maintain a hidden analytics backup.
 
 Retention prunes by occurrence time, not ingestion time. Events older than retention are refused as `expired`. A late backfill outside an already full count-limited window reports `outside_retained_window`. Reads and mutations prune data before exposing it. Deletion of a task removes its task, step and attached intervention events. `deleteAll` removes the entire account partition and consent. Unattached general interventions require full deletion or natural retention. There is no external analytics export or automatic synchronization.
 
@@ -90,3 +90,8 @@ Retention prunes by occurrence time, not ingestion time. Events older than reten
 Outputs are observed counts: unique created/started task instances, unique completed instances **with an observed prior or same-time start**, started instances without observed completion, explicit abandonment events, per-task blocked/abandoned event count, and separately shown/accepted/dismissed intervention counts. Granularity aggregates are step event counts, not success rates or causal comparisons. `durationObservations` contains observed historical task completion durations, excluding the queried task. `taskContext` merges available context at the cutoff and deliberately excludes actual duration.
 
 `evidence` distinguishes only `no_history` from `observed_history`; it does not assert statistical sufficiency or model confidence. No history produces zeros/empty fields, never probabilities. Missing or retained-away starts/completions remain unknown. Callers must carry the snapshot's `historyTruncated` flag into later analyses. Duplicate task events with different IDs are not automatically collapsed into one action; producers must supply stable IDs. Learning labels, observation windows, recovery-state reconstruction and undo semantics are explicitly deferred to later milestones.
+
+
+## Decision evidence and derived-data deletion
+
+See [DecisionTrace](decision-traces.md) for the strict machine-readable record. Decisions remain in the same encrypted account snapshot, capped at 50 and seven days (or shorter event retention). Consent changes invalidate all traces. Removing any events increments `dataEpoch` and clears derived traces; full deletion removes the entire encrypted snapshot and resets consent. Features are computed in memory and not independently cached. No trained artifacts exist. Future training datasets/caches/models must declare deletion lineage and cannot bypass these gates.

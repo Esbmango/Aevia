@@ -1,6 +1,6 @@
 # Model evaluation and current verification
 
-**No model is trained, deployed or evaluated on real behavioral data in M1.** No outcome probabilities, population priors, personalized ranking, bandit exploration or LLM calls are available. `npm test` verifies the data foundation; it is not evidence of predictive performance.
+**No model is trained, deployed or evaluated on real behavioral data in M1.** No outcome probabilities, population priors, learned personalized ranking, bandit exploration or LLM calls are available. A deterministic explicit-request rule and mandatory audit gate now provide traceable no-probability decisions. `npm test` verifies the data foundation; it is not evidence of predictive performance.
 
 ## Runnable M1 checks
 
@@ -45,3 +45,10 @@ Decomposition: evaluate start and conditional completion separately by candidate
 ## Remaining user-requested acceptance tests
 
 The ten requested scenarios span multiple milestones. M1 tests cover the data behavior for empty/small/repeated-abandonment/high-completion/dismissal histories, opt-out, trace preservation, adapter reopening and isolation. Policy behavior, actual dynamic decomposition, full task execution restoration and predictor/LLM fallback tests require M2–M5. They are **pending**, not counted as completed by storage-only tests.
+
+
+## Mandatory privacy gate before M2
+
+The [threat model](privacy-threat-model.md), [decision contract](decision-traces.md) and [verification matrix](privacy-verification.md) define the new prerequisite. Model training and inference are hard-disabled in `RELEASE_CAPABILITIES`; there is no model registry entry that can enable them. Automated fault-injection tests exercise consent, account isolation, timestamp/provenance, model version, schema, deletion and evaluation-regression failures. Evaluation-report preflight validates metadata and metric thresholds only; it cannot prove dataset authorization, adequacy or calibration. Nondeterministic LLM explanations are not supported.
+
+Before M2 enables training, implement observable consent/coverage intervals, matured targets, dataset provenance and deletion lineage. Before any learned prediction reaches Today, register a reviewed artifact and feature pipeline with held-out metrics/calibration, pass the decision audit path, and verify UI/account/device behavior. Passing unit tests alone is not a security, compliance or full-auditability guarantee.
