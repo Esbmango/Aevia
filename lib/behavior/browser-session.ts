@@ -5,7 +5,7 @@ import {type ExclusiveLocks} from './storage';
 
 /** The only network call in the subsystem: same-origin identity, with no behavioral payload. */
 export async function currentBehavioralAccount(): Promise<string> {
-  const response = await fetch('/api/behavior-identity', {credentials: 'same-origin', cache: 'no-store', redirect: 'error'});
+  const response = await fetch('/api/behavior-identity', {credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000)});
   if (!response.ok) throw new Error('请先登录；本地行为数据保持锁定。');
   const data: unknown = await response.json();
   return userIdSchema.parse((data as {userId?: unknown})?.userId);

@@ -1,3 +1,4 @@
+import {actionLeaseSchema, type ActionLease} from './lifecycle';
 import {eventInputSchema, eventSchema, preferencesSchema, snapshotSchema, userIdSchema,
   type EventInput, type Snapshot, type Preferences, type BehavioralEvent} from './schema';
 import {browserStorage, type AtomicStorage} from './storage';
@@ -101,6 +102,32 @@ export class BehavioralEventStore {
         return {ok: true, value: {status: 'outside_retained_window'}};
       }
       return {ok: true, value: {status: 'recorded', event: structuredClone(event)}};
+    });
+    return result.ok ? result.value : result;
+  }
+  /** Atomic lifecycle batch: a lease captured before the task save cannot survive revoke/delete. */
+  async recordAction(inputs: EventInput[], lease: ActionLease): Promise<Result<RecordReceipt[]>> {
+    const token = actionLeaseSchema.safeParse(lease);
+    const parsed = inputs.map(input => eventInputSchema.safeParse(input));
+    if (!token.success || token.data.userId !== this.userId || inputs.length > 3 || parsed.some(item => !item.success)) return {ok:false,code:'invalid_input'};
+    const events = parsed.map(item => item.data!);
+    if (new Set(events.map(event => event.eventId)).size !== events.length) return {ok:false,code:'invalid_input'};
+    const result = await this.transact<Result<RecordReceipt[]>>((state, now) => {
+      if (!state.preferences.collectionEnabled || state.consentRevision !== lease.consentRevision || state.dataEpoch !== lease.dataEpoch) return {ok:true,value:events.map(() => ({status:'disabled'}))};
+      if (events.some(event => Date.parse(event.timestamp) > now || !event.observation || event.source !== 'user_action')) return {ok:false,code:'invalid_input'};
+      if (events.some(event => Date.parse(event.timestamp) < now - state.preferences.retentionDays * DAY)) return {ok:true,value:events.map(() => ({status:'expired'}))};
+      for (const input of events) {
+        const previous = state.events.find(event => event.eventId === input.eventId);
+        if (previous && JSON.stringify(eventInputSchema.parse(existingInput(previous))) !== JSON.stringify(input)) return {ok:false,code:'conflict'};
+      }
+      const receipts = events.map(input => {
+        const previous = state.events.find(event => event.eventId === input.eventId);
+        if (previous) return {status:'duplicate' as const,event:structuredClone(previous)};
+        const event = eventSchema.parse({...input,schemaVersion:1,userId:this.userId,recordedAt:new Date(now).toISOString()});
+        state.events.push(event);
+        return {status:'recorded' as const,event:structuredClone(event)};
+      });
+      return {ok:true,value:receipts};
     });
     return result.ok ? result.value : result;
   }

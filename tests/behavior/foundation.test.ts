@@ -18,7 +18,7 @@ async function setup() {
 }
 const query = {userId: USER_A, asOf: iso(), includeSynthetic: true};
 
-test('schema accepts all 13 required event types and stores versioned provenance', async () => {
+test('schema accepts all required and lifecycle event types and stores versioned provenance', async () => {
   const {store} = await setup();
   for (const input of allEventInputs) {
     const receipt = value(await store.record(input));
@@ -28,7 +28,7 @@ test('schema accepts all 13 required event types and stores versioned provenance
     assert.equal(receipt.event?.recordedAt, iso());
     assert.equal(receipt.event?.source, 'synthetic');
   }
-  assert.equal(value(await store.read()).events.length, 13);
+  assert.equal(value(await store.read()).events.length, allEventInputs.length);
 });
 
 test('schema rejects missing entity/policy/revision IDs, free text and unproven energy', () => {
@@ -217,7 +217,7 @@ test('task deletion includes attached step/intervention events and leaves other 
   const {store} = await setup();
   for (const input of allEventInputs) await store.record(input);
   await store.record(syntheticInput(100, 'task_created', {taskId: 'keep-this-task'}));
-  assert.equal(value(await store.deleteTask('task-1')), 13);
+  assert.equal(value(await store.deleteTask('task-1')), allEventInputs.length);
   assert.deepEqual(value(await store.read()).events.map(event => event.taskId), ['keep-this-task']);
 });
 

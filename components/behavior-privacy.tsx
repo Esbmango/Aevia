@@ -1,10 +1,11 @@
 "use client";
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useBehavior} from './behavior-provider';
+import {useState} from 'react';
 import {ShieldCheck, LockKeyhole, Download, Trash2, ArrowUpRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {BehavioralSession, eraseCurrentBehavioralVault} from '@/lib/behavior/browser-session';
-import {type Snapshot, type Preferences} from '@/lib/behavior/schema';
+import {type Preferences} from '@/lib/behavior/schema';
 import {type Result} from '@/lib/behavior/store';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 
@@ -18,51 +19,8 @@ function download(value: unknown, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function BehaviorPrivacy() {
-  const active = useRef<BehavioralSession | null>(null);
-  const generation = useRef(0);
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [trace, setTrace] = useState<DecisionTrace | null>(null);
-  const [passphrase, setPassphrase] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [confirmErase, setConfirmErase] = useState(false);
-  const dispose = useCallback(() => {generation.current++; active.current?.lock(); active.current = null;}, []);
-  const lock = useCallback(() => {
-    dispose();
-    setSnapshot(null); setTrace(null); setPassphrase(''); setConfirmErase(false);
-  }, [dispose]);
-  useEffect(() => {
-    const hidden = () => {if (document.hidden) lock();};
-    const changed = (event: StorageEvent) => {if (event.key === null || event.key === 'aetiva.behavior.v1.' + active.current?.userId) lock();};
-    let timeout: ReturnType<typeof setTimeout>;
-    const reset = () => {clearTimeout(timeout); timeout = setTimeout(lock, 5 * 60_000);};
-    reset();
-    document.addEventListener('visibilitychange', hidden);
-    window.addEventListener('pagehide', lock);
-    window.addEventListener('storage', changed);
-    window.addEventListener('pointerdown', reset);
-    window.addEventListener('keydown', reset);
-    return () => {
-      dispose(); clearTimeout(timeout);
-      document.removeEventListener('visibilitychange', hidden); window.removeEventListener('pagehide', lock);
-      window.removeEventListener('storage', changed); window.removeEventListener('pointerdown', reset); window.removeEventListener('keydown', reset);
-    };
-  }, [lock, dispose]);
-  async function unlock() {
-    const attempt = ++generation.current;
-    setBusy(true); setMessage('');
-    const password = passphrase; setPassphrase('');
-    try {
-      const session = await BehavioralSession.unlock(password);
-      if (attempt !== generation.current || document.hidden) {session.lock(); return;}
-      active.current = session;
-      const state = unwrap(await session.run(store => store.read()));
-      if (attempt !== generation.current) return;
-      setSnapshot(state); setTrace(state.decisions.at(-1) ?? null);
-      setMessage('已在本设备解锁。口令不会上传，也没有保存在浏览器存储中。');
-    } catch {if (attempt === generation.current) {lock(); setMessage('无法解锁：请检查口令、登录状态或浏览器存储。原有内容未被覆盖。');}}
-    finally {setBusy(false);}
-  }
+  const {active,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock} = useBehavior();
+  const [confirmErase,setConfirmErase]=useState(false);
   async function operate(action: (session: BehavioralSession) => Promise<void>) {
     const session = active.current;
     if (!session || busy) return;
@@ -102,17 +60,17 @@ export function BehaviorPrivacy() {
   }
   return <section className="panel behavior-privacy" aria-labelledby="behavior-privacy-title">
     <div className="section-heading"><h2 id="behavior-privacy-title"><ShieldCheck size={20}/> 隐私与个性化</h2><span className="meta">{snapshot ? '本地已解锁' : '本地已锁定'}</span></div>
-    <p className="muted">你的行为数据由你决定。学习模型、训练和对外传输尚未开放；当前任务操作不会自动记录到此数据区。</p>
+    <p className="muted">你的行为数据由你决定。学习模型、训练和对外传输尚未开放；仅在解锁并授权后，记录你明确执行的任务动作。</p>
     <p className="meta">关闭或锁定这里，不影响任务、时间线和积分。日常任务仍按现有方式同步到 AETIVA；此处的行为历史单独留在本设备。</p>
     {!snapshot ? <form className="privacy-unlock" onSubmit={event => {event.preventDefault(); void unlock();}}>
       <label htmlFor="behavior-passphrase">本地数据口令</label>
       <Input id="behavior-passphrase" type="password" autoComplete="current-password" minLength={12} maxLength={1024} required value={passphrase} onChange={event => setPassphrase(event.target.value)} placeholder="至少 12 个字符，建议使用较长的独立口令" disabled={busy}/>
-      <p className="meta">首次使用会创建加密数据区。口令无法找回；忘记后只能删除此设备的行为数据。离开页面、切到后台或闲置 5 分钟会锁定。</p>
+      <p className="meta">首次使用会创建加密数据区。口令无法找回；忘记后只能删除此设备的行为数据。关闭页面、切到后台或闲置 5 分钟会锁定；在应用内切换栏目不锁定。</p>
       <Button type="submit" disabled={busy}><LockKeyhole size={16}/>{busy ? '正在处理…' : '创建 / 解锁本地数据'}</Button>
     </form> : <>
       <div className="privacy-consents">
         {([
-          ['collectionEnabled', '事件收集', '允许本地行为记录。任务自动收集尚未接入，此设置仅为明确授权。'],
+          ['collectionEnabled', '事件收集', '记录新建、开始、完成、受阻、继续和重新打开任务；不收集标题，不把闲置算作失败。'],
           ['personalizationEnabled', '使用本地历史提供建议', '允许读取已有行为记录；需要同时开启事件收集和规则提示。'],
           ['interventionsEnabled', '规则提示', '仅在你点击下方按钮时检查建议；不会主动通知。'],
         ] as const).map(([key, title, description]) => <label className="privacy-consent" key={key}><input type="checkbox" checked={snapshot.preferences[key]} disabled={busy} onChange={event => configure({[key]: event.target.checked})}/><span><b>{title}</b><small>{description}</small></span></label>)}

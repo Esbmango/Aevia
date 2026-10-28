@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {decisionTraceSchema} from './decision-schema';
 
 export const EVENT_VERSION = 1 as const;
-export const EVENT_TYPES = ['task_created','task_started','task_completed','task_abandoned','step_generated','step_started','step_completed','step_blocked','step_resumed','intervention_shown','intervention_accepted','intervention_dismissed','task_breakdown_modified'] as const;
+export const EVENT_TYPES = ['task_reopened','task_created','task_started','task_completed','task_abandoned','step_generated','step_started','step_completed','step_blocked','step_resumed','intervention_shown','intervention_accepted','intervention_dismissed','task_breakdown_modified'] as const;
 export const INTERVENTIONS = ['gentle_encouragement','direct_action','smaller_step','short_session','break','replanning','neutral_reminder','none'] as const;
 export const userIdSchema = z.string().regex(/^u_[a-f0-9]{64}$/);
 const id = z.string().min(1).max(120).regex(/^[a-zA-Z0-9_:@.-]+$/);
@@ -25,6 +25,7 @@ export const contextSchema = z.object({
  if((value.energy!==undefined)!==(value.energySource!==undefined))ctx.addIssue({code:'custom',message:'Energy requires explicit voluntary provenance'});
 });
 const fields = {
+ observation:z.object({scope:z.literal('action_only'),actionId:z.string().uuid(),cycleId:id,taskRevision:z.number().int().nonnegative()}).strict().optional(),
  eventId:z.string().uuid(),
  type:z.enum(EVENT_TYPES),
  taskId:id.optional(),stepId:id.optional(),

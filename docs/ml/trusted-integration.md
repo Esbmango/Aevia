@@ -1,0 +1,27 @@
+# ML-002 audit and implementation ledger
+
+Baseline: `c003d06b7425b8cf192d3b74953161546794dfe5`. No Laurentina changes. No new runtime dependencies.
+
+## Baseline and gaps
+
+M1 already supplies allowlisted versioned events, atomic account partitions, consent OFF by default, retention/deletion, feature extraction and tests. Privacy Gate supplies AES-GCM/PBKDF2 vaults, account revalidation, rule trace recomputation, no-transfer/no-training release gates and Settings controls. It does not connect task actions, retain an unlocked session across sections, provide contextual explanations, or generate mature labels/train offline models.
+
+Highest-risk integration issues: recording a failed save, recording under a newly signed-in account, delayed writes after consent revocation, falsely treating background/locked time as observation, stale recommendations after lock/deletion, and reporting synthetic metrics as model readiness.
+
+Threat model remains in `privacy-threat-model.md`: same-origin malicious scripts and extensions in an unlocked browser are outside encryption's protection. Account IDs are pseudonymous partitions, not anonymity. Checksums and local traces are consistency evidence, not independently authenticated evidence against a compromised browser. Cloud task management remains separate from local-only behavioral history.
+
+## Commit 1 — real behavior
+
+Files: `app/page.tsx`, `app/api/state/route.ts`, `app/api/timer/route.ts`, `lib/life.ts`, `lib/behavior/{account,browser-session,schema,store,lifecycle}.ts`, `components/{behavior-provider,behavior-privacy}.tsx`, lifecycle/foundation tests and this document.
+
+Explicit Start / Block / Resume state persists in ordinary tasks. Completion/undo retain points behavior. Each saved new task, start, completion, blockage, recovery or reopening produces a minimized event only when an unlocked session's collection lease is still valid. No title, notes, guessed duration, category inference or inactivity failure. Existing tasks are never backfilled. Reopened and recurring tasks start distinct execution cycles. A single `execution` step identifies the whole-task blockage/recovery action; this is not task decomposition.
+
+The task server rejects stale-account writes even if revisions happen to match. Events use the successful task response's account; the vault rechecks identity before and after access. Batch writes are atomic and idempotent by action/event ID. Revocation/consent revisions and data epochs invalidate pending leases. A failed response, offline operation, locked vault, or unavailable storage creates a gap, not a fabricated event. Cloud task save and local vault write are intentionally not a distributed transaction: if a task saves but the vault fails, the task remains saved and behavioral observation is absent.
+
+An app-level session survives navigation, but background/pagehide, five minutes idle, account mismatch, storage failure and cross-tab partition changes lock it. No passphrase recovery is available. Core task save is independent of tracking; identity checks have bounded timeouts. Export is explicit plaintext with a warning. Deletion of the vault removes preferences, events and traces; no persistent features/models exist. Deleting a task while unlocked also purges its behavior; deleting a task while locked cannot decrypt its history—use the separate history deletion control. Exported copies, OS backups and other devices cannot be remotely erased.
+
+Observation provenance is `action_only`: a committed click was observed, not a continuous session. No browser heartbeat, idle inference or across-device completeness is claimed. M2 must censor negative labels without adequate coverage. Collection is independent of training; all model/training/egress release flags remain false.
+
+## Remaining work in this request
+
+Commit 2: task-scoped validated recommendation and adjacent plain-language/audit explanation, override/reject and privacy shortcut. Commit 3: separate start/conditional-completion contracts, conservative labels, temporal splits, deterministic offline logistic regression and held-out evaluation using explicitly synthetic scenarios. Production learned inference stays disabled.
