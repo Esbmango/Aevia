@@ -48,3 +48,11 @@ Link tasks, daily objectives, books, or workouts to a goal/project and choose a 
 Momentum compares completion counts across the latest two complete seven-day windows and shows recorded time separately. It is not a combined life score. No-data states never fabricate progress. Existing point rewards and accumulated records are retained.
 
 The sidebar slogan is editable, with dated prior versions, restore-to-editor, and confirmed history deletion. It is saved with the account in D1. State version 2 supplies defaults for old records and rejects writes from outdated clients to avoid dropping new fields. The database schema is unchanged. The opening animation joins two rails at the center and respects reduced-motion preferences.
+
+## Behavioral Intelligence Engine (AETIVA-ML-001)
+
+Milestone 1 supplies an optional, local-first behavioral event foundation in `lib/behavior`: strict versioned events, account-scoped persistence, point-in-time observations, opt-in settings, retention and deletion. It does **not yet collect task actions from the UI**, train a model, predict outcomes, choose interventions or call an LLM. AETIVA remains independently functional.
+
+Run `npm test` for existing PWA and new foundation checks, `npm run test:behavior` for the focused suite, and `npm run demo:behavior` for an explicitly synthetic offline demonstration. No new dependencies are required. The demo simulates persistence in memory; the browser adapter uses localStorage with Web Locks and reports unavailable storage without a remote fallback.
+
+See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start boundaries](docs/ml/model-evaluation.md), and [milestone plan](docs/ml/implementation-plan.md). Behavioral data is device-local and separate from the existing D1 task source of record. Browser identity wiring and consent/deletion UI are deferred to Milestone 5; collection defaults off.

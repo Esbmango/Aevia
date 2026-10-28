@@ -1,0 +1,92 @@
+# Behavioral data schema v1
+
+Executable source of truth: `lib/behavior/schema.ts`. Unknown fields are rejected, not silently retained. Every fixture/demo event is marked `source: synthetic`; production features exclude synthetic events by default.
+
+## Event envelope
+
+| Field | Rule |
+| --- | --- |
+| `schemaVersion` | Literal `1`, added by the store |
+| `eventId` | UUID supplied by the producer; reuse the same ID for a retry |
+| `userId` | `u_` plus 64 lowercase hex characters; added by the store, never accepted in input |
+| `timestamp` | UTC ISO timestamp when the action happened; not after ingestion |
+| `recordedAt` | UTC ISO ingestion timestamp from the injected/store clock |
+| `type` | One of the 13 events below |
+| `taskId` | Opaque task **instance** ID; required except for general interventions |
+| `stepId` | Opaque immutable step ID; required for step events and always needs a task ID |
+| `context` | Strict allowlist below; defaults to `{}` |
+| `interventionId` | UUID identifying one offered intervention; required for intervention events |
+| `interventionType` | Required for intervention events; allowlist below |
+| `policyVersion` | Required for intervention events; otherwise optional when relevant |
+| `modelVersion` | Optional; only supply an actual model's version when applicable |
+| `breakdownRevision` | Required for step generation and task breakdown modification |
+| `parentStepId` | Optional reference to the original/replaced step; retain old records |
+| `source` | Required: `user_action`, `system`, or `synthetic` |
+
+Task, step, parent and revision IDs use 1–120 ASCII letters, digits, `_:@.-`. They must not encode user text, names or email addresses. Version strings are bounded to 80 characters. Schema validation checks event shape and references' presence, not referential existence: referenced events may already have expired or been deleted. M5 must enforce task state transitions and task ownership at the producer boundary.
+
+| Event | Meaning |
+| --- | --- |
+| `task_created` | A task instance was committed |
+| `task_started` | Explicit observed start, not an editor opening |
+| `task_completed` | Explicit completion |
+| `task_abandoned` | Explicit abandonment, not inactivity or missing data |
+| `step_generated` | A generated step with revision/step IDs |
+| `step_started` | Observed step start |
+| `step_completed` | Observed step completion |
+| `step_blocked` | Explicit blocked state |
+| `step_resumed` | Observed recovery/resumption |
+| `intervention_shown` | An actual intervention was presented |
+| `intervention_accepted` | User accepted; this does not imply task success |
+| `intervention_dismissed` | User dismissed |
+| `task_breakdown_modified` | A committed breakdown revision; history remains intact |
+
+Intervention types: `gentle_encouragement`, `direct_action`, `smaller_step`, `short_session`, `break`, `replanning`, `neutral_reminder`, `none`. M1 stores observations only; policies and delivery are not implemented. Avoid emitting a `shown` event for a `none` decision that never presented anything. Policy decision logging is a later concern.
+
+## Context allowlist
+
+| Field | Meaning / bounds |
+| --- | --- |
+| `category` | `work`, `study`, `household`, `creative`, `personal`, `other` |
+| `estimatedMinutes` | Positive, at most 10,080 minutes |
+| `actualMinutes` | Observed duration, 0–525,600 minutes; only on task completion/abandonment or step completion/blockage |
+| `complexity` | Explicit `low`, `medium`, `high` |
+| `localHour` | 0–23 at the time of the event |
+| `utcOffsetMinutes` | -840–840; local time minus UTC, supplied rather than inferred from location |
+| `deadlineMinutes` | Signed remaining minutes at event time; -525,600–525,600 |
+| `energy` | Optional, voluntary `low`, `medium`, `high` |
+| `energySource` | Must be `voluntary` and present iff energy is supplied |
+| `granularity` | `micro`, `balanced`, `coarse` |
+
+Never store task titles, notes, raw prompts, email, health inference, location or free-text state. Missing data remains missing. Actual time must be measured/observed, not substituted with estimated time. Interruption counts and prior completion history are derived from earlier events; producers cannot assert fabricated historical totals in context.
+
+Example (entirely synthetic):
+
+```json
+{
+  "schemaVersion": 1,
+  "eventId": "00000000-0000-4000-8000-000000000001",
+  "userId": "u_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "type": "step_blocked",
+  "taskId": "synthetic-task-1",
+  "stepId": "synthetic-step-1",
+  "timestamp": "2026-10-28T11:59:00.000Z",
+  "recordedAt": "2026-10-28T12:00:00.000Z",
+  "context": {"complexity": "high", "granularity": "balanced"},
+  "source": "synthetic"
+}
+```
+
+## Storage, retries and deletion
+
+Snapshot v1 contains `userId`, `createdAt`, `preferences`, `historyTruncated` and `events`. `preferences` includes independent `collectionEnabled` and `interventionsEnabled` (both default false), `retentionDays` (90) and `maxEvents` (2,000). The store binds the envelope's identity and ingestion time. A duplicate ID with identical normalized input is idempotent; the same ID with different content produces `conflict`. Deduplication lasts only as long as retained events. Do not replay erased history or maintain a hidden analytics backup.
+
+Retention prunes by occurrence time, not ingestion time. Events older than retention are refused as `expired`. A late backfill outside an already full count-limited window reports `outside_retained_window`. Reads and mutations prune data before exposing it. Deletion of a task removes its task, step and attached intervention events. `deleteAll` removes the entire account partition and consent. Unattached general interventions require full deletion or natural retention. There is no external analytics export or automatic synchronization.
+
+## Shared features v1
+
+`extractBehavioralFeatures` accepts validated events, a user ID, an `asOf` cutoff and optional task ID. Both `timestamp <= asOf` and `recordedAt <= asOf` are required: a later-imported past event was not available at an earlier decision. It filters other users, deduplicates event IDs and excludes synthetic data unless explicitly included for tests/demo.
+
+Outputs are observed counts: unique created/started task instances, unique completed instances **with an observed prior or same-time start**, started instances without observed completion, explicit abandonment events, per-task blocked/abandoned event count, and separately shown/accepted/dismissed intervention counts. Granularity aggregates are step event counts, not success rates or causal comparisons. `durationObservations` contains observed historical task completion durations, excluding the queried task. `taskContext` merges available context at the cutoff and deliberately excludes actual duration.
+
+`evidence` distinguishes only `no_history` from `observed_history`; it does not assert statistical sufficiency or model confidence. No history produces zeros/empty fields, never probabilities. Missing or retained-away starts/completions remain unknown. Callers must carry the snapshot's `historyTruncated` flag into later analyses. Duplicate task events with different IDs are not automatically collapsed into one action; producers must supply stable IDs. Learning labels, observation windows, recovery-state reconstruction and undo semantics are explicitly deferred to later milestones.
