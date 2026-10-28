@@ -25,3 +25,11 @@ Observation provenance is `action_only`: a committed click was observed, not a c
 ## Remaining work in this request
 
 Commit 2: task-scoped validated recommendation and adjacent plain-language/audit explanation, override/reject and privacy shortcut. Commit 3: separate start/conditional-completion contracts, conservative labels, temporal splits, deterministic offline logistic regression and held-out evaluation using explicitly synthetic scenarios. Production learned inference stays disabled.
+
+## Commit 2 — contextual transparency
+
+`components/task-guidance.tsx` places a user-requested recommendation beside each unfinished task in Today / To-Do. It reuses the existing rule, scoped to that task's current execution cycle (`blocked-task-v2`); this does not introduce M3 policy learning or M4 decomposition. `DecisionTransparency` renders the validated trace's explanation, actual count, no-transfer status, rule/reliability limitation, override/reject/correction and privacy link. An expandable JSON view preserves audit detail without being required for validation.
+
+`decision-schema.ts`, `audit.ts`, `store.ts` add a bounded scope and an audited task-rule entry point. The gate recomputes eligible inputs, time window, consent, account, version, lineage, output and explanation. A second store read validates before presentation. Lock/consent/deletion changes remove visible traces; task revision changes remount the component. User corrections only annotate the trace, never lower points or create failure labels. Learned candidates remain rejected regardless of caller-supplied evaluation/confidence.
+
+Verification at this checkpoint: `npm test` **62/62** (4 PWA + 58 behavioral); `npx tsc --noEmit` passed. Local in-app browser: synthetic task creation, start, block, reload recovery, resume passed while the behavioral vault stayed locked. Unlocked browser consent and recommendation workflow is pending user passphrase entry; cryptographic/trace behavior is covered by automated tests, not yet claimed as browser verified.

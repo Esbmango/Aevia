@@ -4,6 +4,7 @@ import {decisionTraceSchema, type DecisionTrace, type AuditCode} from './decisio
 
 export const RELEASE_CAPABILITIES = Object.freeze({personalizedML: false, training: false, externalTransfer: false});
 export const RULE_VERSION = 'blocked-step-v1';
+export const TASK_RULE_VERSION = 'blocked-task-v2';
 export const FALLBACK_VERSION = 'safe-none-v1';
 const DAY = 86_400_000;
 const MESSAGES = {
@@ -16,8 +17,8 @@ export async function digest(value: unknown): Promise<string> {
   const bytes = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
 }
-function eligibleEvents(snapshot: Snapshot, at: number): BehavioralEvent[] {
-  return snapshot.events.filter(event => event.userId === snapshot.userId && event.type === 'step_blocked' && event.source !== 'synthetic' &&
+function eligibleEvents(snapshot: Snapshot, at: number, scope?: DecisionTrace['scope']): BehavioralEvent[] {
+  return snapshot.events.filter(event => event.userId === snapshot.userId && event.type === 'step_blocked' && (!scope || event.taskId === scope.taskId && event.observation?.cycleId === scope.cycleId) && event.source !== 'synthetic' &&
     Date.parse(event.timestamp) >= at - 7 * DAY && Date.parse(event.timestamp) <= at && Date.parse(event.recordedAt) <= at)
     .sort((a, b) => a.eventId.localeCompare(b.eventId));
 }
@@ -41,17 +42,17 @@ export async function safeFallback(snapshot: Snapshot, at: number, codes: AuditC
   trace.audit.codes = [...new Set(codes)];
   return trace;
 }
-export async function createRuleCandidate(snapshot: Snapshot, at: number): Promise<DecisionTrace> {
+export async function createRuleCandidate(snapshot: Snapshot, at: number, scope?: DecisionTrace['scope']): Promise<DecisionTrace> {
   const trace = await baseTrace(snapshot, at);
-  const events = eligibleEvents(snapshot, at);
+  const events = eligibleEvents(snapshot, at, scope);
   const blockedCount = events.filter(event => event.type === 'step_blocked').length;
   const code = blockedCount >= 2 ? 'repeated_blockage' : 'no_repeated_blockage';
-  return {...trace, version: RULE_VERSION,
+  return {...trace, ...(scope ? {scope} : {}), version: scope ? TASK_RULE_VERSION : RULE_VERSION,
     provenance: {...trace.provenance, source: 'local_events', windowStart: new Date(at - 7 * DAY).toISOString(),
       eventCount: events.length, digest: await digest(events.map(({eventId, type, timestamp, recordedAt, source}) => ({eventId, type, timestamp, recordedAt, source}))), observationCoverage: 'unknown'},
     featureInputs: {blockedCount}, output: {action: blockedCount >= 2 ? 'smaller_step' : 'none'},
     reliability: {status: 'not_applicable', calibration: 'not_applicable'},
-    explanation: {code, text: MESSAGES[code]}, audit: {...trace.audit, status: 'pending'}};
+    explanation: {code, text: scope ? MESSAGES[code].replace('最近一周', '这项任务当前执行周期的最近一周') : MESSAGES[code]}, audit: {...trace.audit, status: 'pending'}};
 }
 
 /** Candidate status/explanation/confidence are untrusted until independently recomputed here. */
@@ -79,11 +80,12 @@ export async function auditCandidate(candidate: unknown, input: Snapshot, now: n
     if (trace.reliability.calibration !== 'validated') failures.add('calibration_regression');
     return [...failures];
   }
-  if (![RULE_VERSION, FALLBACK_VERSION].includes(trace.version)) {
+  if (![RULE_VERSION, TASK_RULE_VERSION, FALLBACK_VERSION].includes(trace.version)) {
     failures.add(trace.version.startsWith('blocked-step-') || trace.version.startsWith('safe-none-') ? 'outdated_model' : 'unknown_model');
     return [...failures];
   }
-  const expected = trace.version === RULE_VERSION ? await createRuleCandidate(snapshot, at) : await baseTrace(snapshot, at);
+  if ((trace.version === TASK_RULE_VERSION) !== !!trace.scope) failures.add('provenance_mismatch');
+  const expected = trace.version === FALLBACK_VERSION ? await baseTrace(snapshot, at) : await createRuleCandidate(snapshot, at, trace.scope);
   if (JSON.stringify(trace.provenance) !== JSON.stringify(expected.provenance)) failures.add('provenance_mismatch');
   if (JSON.stringify(trace.featureInputs) !== JSON.stringify(expected.featureInputs) ||
     JSON.stringify(trace.missingFeatures) !== JSON.stringify(expected.missingFeatures) ||

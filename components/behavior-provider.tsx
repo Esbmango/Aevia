@@ -9,7 +9,13 @@ export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error
 function useController() {
   const active = useRef<BehavioralSession | null>(null);
   const generation = useRef(0);
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [snapshot, updateSnapshot] = useState<Snapshot | null>(null);
+  // A slower operation may not resurrect an earlier consent/deletion generation.
+  const setSnapshot = useCallback((next: Snapshot | null) => updateSnapshot(current => {
+    if (current && next && current.userId === next.userId &&
+      (next.consentRevision < current.consentRevision || next.dataEpoch < current.dataEpoch)) return current;
+    return next;
+  }), []);
   const [trace, setTrace] = useState<DecisionTrace | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);

@@ -140,9 +140,9 @@ export class BehavioralEventStore {
     });
   }
   /** Only this gate emits decisions. Candidate provider failures become a no-action rule. */
-  async decide(candidate?: unknown): Promise<Result<DecisionTrace>> {
+  async decide(candidate?: unknown, scope?: DecisionTrace['scope']): Promise<Result<DecisionTrace>> {
     return this.transact(async (state, now) => {
-      const proposed = candidate === undefined ? await createRuleCandidate(state, now) : candidate;
+      const proposed = candidate === undefined ? await createRuleCandidate(state, now, scope) : candidate;
       let trace = await enforceDecisionGate(proposed, state, now);
       if (state.decisions.some(existing => existing.decisionId === trace.decisionId)) trace = await safeFallback(state, now, ['malformed_trace']);
       if (state.preferences.collectionEnabled && state.preferences.personalizationEnabled) {
@@ -150,6 +150,10 @@ export class BehavioralEventStore {
       }
       return trace;
     });
+  }
+  decideForTask(scope: NonNullable<DecisionTrace['scope']>) {
+    const parsed = decisionTraceSchema.shape.scope.parse(scope);
+    return this.decide(undefined, parsed);
   }
   async overrideDecision(decisionId: string, correction: NonNullable<DecisionTrace['userOverride']>): Promise<Result<DecisionTrace | null>> {
     const parsed = decisionTraceSchema.shape.userOverride.safeParse(correction);

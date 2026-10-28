@@ -72,7 +72,7 @@ export function BehaviorPrivacy() {
         {([
           ['collectionEnabled', '事件收集', '记录新建、开始、完成、受阻、继续和重新打开任务；不收集标题，不把闲置算作失败。'],
           ['personalizationEnabled', '使用本地历史提供建议', '允许读取已有行为记录；需要同时开启事件收集和规则提示。'],
-          ['interventionsEnabled', '规则提示', '仅在你点击下方按钮时检查建议；不会主动通知。'],
+          ['interventionsEnabled', '规则提示', '仅在你请求建议时检查已有规则；任务旁也可查看，不会主动通知。'],
         ] as const).map(([key, title, description]) => <label className="privacy-consent" key={key}><input type="checkbox" checked={snapshot.preferences[key]} disabled={busy} onChange={event => configure({[key]: event.target.checked})}/><span><b>{title}</b><small>{description}</small></span></label>)}
         <label className="privacy-consent"><input type="checkbox" checked={false} disabled/><span><b>模型训练 · 尚未开放</b><small>独立授权，默认关闭。不会因开启事件收集而启用。</small></span></label>
         <label className="privacy-consent"><input type="checkbox" checked={false} disabled/><span><b>外部数据传输 · 尚未开放</b><small>行为历史不会自动发送给 Laurentina、LLM 提供商或分析服务。</small></span></label>
@@ -103,15 +103,16 @@ export function BehaviorPrivacy() {
     {message && <p className="privacy-status" role="status">{message}</p>}
   </section>;
 }
-export function DecisionTransparency({trace, busy, onOverride}: {trace: DecisionTrace; busy: boolean; onOverride: (correction: NonNullable<DecisionTrace['userOverride']>['correction']) => void}) {
+export function DecisionTransparency({trace, busy, onOverride, onPrivacy}: {trace: DecisionTrace; busy: boolean; onPrivacy?:()=>void; onOverride: (correction: NonNullable<DecisionTrace['userOverride']>['correction']) => void}) {
   return <div className="decision-transparency">
     <p className="eyebrow">{trace.audit.status === 'passed' ? '规则检查已通过 · 不是成功率预测' : '已回退 · 未提供个性化判断'}</p>
     <h3>为什么这样建议？</h3><p>{trace.explanation.text}</p>
     {trace.audit.status === 'fallback' && trace.audit.codes.length > 0 && <p className="meta">{trace.audit.codes.includes('consent_missing') ? '尚未开启所需授权，因此没有提供个性化建议。' : '候选结果未通过数据或版本检查，因此已停止使用它。'}</p>}
-    <details><summary>使用了什么信息？</summary><p>{trace.provenance.source === 'none' ? '这次回退没有使用行为历史。' : `仅使用本地记录中最近一周的步骤受阻次数：${trace.featureInputs.blockedCount ?? 0} 次。`}</p><p className="meta">没有使用任务文本、笔记、精力状态或敏感特征推断。缺失信息不会被补成模型结论。</p></details>
+    <details><summary>使用了什么信息？</summary><p>{trace.provenance.source === 'none' ? '这次回退没有使用行为历史。' : `仅使用${trace.scope?'这项任务当前执行周期':'本地记录'}最近一周的步骤受阻次数：${trace.featureInputs.blockedCount ?? 0} 次。`}</p><p className="meta">没有使用任务文本、笔记、精力状态或敏感特征推断。缺失信息不会被补成模型结论。</p></details>
     <details><summary>信息离开我的设备了吗？</summary><p>此规则在本设备计算，没有发送行为数据。登录身份检查会访问 AETIVA 自己的服务，不附带行为历史。</p></details>
-    <details><summary>如何更正或覆盖建议？</summary><p>你始终可以按自己的计划行动。选择不会降低积分，也不会被记录为任务失败。</p><div className="toolbar"><Button variant="ghost" disabled={busy} onClick={() => onOverride('prefer_own_plan')}>按自己的计划</Button><Button variant="ghost" disabled={busy} onClick={() => onOverride('wrong_context')}>依据不符合实际</Button></div>{trace.userOverride && <p role="status">已采用你的选择。</p>}</details>
-    <details><summary>如何关闭个性化或删除历史？</summary><p>使用上方的“撤回全部授权”停止使用历史并清除建议记录；使用“删除本设备的行为数据”同时清除事件历史。任务管理继续可用。</p></details>
+    <details><summary>这是规则还是模型？有多可靠？</summary><p>{trace.mechanism==='rule'?'这是可重复检查的固定规则，没有经过验证的成功率或置信度。规则通过检查，表示输入和计算相符，不表示建议一定适合你。':'学习模型目前未启用。'}</p></details>
+    <details><summary>如何更正或覆盖建议？</summary><p>你始终可以按自己的计划行动。选择不会降低积分，也不会被记录为任务失败。</p><div className="toolbar"><Button variant="ghost" disabled={busy} onClick={() => onOverride('not_relevant')}>不采纳</Button><Button variant="ghost" disabled={busy} onClick={() => onOverride('prefer_own_plan')}>按自己的计划</Button><Button variant="ghost" disabled={busy} onClick={() => onOverride('wrong_context')}>依据不符合实际</Button></div>{trace.userOverride && <p role="status">已采用你的选择。</p>}</details>
+    <details><summary>如何关闭个性化或删除历史？</summary><p>在“偏好设置 → 隐私与个性化”使用“撤回全部授权”停止使用历史并清除建议记录；使用“删除本设备的行为数据”同时清除事件历史。任务管理继续可用。</p>{onPrivacy&&<Button variant="ghost" onClick={onPrivacy}>管理隐私与历史</Button>}</details>
     <details><summary>机器可读审计记录</summary><pre>{JSON.stringify(trace, null, 2)}</pre></details>
   </div>;
 }

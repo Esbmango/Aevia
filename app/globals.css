@@ -163,3 +163,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){.boot-rail,.boot-track i,.boot-center{animation:none!important}.boot-sequence{transition:none}.boot-center{filter:none}}
 
 .sidebar-life-line,.line-date>span,.boot-center>span,.today-signals>button>span{font-size:12px}.line-date>span{overflow-wrap:anywhere}.today-position>span:nth-child(2){font-size:12px}
+
+/* Contextual explanations stay in the existing open task layout. */
+.task-guidance { margin-block: .4rem; max-width: 46rem; }
+.task-guidance .decision-transparency { border-left: 2px solid var(--primary); padding: .75rem 1rem; }
+.task-guidance details { margin-block: .65rem; }
+.task-guidance summary { cursor: pointer; }
+.task-guidance pre { overflow: auto; max-height: 20rem; max-width: 100%; font-size: .72rem; }
+.task-execution { margin-top: .5rem; }

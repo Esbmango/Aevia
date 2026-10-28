@@ -11,6 +11,7 @@ export const decisionTraceSchema = z.object({
   timestamp: z.string().datetime(),
   userId: z.string().regex(/^u_[a-f0-9]{64}$/),
   type: z.enum(['intervention', 'task_prediction']),
+  scope: z.object({taskId:z.string().min(1).max(120),cycleId:z.string().min(1).max(120)}).strict().optional(),
   mechanism: z.enum(['rule', 'model']),
   version: z.string().min(1).max(80),
   featureSchemaVersion: z.literal('decision-features-v1'),
