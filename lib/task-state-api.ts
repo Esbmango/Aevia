@@ -1,0 +1,65 @@
+import {behavioralAccountId} from './behavior/account';
+import {initialState, stateSchema, TASK_WRITE_VERSION} from './life';
+
+export interface TaskStateRepository {
+  initialize(subject: string, data: string): Promise<void>;
+  read(subject: string): Promise<{data: string; revision: number} | null>;
+  compareAndSwap(subject: string, revision: number, data: string): Promise<boolean>;
+}
+const headers = {'Cache-Control': 'private, no-store, max-age=0', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff'};
+function json(body: unknown, status = 200) {return Response.json(body, {status, headers});}
+function conflict() {return json({code: 'revision_conflict', error: '另一窗口更新了记录，请先保留输入，再重新读取后重试。'}, 409);}
+
+/** Identity is supplied by trusted request authentication, never by the JSON body. */
+export function createTaskStateAPI(identity: () => Promise<string | null>, repository: TaskStateRepository) {
+  return {
+    async GET() {
+      try {
+        const subject = await identity();
+        if (!subject) return json({code: 'auth_required', error: '请先登录后保存你的记录。'}, 401);
+        await repository.initialize(subject, JSON.stringify(initialState()));
+        const row = await repository.read(subject);
+        if (!row) throw new Error('unavailable');
+        return json({state: stateSchema.parse(JSON.parse(row.data)), revision: row.revision, accountId: await behavioralAccountId(subject), taskWriteVersion: TASK_WRITE_VERSION});
+      } catch {return json({code: 'unavailable', error: '暂时无法读取记录，请稍后重试。'}, 503);}
+    },
+    async PUT(request: Request) {
+      try {
+        const subject = await identity();
+        if (!subject) return json({code: 'auth_required', error: '登录已失效，请重新登录。'}, 401);
+        const origin = request.headers.get('origin');
+        if (origin && origin !== new URL(request.url).origin) return json({error: 'Invalid origin'}, 403);
+        const raw = await request.text();
+        if (raw.length > 2000000) return json({error: '记录已超出容量，请先导出备份。'}, 413);
+        let body;
+        try {body = JSON.parse(raw);} catch {return json({error: '请求内容无效。'}, 400);}
+        const accountId = await behavioralAccountId(subject);
+        if (!body || body.accountId !== accountId) return json({code: 'account_changed', error: '账号已变化，请重新读取后再保存。'}, 409);
+        // Reject unaware clients even when a field happens to be present. Missing != deletion.
+        if (body.taskWriteVersion !== TASK_WRITE_VERSION || body.state?.modelVersion !== 2) {
+          return json({code: 'client_upgrade_required', error: '请先保留输入并刷新 AETIVA；旧版本不能覆盖恢复点。'}, 409);
+        }
+        if (!Number.isSafeInteger(body.revision) || body.revision < 0 || !Array.isArray(body.state?.items) ||
+          body.state.items.some((item: unknown) => !item || typeof item !== 'object' || !Object.hasOwn(item, 'recoveryCheckpoint'))) {
+          return json({code: 'invalid_state', error: '任务必须明确包含恢复点；删除时请使用空值。'}, 400);
+        }
+        const parsed = stateSchema.safeParse(body.state);
+        if (!parsed.success) return json({code: 'invalid_state', error: '请检查输入内容和数值范围。'}, 400);
+        const state = parsed.data;
+        if (new Set(state.items.map(item => item.id)).size !== state.items.length || state.items.some(item =>
+          item.recoveryCheckpoint && (item.kind !== 'todo' || item.recoveryCheckpoint.taskId !== item.id))) {
+          return json({code: 'invalid_state', error: '任务标识或恢复点引用无效。'}, 400);
+        }
+        const previous = await repository.read(subject);
+        if (!previous || previous.revision !== body.revision) return conflict();
+        // Timer commands have their own transactional endpoint. Do not replay a stale timer snapshot.
+        state.timeTracking = stateSchema.parse(JSON.parse(previous.data)).timeTracking;
+        if (!await repository.compareAndSwap(subject, body.revision, JSON.stringify(state))) return conflict();
+        return json({state, revision: body.revision + 1, accountId, taskWriteVersion: TASK_WRITE_VERSION});
+      } catch {
+        // Storage exceptions may contain SQL bindings. Never log task/recovery prose.
+        return json({code: 'unavailable', error: '保存未确认，请保留输入并重试；如发生版本冲突，请重新读取。'}, 503);
+      }
+    },
+  };
+}

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import {TaskAccountVisible} from "@/components/task-account-boundary"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
@@ -25,6 +26,8 @@ function SheetClose({
 function SheetPortal({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Portal>) {
+  const visible = React.useContext(TaskAccountVisible);
+  if (!visible) return null;
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
 }
 

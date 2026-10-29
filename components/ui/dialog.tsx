@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import {TaskAccountVisible} from "@/components/task-account-boundary"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
@@ -22,6 +23,8 @@ function DialogTrigger({
 function DialogPortal({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+  const visible = React.useContext(TaskAccountVisible);
+  if (!visible) return null;
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 

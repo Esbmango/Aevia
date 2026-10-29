@@ -1,6 +1,18 @@
-import {behavioralAccountId} from '@/lib/behavior/account';
 import {getChatGPTUser} from '@/app/chatgpt-auth';
 import {storage} from '@/lib/storage';
-import {initialState,stateSchema} from '@/lib/life';
-export async function GET(){const user=await getChatGPTUser();if(!user)return Response.json({error:'请先登录后保存你的记录。'},{status:401});try{const db=storage();await db.prepare('INSERT OR IGNORE INTO life_states (user_id,data,revision) VALUES (?,?,0)').bind(user.userId,JSON.stringify(initialState())).run();const row=await db.prepare('SELECT data,revision FROM life_states WHERE user_id = ?').bind(user.userId).first<{data:string;revision:number}>();return Response.json({state:stateSchema.parse(JSON.parse(row!.data)),revision:row!.revision,accountId:await behavioralAccountId(user.userId)},{headers:{'Cache-Control':'no-store'}})}catch(e){console.error('Aevia load failed',e);return Response.json({error:'暂时无法读取记录，请稍后重试。'},{status:503})}}
-export async function PUT(request:Request){const user=await getChatGPTUser();if(!user)return Response.json({error:'登录已失效，请重新登录。'},{status:401});const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return Response.json({error:'Invalid origin'},{status:403});try{const raw=await request.text();if(raw.length>2000000)return Response.json({error:'记录已超出容量，请先导出备份。'},{status:413});const body=JSON.parse(raw);const accountId=await behavioralAccountId(user.userId);if(body.accountId!==accountId)return Response.json({error:'账号已变化，请刷新页面后再保存。'},{status:409});if(body.state?.modelVersion!==2)return Response.json({error:'Aevia 已更新，请刷新页面后再保存；当前输入请先复制保留。'},{status:409});const state=stateSchema.safeParse(body.state);if(!state.success||!Number.isInteger(body.revision))return Response.json({error:'请检查输入内容和数值范围。'},{status:400});const previous=await storage().prepare('SELECT data FROM life_states WHERE user_id = ? AND revision = ?').bind(user.userId,body.revision).first<{data:string}>();if(!previous)return Response.json({error:'另一窗口更新了记录，请刷新后重试。'},{status:409});const previousState=stateSchema.parse(JSON.parse(previous.data));state.data.timeTracking=previousState.timeTracking;const result=await storage().prepare('UPDATE life_states SET data = ?, revision = revision + 1 WHERE user_id = ? AND revision = ?').bind(JSON.stringify(state.data),user.userId,body.revision).run();if(!result.meta.changes)return Response.json({error:'另一窗口更新了记录，请刷新后重试。'},{status:409});return Response.json({state:state.data,revision:body.revision+1,accountId})}catch(e){console.error('Aevia save failed',e);return Response.json({error:'保存失败，你的输入仍保留在当前页面，请重试。'},{status:503})}}
+import {createTaskStateAPI} from '@/lib/task-state-api';
+
+const api = createTaskStateAPI(async () => (await getChatGPTUser())?.userId ?? null, {
+  async initialize(subject, data) {
+    await storage().prepare('INSERT OR IGNORE INTO life_states (user_id,data,revision) VALUES (?,?,0)').bind(subject, data).run();
+  },
+  async read(subject) {
+    return storage().prepare('SELECT data,revision FROM life_states WHERE user_id = ?').bind(subject).first<{data: string; revision: number}>();
+  },
+  async compareAndSwap(subject, revision, data) {
+    const result = await storage().prepare('UPDATE life_states SET data = ?, revision = revision + 1 WHERE user_id = ? AND revision = ?').bind(data, subject, revision).run();
+    return !!result.meta.changes;
+  },
+});
+export const GET = api.GET;
+export const PUT = api.PUT;

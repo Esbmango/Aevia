@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import {TaskAccountVisible} from "@/components/task-account-boundary"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
@@ -23,6 +24,8 @@ function AlertDialogTrigger({
 function AlertDialogPortal({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
+  const visible = React.useContext(TaskAccountVisible);
+  if (!visible) return null;
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   )
