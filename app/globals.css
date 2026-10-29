@@ -171,3 +171,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .task-guidance summary { cursor: pointer; }
 .task-guidance pre { overflow: auto; max-height: 20rem; max-width: 100%; font-size: .72rem; }
 .task-execution { margin-top: .5rem; }
+
+/* Explicit recovery notes reuse the task row; no additional card or overlay. */
+.task-recovery { margin-block: .75rem; padding-left: 1rem; border-left: 1px solid var(--border); max-width: 46rem; }
+.task-recovery.current { border-left: 2px solid var(--primary); }
+.task-recovery .toolbar { margin-block: .5rem; }
+.task-recovery dl > div { margin-block: .65rem; }
+.task-recovery dt { color: var(--muted-foreground); font-size: .8rem; }
+.task-recovery dd { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin-top: .2rem; }
+.task-recovery .field { margin-block: .75rem; }
+.task-recovery textarea { width: 100%; }
+.task-recovery [role=alert] { color: var(--foreground); font-size: .85rem; }
