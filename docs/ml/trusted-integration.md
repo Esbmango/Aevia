@@ -22,7 +22,7 @@ An app-level session survives navigation, but background/pagehide, five minutes 
 
 Observation provenance is `action_only`: a committed click was observed, not a continuous session. No browser heartbeat, idle inference or across-device completeness is claimed. M2 must censor negative labels without adequate coverage. Collection is independent of training; all model/training/egress release flags remain false.
 
-## Remaining work in this request
+## Planned sequence at the first checkpoint
 
 Commit 2: task-scoped validated recommendation and adjacent plain-language/audit explanation, override/reject and privacy shortcut. Commit 3: separate start/conditional-completion contracts, conservative labels, temporal splits, deterministic offline logistic regression and held-out evaluation using explicitly synthetic scenarios. Production learned inference stays disabled.
 
@@ -33,3 +33,14 @@ Commit 2: task-scoped validated recommendation and adjacent plain-language/audit
 `decision-schema.ts`, `audit.ts`, `store.ts` add a bounded scope and an audited task-rule entry point. The gate recomputes eligible inputs, time window, consent, account, version, lineage, output and explanation. A second store read validates before presentation. Lock/consent/deletion changes remove visible traces; task revision changes remount the component. User corrections only annotate the trace, never lower points or create failure labels. Learned candidates remain rejected regardless of caller-supplied evaluation/confidence.
 
 Verification at this checkpoint: `npm test` **62/62** (4 PWA + 58 behavioral); `npx tsc --noEmit` passed. Local in-app browser: synthetic task creation, start, block, reload recovery, resume passed while the behavioral vault stayed locked. Unlocked browser consent and recommendation workflow is pending user passphrase entry; cryptographic/trace behavior is covered by automated tests, not yet claimed as browser verified.
+
+
+## Commit 3 — offline M2 infrastructure
+
+`lib/prediction/{data,interface,metrics,offline,synthetic}.ts` supplies strict dataset/coverage contracts, separate start and conditional-completion targets, point-in-time features, mature labels/censoring, temporal purging and deterministic logistic regression with a separate calibration partition. The production interfaces always return a validated unavailable fallback with a null probability. The offline trainer rejects real exports. All synthetic artifacts are explicitly ineligible for production.
+
+`tests/prediction/pipeline.test.ts`, `scripts/prediction-demo.mjs`, the shared test runner and package command cover reproducibility, metrics, held-out isolation, coverage gaps, tiny/single-class datasets and deletion lineage. Behavior audit/schema changes add the known, no-action outcome fallback and reject any learned candidate. Documentation and README distinguish implemented safeguards from future activation prerequisites.
+
+Browser verification also exposed a pre-existing SSR date mismatch when the server was on October 29 and the client was still on October 28. The page heading now waits for client load before showing local time; full reload was verified without that hydration error. No layout changes were introduced.
+
+Final automated checkpoint: **76/76 tests passed** (4 PWA + 72 behavioral/prediction), TypeScript passed, synthetic demonstration reproduced both target artifacts and rejected changed deletion lineage. See [verification details and remaining browser checks](ml002-verification.md). Production learned inference, real-data training and external behavioral transfer remain disabled.

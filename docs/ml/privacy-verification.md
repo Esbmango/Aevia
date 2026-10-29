@@ -1,3 +1,5 @@
+> Historical Privacy Gate verification below. For current ML-002 results, browser checks and remaining gaps see [ml002-verification.md](ml002-verification.md). Real task actions and synthetic offline M2 infrastructure are now implemented; production learned inference, real-data training and external sharing remain disabled.
+
 # Privacy/verifiability verification record
 
 Scope: the M1 privacy extension before M2 training. No statement here certifies security, regulatory compliance, causal benefit or full auditability. All automated behavioral data and evaluation reports are synthetic fixtures, including explicitly labeled live-shaped inputs used to test production eligibility checks.

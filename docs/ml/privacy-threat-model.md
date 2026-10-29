@@ -1,3 +1,21 @@
+# ML-002 integration threat update
+
+Review baseline: `c003d06b7425b8cf192d3b74953161546794dfe5`. Prior encryption, purpose separation, local-first storage and no-egress rules remain. New risks and controls:
+
+| Risk | Control | Residual limit |
+| --- | --- | --- |
+| Task from account A saved after login changes to B | Server requires loaded account namespace AND revision; local receipt bound to returned account and live vault session | Depends on trusted hosting auth; compromised same-origin code remains outside protection |
+| Delayed event after revoke/delete | Atomic account/consent/data-epoch lease; no offline replay queue; deleted vault instance invalidated | Whole-profile backup rollback is not prevented |
+| Failed/ambiguous cloud save logged as an action | Events only after successful response | Successful task with failed local write becomes a missing observation |
+| Unobserved time labeled failure | Real action-only coverage, no inactivity negatives; immature/missing/undo labels censored | Real representative coverage and negative labels remain unavailable |
+| Stale/forged contextual recommendation | Task-cycle rule, independent trace recomputation, re-read before display; consent/lock/data/task changes clear view | UI unit tests alone are not an independent security audit |
+| Synthetic metrics used to activate ML | Synthetic-only trainer; explicit synthetic reports; production flags/model registry closed | Future real model activation requires separate review |
+| Retained derived model after deletion | No real model exists; offline source/generation lineage invalidates synthetic artifacts | No claim of machine unlearning, erasing exports or hardware memory isolation |
+
+Security and verifiability remain bounded: encrypted localStorage protects locked copied ciphertext, **not an already compromised unlocked browser**. Traces/digests are local consistency evidence, not externally signed attestations. No Laurentina/LLM/analytics behavioral transfer is implemented. Passphrase loss cannot be recovered. See [actual verification](ml002-verification.md).
+
+---
+
 # Privacy gate: threat model and M1 gap assessment
 
 Scope: AETIVA's optional behavioral intelligence subsystem. This assessment precedes M2 training. It is not a certification, penetration test or claim of regulatory compliance.

@@ -1,3 +1,17 @@
+# ML-002 schema additions
+
+The encrypted snapshot remains backward compatible at version 1. Existing strict event types remain; `task_reopened` is added for an explicit completion undo. New optional `observation` is strict: `{scope:'action_only', actionId:UUID, cycleId:bounded ID, taskRevision:nonnegative integer}`. Legacy events without it remain inspectable but cannot form a cycle-qualified M2 cohort. No titles, notes, passphrase or inferred sensitive context are collected. `execution` identifies a whole-task blocked/resumed action, not a generated subtask.
+
+Task records (ordinary cloud data) gain `execution:ready|running|blocked`, `executionRevision`, `executionCycle`. Browser receipts are written only after successful account-bound saves, under a current collection lease. Reopening/recurrence resets the execution cycle. Store batches are atomic and idempotent. Collection and training stay independent.
+
+DecisionTrace adds bounded optional `{taskId,cycleId}` scope and `predictionTarget:start|conditional_completion`. Contextual `blocked-task-v2` recomputes only this cycle's seven-day blockage count. `outcome-unavailable-v1` records explicit probability unavailability with no history inputs, no invented confidence, no external transfer. All versions pass the same mandatory audit.
+
+Offline dataset/label/feature schemas are separately versioned in `lib/prediction/data.ts`. Synthetic complete-coverage intervals cannot be attached to a real local export. Real collection is action-only: missing outcomes remain censored. Lineage includes account, data epoch, consent revision, source digest and event IDs; source changes invalidate any offline artifact. See [evaluation protocol](model-evaluation.md).
+
+The following is the retained M1 / Privacy Gate schema reference; ML-002 additions above supersede its future-integration statements.
+
+---
+
 # Behavioral data schema v1
 
 Executable source of truth: `lib/behavior/schema.ts`. Unknown fields are rejected, not silently retained. Demo events are marked `source: synthetic`; production features exclude them by default. Adversarial tests additionally use explicitly labeled synthetic fixtures with live-shaped provenance to exercise the eligibility gate; these are never real user evidence.

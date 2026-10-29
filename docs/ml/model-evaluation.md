@@ -1,54 +1,44 @@
-# Model evaluation and current verification
+# M2 offline evaluation — ML-002
 
-**No model is trained, deployed or evaluated on real behavioral data in M1.** No outcome probabilities, population priors, learned personalized ranking, bandit exploration or LLM calls are available. A deterministic explicit-request rule and mandatory audit gate now provide traceable no-probability decisions. `npm test` verifies the data foundation; it is not evidence of predictive performance.
+There is **no trained personalized model for real users**. `predictTaskStart` and `predictConditionalCompletion` return separate, audited unavailable probabilities (`null`). The runnable offline trainer accepts only explicitly synthetic datasets; it is not imported into Today and cannot activate production inference.
 
-## Runnable M1 checks
+## Fixed prediction targets, labels and coverage
+
+| Target | Anchor | Positive within window |
+| --- | --- | --- |
+| Start | Explicit new task / reopened execution cycle | Explicit `task_started` within 24 hours |
+| Conditional completion | Explicit `task_started` | Explicit `task_completed` within seven days of that start |
+
+Completion alone never implies a start. All labels wait until the complete horizon matures, including positives. Observed positive endpoints can establish a positive label without proving continuous observation; this introduces selection bias and is not a representative training cohort. Missing start anchors never enter the conditional denominator. Reopening within the horizon censors the older cycle. Missing cycle identity, duplicate anchors, delayed anchor/outcome ingestion over one minute, immature windows and unknown coverage are explicit censor reasons, not zeros.
+
+Real app actions have `action_only` observation scope. The app does **not** certify that a user was continuously observed, or that all actions on other devices were recorded. No real negative labels are produced from inactivity or absent completion. Complete-window negative labels exist only in synthetic datasets with explicit, gap-free `all_task_actions` coverage certificates. Real exports reject those synthetic certificates. A production coverage/ascertainment protocol remains a prerequisite to real-data training, not an implemented security guarantee.
+
+## Features and temporal boundaries
+
+Ten numeric inputs: log estimated minutes and missing flag, sine/cosine local hour and missing flag, ordinal complexity and missing flag, logs of prior starts/completions/blockages on other tasks. Inputs come only from anchor context and other-task events whose occurrence **and ingestion** precede the anchor. Current UI supplies hour/offset; it does not guess estimates or complexity from titles. Missing inputs have explicit flags, not invented observations. Actual duration, task text, energy and future/target outcomes are excluded.
+
+Versioned dataset schema rejects cross-account, duplicate event IDs, mixed synthetic/real evidence, future ingestion and impossible coverage. Datasets are capped at 5000 events/certificates. Features and labels use distinct functions. Raw snapshots are never converted into imagined history.
+
+## Reproducible offline protocol
+
+1. Fixed-seed synthetic event generator (seed 17, 360 tasks, deliberate missing coverage).
+2. Mature cohort independently for each target.
+3. Chronological 60% train / 20% calibration / 20% held-out test. Purge earlier rows whose full label evidence was unavailable at the next partition cutoff. Remove task overlap across partitions. Never randomly shuffle time.
+4. Fit standardization only on train. Fit deterministic full-batch L2 logistic regression: 600 iterations, learning rate .08, L2 .02, zero initialization.
+5. Fit sigmoid calibration on the separate calibration set (400 iterations). No tuning or refit uses test labels/features. Empty/small/single-class partitions are rejected (engineering minimums, not evidence of statistical sufficiency).
+6. Test Log Loss, binary Brier score, tie-aware ROC-AUC (null for single class), ten-bin calibration table/ECE. Compare against train-only Laplace-smoothed prevalence and uncalibrated scores. A lower Brier score alone does not prove calibration; consult the calibration table. See [scikit-learn metric definitions](https://scikit-learn.org/stable/modules/model_evaluation.html).
+7. Bind artifacts to feature/label/trainer versions, configuration, source digest, event IDs, user, consent revision and data epoch. Deletion, retention, changed consent, or source changes invalidate offline lineage. This is conservative invalidation, **not machine unlearning**, independent signed attestation or tamper-proof storage.
+
+`productionEligible` is always false. Synthetic reports say `unvalidated_for_real_users` even if they beat baselines. ECE thresholds and passing tests cannot turn on a model. The existing real-model audit gate rejects model candidates, unknown/outdated versions, forged confidence, inadequate or regressed calibration/evaluation metadata.
+
+## Run
 
 ```sh
-npm test                 # Existing PWA tests + behavioral foundation tests
-npm run test:behavior    # Foundation tests only
-npm run demo:behavior    # Explicitly synthetic, offline demonstration
+npm test
 npx tsc --noEmit
-npm run lint
-npm run build
+npm run demo:prediction
 ```
 
-The runner compiles TypeScript using the existing dependency into ignored `work/behavior-build`, then runs Node's test runner or demo. The fixture clock is fixed and there is no randomness, network call, user database access or external analytics. The demo uses an in-memory implementation of the persistent-storage contract, reopens the store/adapter, and demonstrates opt-in, observation counts, partition isolation and deletion. This is a restart **simulation**, not a physical-browser restart test. The production browser adapter uses localStorage and Web Locks; UI/device and authentication acceptance tests belong to M5.
+The existing TypeScript compiler emits ignored `work/behavior-build`; no ML library or network is needed. `demo:prediction` prints the report and writes `outputs/ml002-synthetic-evaluation.json` (ignored). No real vault, passphrase, task API, LLM or analytics service is accessed. Model artifacts stay in memory; the generated report contains synthetic aggregates only. Repeating a run with identical input produces identical coefficients, calibration and metrics. Source deletion/epoch changes are explicitly demonstrated to reject lineage.
 
-Coverage includes all required event shapes; strict privacy allowlists; no/limited history; repeated explicit abandonment and high completion observations; dismissal versus acceptance/success; tracking/intervention preferences; blocked/resumed/revised-step lineage; adapter reopening; per-user isolation; concurrent writes; idempotency; retention/capacity; deletion; corrupt/unsupported snapshots; unavailable/quota-limited storage; and point-in-time feature filtering. Synthetic events are excluded from ordinary feature queries.
-
-## M2 evaluation plan — not implemented
-
-Start with transparent rules and optional statistical baselines; leave probabilities unavailable if unsupported. Keep `P(start | context)` separate from `P(complete | started, context)`. A heuristic reason is not a calibrated ML probability.
-
-Proposed first protocol, to be finalized before training:
-
-| Target | Decision time and cohort | Label/window |
-| --- | --- | --- |
-| Start | A task presented for action; features known at that decision | Explicit start within 24 hours |
-| Conditional completion | Explicit start of that task instance; features known then | Explicit completion within 7 days of the observed start |
-
-These are proposed task-instance windows, not shipped labels. A negative label requires a full, observable window. Data lost to deletion, retention, disabled collection, account/device changes or unobserved intervals must be censored/excluded, not labeled failure. Explicit abandonment remains a distinct observation; whether it maps to a negative depends on the declared target/window. Tasks that are still open within a window are pending. Current events alone do not prove continuous coverage: M2/M5 must add observation/consent interval metadata before supervised negative labels are trustworthy. Define undo, reopening, recurrence and repeated starts before building cohorts.
-
-Use chronological train/validation/test partitions and a window-length purge at boundaries so training outcomes cannot extend into the next partition. Freeze features at decision time using **occurrence and ingestion cutoffs**. Exclude future outcomes, target actual duration, future interventions and revised estimates from inputs. Keep repeat occurrences identifiable and prevent duplicated events/examples across splits. Save schema/feature versions, dataset consent/provenance, split boundaries, label definition, preprocessing parameters, seed and model artifact version.
-
-Start with intercept-only and frequency baselines, then regularized logistic regression. Fit preprocessing and model only on training data. Evaluate held-out Log Loss, Brier Score, ROC-AUC only when both outcome classes exist, and probability calibration (reliability bins with counts; calibration fit only on an earlier validation split). Report per-target sample counts, outcome balance and uncertainty. Avoid tuning on the final test split. Compare against simple baselines; do not claim adequate performance from tiny samples or synthetic fixtures. More complex models require an observed improvement worth their maintenance cost.
-
-Personalization should use real authorized individual history with shrinkage/regularization; do not fit isolated tiny user models. No global population dataset exists in this repository. Introduce one only with legitimate collection, explicit authorization and documented provenance. Training/evaluation commands and model loading/fallback tests are deliverables of M2, not included as nonfunctional placeholders in M1.
-
-## M3 and M4 evaluation plans — not implemented
-
-Interventions: measure task starts, resumes and completions after a shown intervention within predeclared windows; also measure dismissals and prompt burden per active day. Acceptance is a separate event, never a success surrogate. Account for overlapping prompts, quiet hours, recency, opt-out and missing observations. Observational associations do not establish causal effects. Offline simulation uses clearly labeled synthetic scenarios. Contextual-bandit exploration must remain off unless the user opts in and rate limits/preferences are enforced.
-
-Decomposition: evaluate start and conditional completion separately by candidate granularity, actual task difficulty/duration, interruptions and accepted overrides. Generation and selection are separate adapters. Test deterministic mocks and LLM-unavailable fallback before any provider integration. Compare revision-aware outcomes while preserving original goals and history; do not force resizing. Learned ranking requires suitable real outcomes and held-out evaluation.
-
-## Remaining user-requested acceptance tests
-
-The ten requested scenarios span multiple milestones. M1 tests cover the data behavior for empty/small/repeated-abandonment/high-completion/dismissal histories, opt-out, trace preservation, adapter reopening and isolation. Policy behavior, actual dynamic decomposition, full task execution restoration and predictor/LLM fallback tests require M2–M5. They are **pending**, not counted as completed by storage-only tests.
-
-
-## Mandatory privacy gate before M2
-
-The [threat model](privacy-threat-model.md), [decision contract](decision-traces.md) and [verification matrix](privacy-verification.md) define the new prerequisite. Model training and inference are hard-disabled in `RELEASE_CAPABILITIES`; there is no model registry entry that can enable them. Automated fault-injection tests exercise consent, account isolation, timestamp/provenance, model version, schema, deletion and evaluation-regression failures. Evaluation-report preflight validates metadata and metric thresholds only; it cannot prove dataset authorization, adequacy or calibration. Nondeterministic LLM explanations are not supported.
-
-Before M2 enables training, implement observable consent/coverage intervals, matured targets, dataset provenance and deletion lineage. Before any learned prediction reaches Today, register a reviewed artifact and feature pipeline with held-out metrics/calibration, pass the decision audit path, and verify UI/account/device behavior. Passing unit tests alone is not a security, compliance or full-auditability guarantee.
+Actual results and browser/manual limits are in [ML-002 verification](ml002-verification.md). M3 intervention learning and M4 decomposition are outside this implementation.

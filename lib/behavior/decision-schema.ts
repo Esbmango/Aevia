@@ -13,6 +13,7 @@ export const decisionTraceSchema = z.object({
   type: z.enum(['intervention', 'task_prediction']),
   scope: z.object({taskId:z.string().min(1).max(120),cycleId:z.string().min(1).max(120)}).strict().optional(),
   mechanism: z.enum(['rule', 'model']),
+  predictionTarget:z.enum(['start','conditional_completion']).optional(),
   version: z.string().min(1).max(80),
   featureSchemaVersion: z.literal('decision-features-v1'),
   provenance: z.object({

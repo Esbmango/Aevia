@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "test": "node --test tests/pwa.test.mjs && npm run test:behavior",
     "test:behavior": "node scripts/run-behavior.mjs test",
-    "demo:behavior": "node scripts/run-behavior.mjs demo"
+    "demo:behavior": "node scripts/run-behavior.mjs demo",
+    "demo:prediction": "node scripts/run-behavior.mjs prediction-demo"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

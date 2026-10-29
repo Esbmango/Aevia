@@ -1,3 +1,11 @@
+# ML-002 additions
+
+Task-adjacent `blocked-task-v2` traces include `{taskId,cycleId}` scope and only that execution cycle's eligible blockage count. `outcome-unavailable-v1` traces distinguish `predictionTarget:start` and `conditional_completion`; they expose no probability and mark reliability unsupported. Plain-language UI is directly derived from the validated trace, with expandable input/transfer/reliability/override/audit details. The automatic gate and post-decision read run even if audit details remain closed. User correction annotates only the decision, without changing points or creating failure labels.
+
+See [current architecture](architecture.md) and [verification](ml002-verification.md). The original gate contract follows; it remains applicable except for these registered versions and optional schema fields.
+
+---
+
 # DecisionTrace and mandatory validation
 
 Executable contract: `lib/behavior/decision-schema.ts`. The current production allowlist contains two deterministic rule versions and no learned models. The format is strict: arbitrary prompts, task text, raw event arrays and extra feature fields are rejected.

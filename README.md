@@ -1,4 +1,4 @@
-# Aevia
+# AETIVA
 
 A private Personal Life OS: Today, Timeline, and Life connect daily action to long-term goals and projects. Reward points remain independent from Momentum trends.
 
@@ -49,17 +49,25 @@ Momentum compares completion counts across the latest two complete seven-day win
 
 The sidebar slogan is editable, with dated prior versions, restore-to-editor, and confirmed history deletion. It is saved with the account in D1. State version 2 supplies defaults for old records and rejects writes from outdated clients to avoid dropping new fields. The database schema is unchanged. The opening animation joins two rails at the center and respects reduced-motion preferences.
 
-## Behavioral Intelligence Engine (AETIVA-ML-001)
+## Behavioral Intelligence Engine (AETIVA-ML-002)
 
-Milestone 1 supplies an optional, local-first behavioral event foundation in `lib/behavior`: strict versioned events, account-scoped persistence, point-in-time observations, opt-in settings, retention and deletion. It does **not yet collect task actions from the UI**, train a model, predict outcomes or call an LLM. The mandatory privacy extension adds only a small explicit-request rule with verifiable explanations. AETIVA remains independently functional.
+Optional task lifecycle tracking now connects successful task saves to the encrypted device-local behavioral vault. Start, block, resume, complete and reopen are explicit actions; silence is never a failure. Collection requires an unlocked vault and current consent. Tasks, timelines and points continue working without tracking. Events omit task titles and notes, and are separate from the existing D1 task source of record.
 
-Run `npm test` for existing PWA and new foundation checks, `npm run test:behavior` for the focused suite, and `npm run demo:behavior` for an explicitly synthetic offline demonstration. No new dependencies are required. The demo simulates persistence in memory; the browser adapter now encrypts localStorage snapshots with a user-held passphrase and Web Locks, with no remote fallback.
+Task rows offer a user-requested, task-scoped rule with an adjacent explanation, data provenance, reliability limitations, override controls and expandable DecisionTrace. The automatic gate validates the trace before presentation, even if audit details remain closed. Corrections never reduce points or create failure labels.
 
-See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start boundaries](docs/ml/model-evaluation.md), and [milestone plan](docs/ml/implementation-plan.md). Behavioral data is device-local and separate from the existing D1 task source of record. Settings now includes authenticated local-vault controls and purpose-specific consent; collection defaults off. Automatic task-action integration remains deferred.
+M2 adds separate start and conditional-completion interfaces, mature/censored outcome cohorts, temporal splits, deterministic logistic regression, held-out calibration and evaluation. **The trainer only accepts synthetic datasets. Production personalized inference, real-data training and behavioral data transfers remain disabled.** No trained personalized real-user model exists. No M3/M4 or Laurentina changes are included.
 
+```sh
+npm test
+npx tsc --noEmit
+npm run demo:behavior
+npm run demo:prediction
+```
+
+The prediction demo uses explicitly synthetic fixtures and writes `outputs/ml002-synthetic-evaluation.json`. Those metrics test the pipeline, not real-user accuracy. No new dependencies are required. See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start behavior](docs/ml/model-evaluation.md), [implementation ledger](docs/ml/trusted-integration.md) and [actual verification results](docs/ml/ml002-verification.md).
 
 ### Privacy and verifiability gate
 
-Before M2 training, read the [threat model and M1 gaps](docs/ml/privacy-threat-model.md), [DecisionTrace contract](docs/ml/decision-traces.md) and [verification matrix](docs/ml/privacy-verification.md). Learned predictions, training and external behavioral transfers are release-disabled. Known rules must pass consent, identity, time, provenance, feature, output and explanation validation; failures produce a no-action fallback.
+Read the [threat model](docs/ml/privacy-threat-model.md) and [DecisionTrace contract](docs/ml/decision-traces.md). In Settings → 隐私与个性化, users can create/unlock an encrypted device-local vault, control collection/personalization/rule consent, inspect/export records, revoke permissions, change the local passphrase or delete behavioral data. Optional consent defaults off; exports are explicit unencrypted downloads. No passphrase recovery service exists.
 
-In Settings → 隐私与个性化, users can create/unlock an encrypted device-local vault, control collection/personalization/rule consent, inspect/export records, override a suggestion, revoke permissions, change the local passphrase or delete behavioral data. Exports are explicitly unencrypted downloads. Ordinary task management works while this subsystem is locked or disabled. Encryption does not defeat XSS/unlocked-device access, retention runs on access, and passing tests is not a security/compliance certification.
+Page close, backgrounding, inactivity, identity changes and storage errors lock the session. Deletion/revocation invalidate pending writes and traces; no real features, predictions or trained models are persistently cached. Local ciphertext does not protect an already compromised unlocked browser. Retention runs on access. Exported copies, backups and other devices cannot be remotely erased. Tests are not security or compliance certification; browser-specific and manual verification limits are documented separately.

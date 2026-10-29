@@ -1,3 +1,11 @@
+# Current continuation: AETIVA-ML-002
+
+Three reviewable commits follow Privacy Gate `c003d06b7425b8cf192d3b74953161546794dfe5`: (1) actual committed task behavior into the encrypted consent-gated vault; (2) contextual audited rule transparency and overrides; (3) separate M2 prediction contracts and synthetic-only offline labels/training/calibration/evaluation. See [integration ledger](trusted-integration.md) and [verification](ml002-verification.md).
+
+M1 and privacy safeguards remain in force. M2 engineering infrastructure is implemented; real-data training and learned production inference remain disabled. Full observation coverage, externally verified model evidence and model-deletion/retraining procedures remain activation prerequisites. M3 and M4 have not started. The following sections preserve the original ML-001 audit/history, not the current release status.
+
+---
+
 # AETIVA-ML-001 implementation plan
 
 The original change implemented **Milestone 1 only**, after auditing existing components. Each later milestone requires its own implementation, verification and review. The subsequent privacy extension adds a mandatory gate before M2; it does not start model training or redesign the existing screens.
