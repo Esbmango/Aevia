@@ -55,3 +55,32 @@ export const decisionTraceSchema = z.object({
   }).strict(),
 }).strict();
 export type DecisionTrace = z.infer<typeof decisionTraceSchema>;
+
+/** Ephemeral, explicitly requested task-note advice. Never admitted to the behavioral vault schema. */
+export const recoveryDecisionTraceSchema = decisionTraceSchema.pick({
+  schemaVersion: true, decisionId: true, timestamp: true, userId: true, version: true,
+}).extend({
+  type: z.literal('recovery'), mechanism: z.literal('rule'),
+  featureSchemaVersion: z.literal('recovery-presence-v1'),
+  scope: z.object({taskId: z.string().min(1).max(100), cycleId: z.string().min(1).max(100), taskRevision: z.number().int().nonnegative()}).strict(),
+  authorization: z.object({mode: z.literal('explicit_task_request'), behaviorHistoryUsed: z.literal(false), persisted: z.literal(false)}).strict(),
+  provenance: z.object({
+    source: z.literal('ordinary_task_note'), accountEpoch: z.number().int().nonnegative(),
+    windowStart: z.string().datetime(), windowEnd: z.string().datetime(),
+    checkpoint: z.object({id: z.string().uuid(), taskId: z.string().min(1).max(100), cycleId: z.string().min(1).max(100), taskRevision: z.number().int().nonnegative(), savedAt: z.string().datetime()}).strict().nullable(),
+  }).strict(),
+  // Presence flags are rule inputs, not semantic or psychological interpretations of prose.
+  featureInputs: z.object({
+    isTask: z.boolean(), execution: z.enum(['ready', 'running', 'blocked']), completed: z.boolean(),
+    checkpointStatus: z.enum(['none', 'current', 'stale']), hasProgress: z.boolean(), hasBlocker: z.boolean(), hasNextAction: z.boolean(),
+  }).strict(),
+  missingFeatures: z.array(z.enum(['saved_checkpoint', 'saved_progress', 'saved_blocker', 'saved_next_action'])).max(4),
+  excludedFeatures: z.tuple([z.literal('behavioral_history'), z.literal('sensitive_inference'), z.literal('task_title')]),
+  output: z.object({action: z.enum(['none', 'use_saved_next_action', 'review_checkpoint', 'review_history']), textRef: z.literal('nextPhysicalAction').nullable()}).strict(),
+  reliability: z.object({status: z.literal('not_applicable'), calibration: z.literal('not_applicable')}).strict(),
+  explanation: z.object({code: z.enum(['saved_next_action', 'review_saved_context', 'historical_context', 'task_completed', 'not_blocked', 'insufficient_context']), text: z.string().min(1).max(400)}).strict(),
+  transfer: z.literal('none'),
+  userOverride: z.object({choice: z.enum(['accepted', 'dismissed', 'correction_requested']), timestamp: z.string().datetime()}).strict().nullable(),
+  audit: z.object({status: z.enum(['pending', 'passed']), validatorVersion: z.literal('recovery-audit-v1'), codes: z.array(z.enum(AUDIT_CODES)).max(AUDIT_CODES.length)}).strict(),
+}).strict();
+export type RecoveryDecisionTrace = z.infer<typeof recoveryDecisionTraceSchema>;

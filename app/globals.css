@@ -182,3 +182,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .task-recovery .field { margin-block: .75rem; }
 .task-recovery textarea { width: 100%; }
 .task-recovery [role=alert] { color: var(--foreground); font-size: .85rem; }
+
+.recovery-caption { font-size: .9rem; margin-block: .5rem; }
+.recovery-caption span { color: var(--muted-foreground); font-size: .8rem; }
+.recovery-recommendation { padding-block: .5rem; border-top: 1px solid var(--border); margin-top: .75rem; }
+.recovery-recommendation h4 { font-size: .85rem; color: var(--primary); font-weight: 500; }
+.recovery-next { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin-block: .5rem; }
+.recovery-reason, .recovery-recommendation details { font-size: .8rem; line-height: 1.7; color: var(--muted-foreground); }
+.recovery-reason b { font-weight: 500; color: var(--foreground); }
+.recovery-recommendation pre { overflow: auto; max-height: 16rem; font-size: .7rem; }

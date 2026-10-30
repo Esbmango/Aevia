@@ -4,6 +4,8 @@ import type {Item} from '@/lib/life';
 import {recoveryDraftSchema, recoveryStatus, sameRecoveryRevision, saveRecoveryPoint, type RecoveryDraft} from '@/lib/task-recovery';
 import {Button} from './ui/button';
 import {Textarea} from './ui/textarea';
+import {createRecoveryCandidate, overrideRecoveryDecision, recoveryPresentation, validateRecoveryDecision} from '@/lib/recovery-policy';
+import type {RecoveryDecisionTrace} from '@/lib/behavior/decision-schema';
 
 const fields = [
   ['doneSummary', '我已经做了什么'],
@@ -11,17 +13,49 @@ const fields = [
   ['nextPhysicalAction', '回来先做什么'],
 ] as const;
 
-export function TaskRecovery({task, busy, onSave}: {
+export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEpoch}: {
   task: Item; busy: boolean; onSave: (opened: Item, updated: Item) => Promise<boolean>;
+  onResume: (expected: Item) => Promise<boolean>; accountId: string; accountEpoch: number;
 }) {
   const [opened, setOpened] = useState<Item | null>(null);
   const [draft, setDraft] = useState<RecoveryDraft>(() => recoveryDraftSchema.parse({}));
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const pending = useRef(false);
+  const [decision, setDecision] = useState<{task: Item; trace: RecoveryDecisionTrace} | null>(null);
   const point = task.recoveryCheckpoint, status = recoveryStatus(task);
   const editable = task.kind === 'todo' && !task.done && task.execution === 'blocked';
   const changed = !!opened && !sameRecoveryRevision(task, opened);
+  const context = {task, userId: accountId, accountEpoch, requested: true};
+  // No cached prose: recompute the gate and resolve the current field only when rendering.
+  const recommendation = decision && sameRecoveryRevision(task, decision.task) ? recoveryPresentation(decision.trace, context, Date.now()) : null;
+  function requestRecommendation() {
+    if (!editable || busy || saving) return;
+    setError('');
+    try {
+      const now = Date.now();
+      const checked = validateRecoveryDecision(createRecoveryCandidate(context, {decisionId: crypto.randomUUID(), timestamp: new Date(now).toISOString()}), context, now);
+      if (!checked.trace) throw new Error('unavailable');
+      setDecision({task, trace: checked.trace});
+    } catch {setDecision(null); setError('这条建议暂时无法验证。你仍可编辑恢复点或直接继续任务。');}
+  }
+  async function choose(choice: 'accepted' | 'dismissed' | 'correction_requested') {
+    if (!decision || pending.current || busy || !sameRecoveryRevision(task, decision.task)) return;
+    const trace = overrideRecoveryDecision(decision.trace, context, choice, Date.now());
+    if (!trace) {setDecision(null); setError('任务或恢复点已变化，请重新查看建议。'); return;}
+    if (choice === 'accepted') {
+      pending.current = true; setSaving(true); setError('');
+      try {
+        // Explicit button action only; the ordinary task core decides whether resume can commit.
+        if (!await onResume(task)) throw new Error('任务未确认恢复，建议仍保留。请检查连接或页面提示。');
+        setDecision({task, trace});
+      } catch (e) {setError(e instanceof Error ? e.message : '暂时无法继续任务，请重试。');}
+      finally {pending.current = false; setSaving(false);}
+    } else {
+      setDecision({task, trace});
+      if (choice === 'correction_requested') edit();
+    }
+  }
   function edit() {
     setOpened(task); setDeleting(false); setError('');
     setDraft({doneSummary: point?.doneSummary ?? '', blockingReason: point?.blockingReason ?? '', nextPhysicalAction: point?.nextPhysicalAction ?? ''});
@@ -34,18 +68,41 @@ export function TaskRecovery({task, busy, onSave}: {
     try {
       const updated = remove ? {...task, recoveryCheckpoint: null} : saveRecoveryPoint(task, draft, crypto.randomUUID(), new Date().toISOString());
       if (updated !== task && !await onSave(base, updated)) throw new Error('保存未成功。输入仍保留，请检查连接或页面提示后重试。');
-      setOpened(null); setDeleting(false);
+      setOpened(null); setDeleting(false); setDecision(null);
     } catch (e) {setError(e instanceof Error ? e.message : '保存未成功，输入仍保留。');}
     finally {pending.current = false; setSaving(false);}
   }
   if (!editable && !point) return null;
   return <section className={'task-recovery ' + status} aria-label={'恢复点 · ' + task.title}>
     {point && <>
+      <p className="recovery-caption">{status === 'current' ? '上次停在这里' : '历史上下文'} <span>· 你手动保存的内容</span></p>
       <p className="meta">{status === 'current' ? '恢复点' : '历史恢复点 · 任务状态已变化'} · 你手动保存于 <time dateTime={point.savedAt}>{new Date(point.savedAt).toLocaleString()}</time></p>
       {status === 'stale' && <p className="meta">仅供回顾，不会替换当前进度或已完成步骤。</p>}
       <dl>{fields.map(([key, label]) => point[key] && <div key={key}><dt>{label}</dt><dd>{point[key]}</dd></div>)}</dl>
       {!fields.some(([key]) => point[key]) && <p className="meta">保存时未填写内容。</p>}
     </>}
+    {editable && !opened && !deleting && <div className="recovery-recommendation" aria-label="本地恢复建议">
+      {recommendation && !recommendation.trace.userOverride ? <>
+        <p className="meta">本地固定规则 · 由你主动查看</p>
+        {recommendation.suggestedAction && <><h4>{recommendation.trace.output.action === 'review_history' ? '建议先核对历史信息' : '建议的下一步'}</h4><p className="recovery-next">{recommendation.suggestedAction}</p></>}
+        <p className="recovery-reason"><b>为什么这样建议？</b> {recommendation.trace.explanation.text}</p>
+        {recommendation.suggestedAction && <div className="toolbar">
+          <Button variant="ghost" disabled={busy || saving} onClick={() => void choose('accepted')}>{saving ? '正在继续…' : '采用并继续任务'}</Button>
+          <Button variant="ghost" disabled={busy || saving} onClick={() => void choose('correction_requested')}>更正下一步</Button>
+          <Button variant="ghost" disabled={busy || saving} onClick={() => void choose('dismissed')}>暂不采用</Button>
+        </div>}
+        <details><summary>数据与规则依据</summary>
+          <p>只检查当前任务状态、恢复点版本和字段是否填写。{recommendation.trace.output.action === 'use_saved_next_action' ? '动作原文直接来自你保存的下一步。' : '通用回顾动作来自固定规则，没有补写你的进度或下一步。'}不会推断进度、理解阻碍原因或给出成功率。</p>
+          <p>建议在本机生成，不使用行为历史，也不调用外部 AI。恢复点是随任务同步的普通备注，不在加密行为数据区中。</p>
+          <p>采用只会在你点击后继续任务，不会完成任务或发放积分。不采纳不会记作失败；你也可以用任务上方的「继续任务」。</p>
+          <details><summary>查看本次审计记录（仅内存）</summary><pre>{JSON.stringify(recommendation.trace, null, 2)}</pre></details>
+        </details>
+      </> : <>
+        {decision && <p className="meta" role="status">{recommendation?.trace.userOverride?.choice === 'dismissed' ? '已收起本次建议，不影响任务或积分。' : recommendation?.trace.userOverride?.choice === 'correction_requested' ? '你可以修正恢复点，再重新查看建议。' : '任务或恢复点已变化，旧建议已收起。'}</p>}
+        <Button variant="ghost" disabled={busy || saving} onClick={requestRecommendation}>{decision ? '重新查看恢复建议' : '查看恢复建议'}</Button>
+        <p className="meta">只使用这条任务备注 · 无需开启行为采集</p>
+      </>}
+    </div>}
     {!opened && !deleting && <div className="toolbar">
       {editable && <Button variant="ghost" disabled={busy || saving} onClick={edit}>{point ? '编辑恢复点' : '留个恢复点（可跳过）'}</Button>}
       {point && <Button variant="ghost" disabled={busy || saving} onClick={() => {setDeleting(true); setError('');}}>删除恢复点</Button>}

@@ -1,3 +1,19 @@
+# ML-003.3: explicitly requested recovery advice
+
+`recoveryDecisionTraceSchema` adds an **ephemeral**, strict variant in the same contract file. It reuses decision identity/version fields and audit codes, but is deliberately not admitted to the persisted behavioral `decisionTraceSchema` or vault snapshot. `lib/recovery-policy.ts` owns `manual-recovery-v1` and `recovery-audit-v1`; behavioral policies, consent requirements and the production ML disablement remain unchanged.
+
+- Authorization is the user's task-local **查看恢复建议** action, not an inferred grant of behavioral collection, personalization, training or transfer consent. There is no automatic prompt, history access or recommendation persistence. A locked vault or disabled collection does not prevent this ordinary-task operation.
+- Evidence contains task/cycle/revision, account epoch, checkpoint ID/reference/revision/time, task-kind/execution/completion flags and whether each manual field is nonempty. Checkpoint prose, task titles, text hashes, behavioral events and probabilities are excluded. The observation window is the instant of the explicit request, not a claim of continuous behavioral coverage.
+- The output references `nextPhysicalAction`; rendering resolves it from the current task only after validation. Generic and historical review actions have no prose reference. The validator recomputes the inputs, missing fields, provenance, branch, output and fixed explanation; checks identity, epoch, version, future timestamps and a 15-minute lifetime; and ignores a candidate's claimed audit result. Failure presents no recommendation.
+- Rendering and feedback validate automatically. The UI additionally binds the decision to the original checkpoint value with `sameRecoveryRevision`, so even a text-only change with identical metadata hides the old suggestion. Account changes unmount this state through the existing account boundary. Resume uses the ordinary account-pinned, revision-checked task save.
+- Accept/dismiss/correction are bounded choices retained only in component memory. Acceptance explicitly requests resume; dismissal and correction requests do not mutate tasks, points or behavioral outcomes. A correction is not saved until the existing editor succeeds. A separately consented, actual resume may produce an ordinary lifecycle event, without checkpoint prose.
+
+Recovery points remain ordinary server-synchronized task notes, **not** encrypted behavioral-vault records. Reading a suggestion adds no network transfer; saving notes or resuming still uses existing same-origin synchronization and identity checks. No notes are sent to external AI providers.
+
+Reproduction requires the same task snapshot, request time and rule version. The trace verifies the branch and source reference, not the semantic quality or a cryptographically attested historical copy of user prose. Navigation/reload removes the transient trace and override; deleted text is not retained for reproducibility. There is no durable recovery audit archive, hidden telemetry or learned confidence. These checks do not protect a compromised, unlocked browser.
+
+See [ML-003.3 verification](../research/ml0033-recovery-verification.md).
+
 # ML-002 additions
 
 Task-adjacent `blocked-task-v2` traces include `{taskId,cycleId}` scope and only that execution cycle's eligible blockage count. `outcome-unavailable-v1` traces distinguish `predictionTarget:start` and `conditional_completion`; they expose no probability and mark reliability unsupported. Plain-language UI is directly derived from the validated trace, with expandable input/transfer/reliability/override/audit details. The automatic gate and post-decision read run even if audit details remain closed. User correction annotates only the decision, without changing points or creating failure labels.
