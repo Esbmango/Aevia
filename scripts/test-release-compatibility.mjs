@@ -1,0 +1,32 @@
+// Compile the actual pinned v14 implementation and current code. Use synthetic data only.
+import {execFileSync, spawnSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {V14} from './check-release-compatibility.mjs';
+const root = fileURLToPath(new URL('../',import.meta.url));
+mkdirSync(path.join(root,'work'),{recursive:true});
+const temp = mkdtempSync(path.join(root,'work/release-compat-'));
+function run(args, env = process.env) {
+  const result = spawnSync(process.execPath,args,{cwd:root,stdio:'inherit',env});
+  if (result.error || result.status !== 0) throw new Error(`Release test subprocess failed (${result.status})`);
+}
+try {
+  const files = execFileSync('git',['ls-tree','-r','--name-only',V14,'--','lib/behavior'],{cwd:root,encoding:'utf8'}).trim().split('\n');
+  for (const file of ['lib/life.ts','lib/time.ts',...files.filter(f=>f.endsWith('.ts'))]) {
+    const output = path.join(temp,'source',file);
+    mkdirSync(path.dirname(output),{recursive:true});
+    writeFileSync(output,execFileSync('git',['show',`${V14}:${file}`],{cwd:root}));
+  }
+  const compile = (source,output,entries) => {
+    run(['node_modules/typescript/bin/tsc','--module','commonjs','--moduleResolution','node','--target','ES2022',
+      '--esModuleInterop','--skipLibCheck','--strict','--outDir',output,'--rootDir',source,...entries.map(f=>path.join(source,f))]);
+    writeFileSync(path.join(output,'package.json'),'{"type":"commonjs"}\n');
+  };
+  compile(path.join(temp,'source'),path.join(temp,'v14'),['lib/life.ts','lib/behavior/store.ts','lib/behavior/vault.ts']);
+  compile(root,path.join(temp,'current'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/store.ts']);
+  run(['--test','tests/release/compatibility.test.mjs','tests/release/gate.test.mjs'],
+    {...process.env,AETIVA_COMPAT_MODULES:temp});
+} finally {
+  rmSync(temp,{recursive:true,force:true}); // Only this run's generated code and synthetic fixtures.
+}
