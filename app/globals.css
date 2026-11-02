@@ -191,3 +191,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .recovery-reason, .recovery-recommendation details { font-size: .8rem; line-height: 1.7; color: var(--muted-foreground); }
 .recovery-reason b { font-weight: 500; color: var(--foreground); }
 .recovery-recommendation pre { overflow: auto; max-height: 16rem; font-size: .7rem; }
+
+.recovery-history-entry { border-top: 1px solid var(--border); padding-block: .75rem; font-size: .85rem; }

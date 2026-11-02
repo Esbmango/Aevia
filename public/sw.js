@@ -1,5 +1,5 @@
 /* Only a public, data-free offline page is cached. Account data always uses the network. */
-const CACHE = 'aevia-offline-v2';
+const CACHE = 'aevia-offline-v3';
 const OFFLINE = '/offline.html';
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{const response=await fetch(OFFLINE,{cache:'reload'});if(!response.ok||response.redirected||!response.headers.get('Content-Type')?.includes('text/html'))throw Error('Offline page unavailable');const cache=await caches.open(CACHE);await cache.put(OFFLINE,response)})());

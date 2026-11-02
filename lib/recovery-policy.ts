@@ -15,6 +15,20 @@ const explanations = {
 export type RecoveryContext = {task: Item; userId: string; accountEpoch: number; requested: boolean};
 type Meta = {decisionId: string; timestamp: string};
 
+/** Shared by live validation and historical replay of the recorded, prose-free inputs. */
+export function recoveryRule(inputs: RecoveryDecisionTrace['featureInputs']) {
+  let code: keyof typeof explanations = 'insufficient_context';
+  let action: RecoveryDecisionTrace['output']['action'] = 'none';
+  if (inputs.completed) code = 'task_completed';
+  else if (!inputs.isTask || inputs.execution !== 'blocked') code = 'not_blocked';
+  else if (inputs.checkpointStatus !== 'none' && (inputs.hasProgress || inputs.hasBlocker || inputs.hasNextAction)) {
+    if (inputs.checkpointStatus === 'stale') {code = 'historical_context'; action = 'review_history';}
+    else if (inputs.hasNextAction) {code = 'saved_next_action'; action = 'use_saved_next_action';}
+    else {code = 'review_saved_context'; action = 'review_checkpoint';}
+  }
+  return {output: {action, textRef: action === 'use_saved_next_action' ? 'nextPhysicalAction' as const : null}, explanation: {code, text: explanations[code]}};
+}
+
 /** No text interpretation: only task state, provenance and nonempty-field checks. */
 export function createRecoveryCandidate({task, userId, accountEpoch}: RecoveryContext, meta: Meta): RecoveryDecisionTrace {
   const point = task.recoveryCheckpoint;
@@ -22,15 +36,7 @@ export function createRecoveryCandidate({task, userId, accountEpoch}: RecoveryCo
     isTask: task.kind === 'todo', execution: task.execution, completed: task.done, checkpointStatus: recoveryStatus(task),
     hasProgress: !!point?.doneSummary.trim(), hasBlocker: !!point?.blockingReason.trim(), hasNextAction: !!point?.nextPhysicalAction.trim(),
   };
-  let code: keyof typeof explanations = 'insufficient_context';
-  let action: RecoveryDecisionTrace['output']['action'] = 'none';
-  if (task.done) code = 'task_completed';
-  else if (!inputs.isTask || task.execution !== 'blocked') code = 'not_blocked';
-  else if (point && (inputs.hasProgress || inputs.hasBlocker || inputs.hasNextAction)) {
-    if (inputs.checkpointStatus === 'stale') {code = 'historical_context'; action = 'review_history';}
-    else if (inputs.hasNextAction) {code = 'saved_next_action'; action = 'use_saved_next_action';}
-    else {code = 'review_saved_context'; action = 'review_checkpoint';}
-  }
+  const rule = recoveryRule(inputs);
   return {
     schemaVersion: 1, ...meta, userId, type: 'recovery', mechanism: 'rule', version: RECOVERY_RULE_VERSION, featureSchemaVersion: 'recovery-presence-v1',
     scope: {taskId: task.id, cycleId: task.executionCycle || task.id, taskRevision: task.executionRevision},
@@ -40,9 +46,9 @@ export function createRecoveryCandidate({task, userId, accountEpoch}: RecoveryCo
     featureInputs: inputs,
     missingFeatures: [...(!point ? ['saved_checkpoint' as const] : []), ...(!inputs.hasProgress ? ['saved_progress' as const] : []), ...(!inputs.hasBlocker ? ['saved_blocker' as const] : []), ...(!inputs.hasNextAction ? ['saved_next_action' as const] : [])],
     excludedFeatures: ['behavioral_history', 'sensitive_inference', 'task_title'],
-    output: {action, textRef: action === 'use_saved_next_action' ? 'nextPhysicalAction' : null},
+    output: rule.output,
     reliability: {status: 'not_applicable', calibration: 'not_applicable'},
-    explanation: {code, text: explanations[code]}, transfer: 'none', userOverride: null,
+    explanation: rule.explanation, transfer: 'none', userOverride: null,
     audit: {status: 'pending', validatorVersion: 'recovery-audit-v1', codes: []},
   };
 }

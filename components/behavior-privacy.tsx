@@ -8,6 +8,7 @@ import {BehavioralSession, eraseCurrentBehavioralVault} from '@/lib/behavior/bro
 import {type Preferences} from '@/lib/behavior/schema';
 import {type Result} from '@/lib/behavior/store';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
+import {type RecoverySource} from '@/lib/behavior/recovery-history';
 
 function unwrap<T>(result: Result<T>): T {
   if (!result.ok) throw new Error('本地数据无法读取或保存。未生成个性化建议，任务功能仍可照常使用。');
@@ -18,9 +19,10 @@ function download(value: unknown, filename: string) {
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function BehaviorPrivacy() {
+export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySource[]}) {
   const {active,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock} = useBehavior();
   const [confirmErase,setConfirmErase]=useState(false);
+  const [confirmHistoryErase,setConfirmHistoryErase]=useState(false);
   async function operate(action: (session: BehavioralSession) => Promise<void>) {
     const session = active.current;
     if (!session || busy) return;
@@ -62,7 +64,7 @@ export function BehaviorPrivacy() {
     <div className="section-heading"><h2 id="behavior-privacy-title"><ShieldCheck size={20}/> 隐私与个性化</h2><span className="meta">{snapshot ? '本地已解锁' : '本地已锁定'}</span></div>
     <p className="muted">你的行为数据由你决定。学习模型、训练和对外传输尚未开放；仅在解锁并授权后，记录你明确执行的任务动作。</p>
     <p className="meta">关闭或锁定这里，不影响任务、时间线和积分。日常任务仍按现有方式同步到 AETIVA；此处的行为历史单独留在本设备。</p>
-    {!snapshot ? <form className="privacy-unlock" onSubmit={event => {event.preventDefault(); void unlock();}}>
+    {!snapshot ? <form className="privacy-unlock" onSubmit={event => {event.preventDefault(); void unlock(recoverySources);}}>
       <label htmlFor="behavior-passphrase">本地数据口令</label>
       <Input id="behavior-passphrase" type="password" autoComplete="current-password" minLength={12} maxLength={1024} required value={passphrase} onChange={event => setPassphrase(event.target.value)} placeholder="至少 12 个字符，建议使用较长的独立口令" disabled={busy}/>
       <p className="meta">首次使用会创建加密数据区。口令无法找回；忘记后只能删除此设备的行为数据。关闭页面、切到后台或闲置 5 分钟会锁定；在应用内切换栏目不锁定。</p>
@@ -71,8 +73,9 @@ export function BehaviorPrivacy() {
       <div className="privacy-consents">
         {([
           ['collectionEnabled', '事件收集', '记录新建、开始、完成、受阻、继续和重新打开任务；不收集标题，不把闲置算作失败。'],
-          ['personalizationEnabled', '使用本地历史提供建议', '允许读取已有行为记录；需要同时开启事件收集和规则提示。'],
+          ['personalizationEnabled', '使用本地历史提供建议', '行为规则建议需要同时开启事件收集和规则提示；恢复建议历史只需另行授权，无需事件收集。'],
           ['interventionsEnabled', '规则提示', '仅在你请求建议时检查已有规则；任务旁也可查看，不会主动通知。'],
+          ['recoveryHistoryEnabled', '恢复建议历史（本机）', '额外允许保存恢复规则、来源引用与选择，需要同时开启本地个性化。最多 50 条／7 天；不复制备注正文，不要求开启事件收集。'],
         ] as const).map(([key, title, description]) => <label className="privacy-consent" key={key}><input type="checkbox" checked={snapshot.preferences[key]} disabled={busy} onChange={event => configure({[key]: event.target.checked})}/><span><b>{title}</b><small>{description}</small></span></label>)}
         <label className="privacy-consent"><input type="checkbox" checked={false} disabled/><span><b>模型训练 · 尚未开放</b><small>独立授权，默认关闭。不会因开启事件收集而启用。</small></span></label>
         <label className="privacy-consent"><input type="checkbox" checked={false} disabled/><span><b>外部数据传输 · 尚未开放</b><small>行为历史不会自动发送给 Laurentina、LLM 提供商或分析服务。</small></span></label>
@@ -86,6 +89,20 @@ export function BehaviorPrivacy() {
         <p className="meta">仅保存必要的时间、事件类型和允许的结构化信息，不包含任务标题或笔记。</p>
         {snapshot.events.length ? <pre>{JSON.stringify(snapshot.events.slice(-20), null, 2)}</pre> : <p>暂无行为记录。这里不会从现有任务反推过去的行为。</p>}
         {snapshot.events.length > 20 && <p className="meta">显示最近 20 个事件；完整记录可通过本地导出查看。</p>}
+      </details>
+      <details className="privacy-details"><summary>恢复建议历史 · {snapshot.recoveryHistory.length} 条</summary>
+        <p className="meta">以下是历史依据和选择，不是当前任务建议。原文仍只在普通同步任务备注中；这里没有保存副本。与其他建议合计最多 50 条，保留不超过 7 天（按更短的设置执行）。</p>
+        {!snapshot.recoveryHistory.length && <p>暂无保留的恢复记录。未授权或锁定期间的选择不会事后补录。</p>}
+        {snapshot.recoveryHistory.slice().reverse().map(record => <article key={record.decisionId} className="recovery-history-entry">
+          <p><time dateTime={record.timestamp}>{new Date(record.timestamp).toLocaleString()}</time> · {({viewed:'已查看',accepted:'采用并继续',dismissed:'未采用',correction_requested:'请求更正（尚未确认保存）',corrected:'更正已保存'})[record.userAction.choice]}</p>
+          <p>{record.explanation.text}</p><p className="meta">本地固定规则 · {record.version} · 当时通过验证；不代表当前状态或成功率</p>
+          <details><summary>来源与审计元数据（无正文）</summary><pre>{JSON.stringify(record, null, 2)}</pre></details>
+        </article>)}
+        {!confirmHistoryErase ? <Button variant="ghost" disabled={busy} onClick={() => setConfirmHistoryErase(true)}>清空恢复建议历史</Button> : <div className="toolbar">
+          <span>仅清空恢复建议历史，保留任务、备注与其他行为记录。</span>
+          <Button variant="ghost" disabled={busy} onClick={() => void operate(async session => {unwrap(await session.run(store => store.clearRecoveryHistory())); await refresh(session); setConfirmHistoryErase(false); setMessage('恢复建议历史已清空，延迟写入已失效。');})}>确认清空恢复历史</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => setConfirmHistoryErase(false)}>取消</Button>
+        </div>}
       </details>
       <details className="privacy-details"><summary>导出 / 更换口令</summary><p className="meta">导出由你主动发起，下载的是未加密 JSON。下载后的副本不再受本地数据口令或这里的删除功能保护。</p>
         <Button variant="ghost" disabled={busy} onClick={() => void operate(async session => {const latest = unwrap(await session.run(store => store.read())); if (active.current === session) download(latest, 'aetiva-behavior-local.json');})}><Download size={15}/>下载未加密 JSON</Button>

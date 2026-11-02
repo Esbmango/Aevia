@@ -84,3 +84,14 @@ export const recoveryDecisionTraceSchema = decisionTraceSchema.pick({
   audit: z.object({status: z.enum(['pending', 'passed']), validatorVersion: z.literal('recovery-audit-v1'), codes: z.array(z.enum(AUDIT_CODES)).max(AUDIT_CODES.length)}).strict(),
 }).strict();
 export type RecoveryDecisionTrace = z.infer<typeof recoveryDecisionTraceSchema>;
+
+// A separate strict projection: the live trace's ephemeral authorization is never reinterpreted as consent.
+export const recoveryHistoryActionSchema = z.object({
+  choice: z.enum(['viewed', 'accepted', 'dismissed', 'correction_requested', 'corrected']), timestamp: z.string().datetime(),
+}).strict();
+export const recoveryHistorySchema = recoveryDecisionTraceSchema.omit({authorization: true, audit: true, userOverride: true}).extend({
+  historyVersion: z.literal(1), storage: z.literal('encrypted_vault'), capturedAt: z.string().datetime(),
+  consentRevision: z.number().int().nonnegative(), validation: z.literal('validated_at_capture'),
+  userAction: recoveryHistoryActionSchema,
+}).strict();
+export type RecoveryHistory = z.infer<typeof recoveryHistorySchema>;

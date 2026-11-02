@@ -8,11 +8,11 @@ import {PwaProvider} from "@/components/pwa";
 
 export const metadata: Metadata = {
   title: "AETIVA",
-  description: "AETIVA · Personal Life OS — 时间、行动与长期成长",
+  description: "AETIVA · Your life. Adaptively. — 时间、行动与长期成长",
   applicationName: "AETIVA",
   appleWebApp: {capable:true,title:"AETIVA",statusBarStyle:"default"},
-  openGraph: {title:"AETIVA",description:"Personal Life OS — 时间、行动与长期成长",type:"website",siteName:"AETIVA"},
-  twitter: {card:"summary",title:"AETIVA",description:"Personal Life OS — 时间、行动与长期成长"},
+  openGraph: {title:"AETIVA",description:"Your life. Adaptively. — 时间、行动与长期成长",type:"website",siteName:"AETIVA"},
+  twitter: {card:"summary",title:"AETIVA",description:"Your life. Adaptively. — 时间、行动与长期成长"},
   icons: {
     icon: [{url:"/icons/favicon-16.png",sizes:"16x16",type:"image/png"},{url:"/icons/favicon-32.png",sizes:"32x32",type:"image/png"},{url:"/favicon.svg",type:"image/svg+xml"}],
     apple: [{url:"/icons/apple-touch-icon-180.png",sizes:"180x180",type:"image/png"}],

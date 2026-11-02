@@ -5,6 +5,10 @@ import {type Snapshot} from '@/lib/behavior/schema';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 import {type Result} from '@/lib/behavior/store';
 import {taskActionEvents, type ActionLease, type TaskReceipt} from '@/lib/behavior/lifecycle';
+import {type RecoveryDecisionTrace, type RecoveryHistory} from '@/lib/behavior/decision-schema';
+import {recoveryHistoryAllowed, type RecoveryLease, type RecoverySource} from '@/lib/behavior/recovery-history';
+import {type RecoveryContext} from '@/lib/recovery-policy';
+export type RecoveryHistoryTicket = {session: BehavioralSession; generation: number; lease: RecoveryLease; decisionId: string; pending: Promise<boolean>};
 export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error('本地行为记录不可用；任务功能不受影响。'); return result.value;}
 function useController() {
   const active = useRef<BehavioralSession | null>(null);
@@ -13,7 +17,7 @@ function useController() {
   // A slower operation may not resurrect an earlier consent/deletion generation.
   const setSnapshot = useCallback((next: Snapshot | null) => updateSnapshot(current => {
     if (current && next && current.userId === next.userId &&
-      (next.consentRevision < current.consentRevision || next.dataEpoch < current.dataEpoch)) return current;
+      (next.consentRevision < current.consentRevision || next.dataEpoch < current.dataEpoch || next.recoveryHistoryEpoch < current.recoveryHistoryEpoch)) return current;
     return next;
   }), []);
   const [trace, setTrace] = useState<DecisionTrace | null>(null);
@@ -43,7 +47,7 @@ function useController() {
       window.removeEventListener('storage', changed); window.removeEventListener('pointerdown', reset); window.removeEventListener('keydown', reset);
     };
   }, [lock, dispose]);
-  async function unlock() {
+  async function unlock(sources: RecoverySource[]) {
     const attempt = ++generation.current;
     setBusy(true); setMessage('');
     const password = passphrase; setPassphrase('');
@@ -51,6 +55,7 @@ function useController() {
       const session = await BehavioralSession.unlock(password);
       if (attempt !== generation.current || document.hidden) {session.lock(); return;}
       active.current = session;
+      unwrap(await session.run(store => store.reconcileRecovery(sources)));
       const state = unwrap(await session.run(store => store.read()));
       if (attempt !== generation.current) return;
       setSnapshot(state); setTrace(state.decisions.at(-1) ?? null);
@@ -81,7 +86,42 @@ function useController() {
     try {unwrap(await session.run(store=>store.deleteTask(taskId))); const next=unwrap(await session.run(store=>store.read())); if(active.current===session)setSnapshot(next);}
     catch {lock();}
   }
-  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask};
+  function beginRecovery(trace: RecoveryDecisionTrace, context: RecoveryContext): RecoveryHistoryTicket | null {
+    const session = active.current;
+    if (!session || session.userId !== context.userId || !snapshot || !recoveryHistoryAllowed(snapshot) || document.hidden) return null;
+    const ticket: RecoveryHistoryTicket = {session, generation: generation.current, decisionId: trace.decisionId,
+      lease: {userId: session.userId, consentRevision: snapshot.consentRevision, recoveryHistoryEpoch: snapshot.recoveryHistoryEpoch}, pending: Promise.resolve(false)};
+    ticket.pending = (async () => {
+      try {
+        const saved = unwrap(await session.run(store => store.recordRecovery(trace, context, ticket.lease)));
+        if (active.current !== session || generation.current !== ticket.generation) return false;
+        const next = unwrap(await session.run(store => store.read()));
+        if (active.current === session) setSnapshot(next);
+        return saved;
+      } catch {if (active.current === session) {lock(); setMessage('恢复建议仍可使用；这次历史未能保存，没有补录。');} return false;}
+    })();
+    return ticket;
+  }
+  function recoveryChoice(ticket: RecoveryHistoryTicket | null, choice: Exclude<RecoveryHistory['userAction']['choice'], 'viewed'>) {
+    if (!ticket) return;
+    const prior = ticket.pending, timestamp = new Date().toISOString();
+    ticket.pending = (async () => {
+      if (!await prior || active.current !== ticket.session || generation.current !== ticket.generation || document.hidden) return false;
+      try {
+        const saved = unwrap(await ticket.session.run(store => store.recoveryChoice(ticket.decisionId, {choice, timestamp}, ticket.lease)));
+        const next = unwrap(await ticket.session.run(store => store.read()));
+        if (active.current === ticket.session) setSnapshot(next);
+        return saved;
+      } catch {if (active.current === ticket.session) {lock(); setMessage('任务操作不受影响；本次恢复选择未保存到历史。');} return false;}
+    })();
+  }
+  async function forgetRecovery(taskId: string) {
+    const session = active.current;
+    if (!session) return; // Deleted source references are reconciled before history is shown on next unlock.
+    try {unwrap(await session.run(store => store.clearRecoveryHistory(taskId))); const next = unwrap(await session.run(store => store.read())); if (active.current === session) setSnapshot(next);}
+    catch {lock();}
+  }
+  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask,beginRecovery,recoveryChoice,forgetRecovery};
 }
 type Controller = ReturnType<typeof useController>;
 const BehaviorContext=createContext<Controller|null>(null);

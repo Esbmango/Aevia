@@ -1,4 +1,20 @@
-# ML-003.3: explicitly requested recovery advice
+# ML-003.4: optional encrypted recovery history
+
+This section supersedes ML-003.3's memory-only limitation **only for explicitly opted-in history**. The live recommendation remains the same local rule and works while locked or opted out.
+
+- `recoveryHistoryEnabled` is a new, separate consent, default OFF even for existing unlocked/authorized users. Both it and `personalizationEnabled` must be enabled. Event collection and intervention consent are not silently enabled or required for this purpose.
+- `recoveryHistorySchema` is a strict projection of the validated live trace, excluding its ephemeral authorization/audit/override claims. It retains rule inputs as booleans, source references, version, timestamps, fixed mechanism explanation and the last bounded user action (`viewed`, `dismissed`, `accepted`, `correction_requested`, `corrected`). It never retains checkpoint prose, titles, text hashes or prompts. `corrected` means an explicit editor save succeeded; `accepted` is only recorded after ordinary resume succeeds.
+- Persistence requires the actual `EncryptedVault` adapter and the existing identity-checked `BehavioralSession`. Plaintext adapters are refused. No second database/key/transport was added. The new array resides inside the same AES-GCM snapshot and participates in the existing export, lock, revoke and full-erasure controls.
+- Consent revision, session generation and `recoveryHistoryEpoch` invalidate delayed writes. Writes and choices are serialized; duplicates do not append. Clear/delete invalidates pending tickets. Account changes close the session and unmount task UI. A stale response cannot restore a lower history epoch in the UI.
+- Both decision arrays share **50 total records**, retained for at most **min(configured retention, 7 days)**. Pruning occurs on store access, not by a background process while locked. Preferences changes invalidate decisions. Recovery history does not depend on event retention because no event evidence is consumed.
+- Historical validation replays the same `recoveryRule` using stored metadata, checks rule version, source/revision relationships, account, consent and time bounds. `validated_at_capture` describes the original live check; it is not a claim that the task is still current or that the source prose can be reconstructed. Invalid records are not shown/exported as reliable history; malformed encrypted snapshots fail closed without overwriting them.
+- Inspect and clear history in Settings. Checkpoint/task deletion clears matching unlocked history. If deletion happens while locked, source references are reconciled on the next unlock **before history is exposed**; encrypted bytes cannot be selectively erased without the key. Editing preserves metadata as explicitly historical evidence, without copying either old or corrected prose. Downloaded exports/backups are outside in-app erasure.
+
+Old encrypted snapshots parse with history OFF and no records. Older clients' strict snapshot schema rejects the added fields rather than silently dropping history, so downgrading may leave the vault unavailable until the updated client is used; ordinary server task management is independent. The existing task API's legacy-client write rejection remains unchanged.
+
+See [verification and limitations](../research/ml0034-release-readiness.md) and [manual device checklist](../research/ml0034-manual-checklist.md). No persistent history is used for training, ranking or probability prediction.
+
+# ML-003.3: explicitly requested recovery advice (original contract)
 
 `recoveryDecisionTraceSchema` adds an **ephemeral**, strict variant in the same contract file. It reuses decision identity/version fields and audit codes, but is deliberately not admitted to the persisted behavioral `decisionTraceSchema` or vault snapshot. `lib/recovery-policy.ts` owns `manual-recovery-v1` and `recovery-audit-v1`; behavioral policies, consent requirements and the production ML disablement remain unchanged.
 

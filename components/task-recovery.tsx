@@ -6,6 +6,7 @@ import {Button} from './ui/button';
 import {Textarea} from './ui/textarea';
 import {createRecoveryCandidate, overrideRecoveryDecision, recoveryPresentation, validateRecoveryDecision} from '@/lib/recovery-policy';
 import type {RecoveryDecisionTrace} from '@/lib/behavior/decision-schema';
+import {useBehavior, type RecoveryHistoryTicket} from './behavior-provider';
 
 const fields = [
   ['doneSummary', '我已经做了什么'],
@@ -17,12 +18,13 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
   task: Item; busy: boolean; onSave: (opened: Item, updated: Item) => Promise<boolean>;
   onResume: (expected: Item) => Promise<boolean>; accountId: string; accountEpoch: number;
 }) {
+  const behavior = useBehavior();
   const [opened, setOpened] = useState<Item | null>(null);
   const [draft, setDraft] = useState<RecoveryDraft>(() => recoveryDraftSchema.parse({}));
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const pending = useRef(false);
-  const [decision, setDecision] = useState<{task: Item; trace: RecoveryDecisionTrace} | null>(null);
+  const [decision, setDecision] = useState<{task: Item; trace: RecoveryDecisionTrace; history: RecoveryHistoryTicket | null} | null>(null);
   const point = task.recoveryCheckpoint, status = recoveryStatus(task);
   const editable = task.kind === 'todo' && !task.done && task.execution === 'blocked';
   const changed = !!opened && !sameRecoveryRevision(task, opened);
@@ -36,7 +38,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
       const now = Date.now();
       const checked = validateRecoveryDecision(createRecoveryCandidate(context, {decisionId: crypto.randomUUID(), timestamp: new Date(now).toISOString()}), context, now);
       if (!checked.trace) throw new Error('unavailable');
-      setDecision({task, trace: checked.trace});
+      setDecision({task, trace: checked.trace, history: behavior.beginRecovery(checked.trace, context)});
     } catch {setDecision(null); setError('这条建议暂时无法验证。你仍可编辑恢复点或直接继续任务。');}
   }
   async function choose(choice: 'accepted' | 'dismissed' | 'correction_requested') {
@@ -48,11 +50,13 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
       try {
         // Explicit button action only; the ordinary task core decides whether resume can commit.
         if (!await onResume(task)) throw new Error('任务未确认恢复，建议仍保留。请检查连接或页面提示。');
-        setDecision({task, trace});
+        behavior.recoveryChoice(decision.history, 'accepted');
+        setDecision({...decision, task, trace});
       } catch (e) {setError(e instanceof Error ? e.message : '暂时无法继续任务，请重试。');}
       finally {pending.current = false; setSaving(false);}
     } else {
-      setDecision({task, trace});
+      behavior.recoveryChoice(decision.history, choice);
+      setDecision({...decision, task, trace});
       if (choice === 'correction_requested') edit();
     }
   }
@@ -68,6 +72,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
     try {
       const updated = remove ? {...task, recoveryCheckpoint: null} : saveRecoveryPoint(task, draft, crypto.randomUUID(), new Date().toISOString());
       if (updated !== task && !await onSave(base, updated)) throw new Error('保存未成功。输入仍保留，请检查连接或页面提示后重试。');
+      if (!remove && decision?.trace.userOverride?.choice === 'correction_requested') behavior.recoveryChoice(decision.history, 'corrected');
       setOpened(null); setDeleting(false); setDecision(null);
     } catch (e) {setError(e instanceof Error ? e.message : '保存未成功，输入仍保留。');}
     finally {pending.current = false; setSaving(false);}
@@ -94,6 +99,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
         <details><summary>数据与规则依据</summary>
           <p>只检查当前任务状态、恢复点版本和字段是否填写。{recommendation.trace.output.action === 'use_saved_next_action' ? '动作原文直接来自你保存的下一步。' : '通用回顾动作来自固定规则，没有补写你的进度或下一步。'}不会推断进度、理解阻碍原因或给出成功率。</p>
           <p>建议在本机生成，不使用行为历史，也不调用外部 AI。恢复点是随任务同步的普通备注，不在加密行为数据区中。</p>
+          <p>只有数据区已解锁，且开启本地个性化与「恢复建议历史」授权时，才保存规则、来源引用和选择；不保存备注正文。可在偏好设置检查或清空，最多 50 条／7 天。</p>
           <p>采用只会在你点击后继续任务，不会完成任务或发放积分。不采纳不会记作失败；你也可以用任务上方的「继续任务」。</p>
           <details><summary>查看本次审计记录（仅内存）</summary><pre>{JSON.stringify(recommendation.trace, null, 2)}</pre></details>
         </details>
@@ -116,7 +122,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
         <div className="toolbar"><Button type="submit" variant="ghost" disabled={changed}>{saving ? '正在保存…' : '保存恢复点'}</Button><Button type="button" variant="ghost" onClick={() => {setOpened(null); setError('');}}>取消</Button></div>
       </fieldset>
     </form>}
-    {deleting && <><p className="meta">仅删除这段任务备注，保留任务与行为历史。</p><div className="toolbar"><Button variant="ghost" disabled={busy || saving} onClick={() => void commit(true)}>确认删除恢复点</Button><Button variant="ghost" disabled={busy || saving} onClick={() => setDeleting(false)}>取消</Button></div></>}
+    {deleting && <><p className="meta">删除这段备注及相关恢复建议历史，保留任务与其他行为记录。数据区锁定时，相关历史会在下次解锁后显示前清除。</p><div className="toolbar"><Button variant="ghost" disabled={busy || saving} onClick={() => void commit(true)}>确认删除恢复点</Button><Button variant="ghost" disabled={busy || saving} onClick={() => setDeleting(false)}>取消</Button></div></>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

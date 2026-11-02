@@ -4,6 +4,10 @@ import {eventInputSchema, eventSchema, preferencesSchema, snapshotSchema, userId
 import {browserStorage, type AtomicStorage} from './storage';
 import {createRuleCandidate, enforceDecisionGate, safeFallback} from './audit';
 import {decisionTraceSchema, type DecisionTrace} from './decision-schema';
+import {recoveryHistorySchema, recoveryHistoryActionSchema, type RecoveryHistory} from './decision-schema';
+import {EncryptedVault} from './vault';
+import {validateRecoveryDecision, type RecoveryContext} from '../recovery-policy';
+import {boundDecisionHistory, recoveryLeaseValid, validRecoveryHistory, type RecoveryLease, type RecoverySource} from './recovery-history';
 
 export type Result<T> = {ok: true; value: T} |
   {ok: false; code: 'invalid_input' | 'unavailable' | 'corrupt_or_unsupported' | 'conflict'};
@@ -23,7 +27,7 @@ export class BehavioralEventStore {
   }
   private fresh(now: number): Snapshot {
     return {schemaVersion: 1, userId: this.userId, preferences: preferencesSchema.parse({}),
-      createdAt: new Date(now).toISOString(), historyTruncated: false, events: [], consentRevision: 0, dataEpoch: 0, decisions: []};
+      createdAt: new Date(now).toISOString(), historyTruncated: false, events: [], consentRevision: 0, dataEpoch: 0, decisions: [], recoveryHistory: [], recoveryHistoryEpoch: 0};
   }
   private decode(raw: string | null, now: number): Snapshot {
     if (raw === null) return this.fresh(now);
@@ -47,6 +51,8 @@ export class BehavioralEventStore {
     state.decisions = state.decisions.filter(trace => Date.parse(trace.timestamp) >= now - Math.min(state.preferences.retentionDays, 7) * DAY &&
       trace.provenance.dataEpoch === state.dataEpoch && trace.provenance.consentRevision === state.consentRevision);
     if (!state.preferences.collectionEnabled || !state.preferences.personalizationEnabled) state.decisions = [];
+    state.recoveryHistory = state.recoveryHistory.filter(r => validRecoveryHistory(r, state, now));
+    boundDecisionHistory(state);
   }
   private async transact<T>(action: (state: Snapshot, now: number) => T | Promise<T>): Promise<Result<T>> {
     if (!this.backend) return {ok: false, code: 'unavailable'};
@@ -73,7 +79,7 @@ export class BehavioralEventStore {
     const parsed = preferencesSchema.safeParse(preferences);
     if (!parsed.success || parsed.data.trainingEnabled || parsed.data.externalTransferEnabled) return {ok: false, code: 'invalid_input'};
     return this.transact((state, now) => {
-      if (JSON.stringify(state.preferences) !== JSON.stringify(parsed.data)) {state.consentRevision++; state.decisions = [];}
+      if (JSON.stringify(state.preferences) !== JSON.stringify(parsed.data)) {state.consentRevision++; state.decisions = []; state.recoveryHistory = [];}
       state.preferences = parsed.data;
       this.prune(state, now);
       return structuredClone(state.preferences);
@@ -133,10 +139,65 @@ export class BehavioralEventStore {
   }
   deleteTask(taskId: string): Promise<Result<number>> {
     return this.transact(state => {
+      state.recoveryHistory = state.recoveryHistory.filter(r => r.scope.taskId !== taskId);
+      state.recoveryHistoryEpoch++; // Also cancels a record still in flight, even when nothing was retained yet.
       const count = state.events.length;
       state.events = state.events.filter(event => event.taskId !== taskId);
       if (count !== state.events.length) {state.historyTruncated = true; state.dataEpoch++; state.decisions = [];}
       return count - state.events.length;
+    });
+  }
+  async recordRecovery(candidate: unknown, context: RecoveryContext, lease: RecoveryLease): Promise<Result<boolean>> {
+    // No plaintext adapter is permitted for this optional history.
+    if (!(this.backend instanceof EncryptedVault)) return {ok: false, code: 'unavailable'};
+    return this.transact((state, now) => {
+      if (!recoveryLeaseValid(state, lease) || context.userId !== state.userId) return false;
+      const checked = validateRecoveryDecision(candidate, context, now).trace;
+      if (!checked || checked.userOverride) return false;
+      const {authorization, audit, userOverride, ...evidence} = checked;
+      void authorization; void audit; void userOverride;
+      const record = recoveryHistorySchema.parse({...evidence, historyVersion: 1, storage: 'encrypted_vault', capturedAt: new Date(now).toISOString(),
+        consentRevision: state.consentRevision, validation: 'validated_at_capture', userAction: {choice: 'viewed', timestamp: checked.timestamp}});
+      const previous = state.recoveryHistory.find(r => r.decisionId === record.decisionId);
+      if (previous || state.decisions.some(r => r.decisionId === record.decisionId)) return false;
+      if (!validRecoveryHistory(record, state, now)) return false;
+      state.recoveryHistory.push(record); boundDecisionHistory(state);
+      return state.recoveryHistory.some(r => r.decisionId === record.decisionId);
+    });
+  }
+  async recoveryChoice(decisionId: string, action: RecoveryHistory['userAction'], lease: RecoveryLease): Promise<Result<boolean>> {
+    if (!(this.backend instanceof EncryptedVault)) return {ok: false, code: 'unavailable'};
+    const parsed = recoveryHistoryActionSchema.safeParse(action);
+    if (!parsed.success || parsed.data.choice === 'viewed') return {ok: false, code: 'invalid_input'};
+    return this.transact((state, now) => {
+      if (!recoveryLeaseValid(state, lease)) return false;
+      const original = state.recoveryHistory.find(r => r.decisionId === decisionId);
+      if (!original || original.output.action === 'none' || Date.parse(action.timestamp) < Date.parse(original.userAction.timestamp)) return false;
+      if (JSON.stringify(original.userAction) === JSON.stringify(parsed.data)) return true;
+      const allowed = original.userAction.choice === 'viewed' ? action.choice !== 'corrected' :
+        original.userAction.choice === 'correction_requested' && action.choice === 'corrected';
+      if (!allowed) return false;
+      const next = {...original, userAction: parsed.data};
+      if (!validRecoveryHistory(next, state, now)) return false;
+      state.recoveryHistory = state.recoveryHistory.map(r => r.decisionId === decisionId ? next : r);
+      return true;
+    });
+  }
+  clearRecoveryHistory(taskId?: string): Promise<Result<number>> {
+    return this.transact(state => {
+      const before = state.recoveryHistory.length;
+      state.recoveryHistory = taskId ? state.recoveryHistory.filter(r => r.scope.taskId !== taskId) : [];
+      state.recoveryHistoryEpoch++;
+      return before - state.recoveryHistory.length;
+    });
+  }
+  /** Run before exposing history after unlock; locked task deletion cannot erase encrypted bytes directly. */
+  reconcileRecovery(sources: RecoverySource[]): Promise<Result<number>> {
+    return this.transact(state => {
+      const before = state.recoveryHistory.length;
+      state.recoveryHistory = state.recoveryHistory.filter(r => sources.some(s => s.taskId === r.scope.taskId && s.checkpointId === r.provenance.checkpoint?.id));
+      if (before !== state.recoveryHistory.length) state.recoveryHistoryEpoch++;
+      return before - state.recoveryHistory.length;
     });
   }
   /** Only this gate emits decisions. Candidate provider failures become a no-action rule. */
@@ -144,7 +205,7 @@ export class BehavioralEventStore {
     return this.transact(async (state, now) => {
       const proposed = candidate === undefined ? await createRuleCandidate(state, now, scope) : candidate;
       let trace = await enforceDecisionGate(proposed, state, now);
-      if (state.decisions.some(existing => existing.decisionId === trace.decisionId)) trace = await safeFallback(state, now, ['malformed_trace']);
+      if ([...state.decisions, ...state.recoveryHistory].some(existing => existing.decisionId === trace.decisionId)) trace = await safeFallback(state, now, ['malformed_trace']);
       if (state.preferences.collectionEnabled && state.preferences.personalizationEnabled) {
         state.decisions = [...state.decisions, trace].slice(-50);
       }
@@ -172,9 +233,10 @@ export class BehavioralEventStore {
   async revoke(): Promise<Result<Preferences>> {
     return this.transact(state => {
       state.preferences = {...state.preferences, collectionEnabled: false, personalizationEnabled: false,
-        interventionsEnabled: false, trainingEnabled: false, externalTransferEnabled: false};
+        interventionsEnabled: false, recoveryHistoryEnabled: false, trainingEnabled: false, externalTransferEnabled: false};
       state.consentRevision++;
       state.decisions = [];
+      state.recoveryHistory = [];
       return structuredClone(state.preferences);
     });
   }
