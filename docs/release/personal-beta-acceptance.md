@@ -1,5 +1,7 @@
 # Personal Beta acceptance — prepared, NOT executed remotely
 
+Update 2026-11-14: exact ingress approval received and applied. Anonymous + forged-header rows: six live login redirects per Worker, twelve total, no Worker marker. Real A/B/C, session reauthentication, database/application/device rows are still NOT RUN. The proposal below is retained as the approved scope; no further cloud authorization is implied.
+
 Use only disposable **SYNTHETIC** tasks. Enter passphrases/OTP yourself; never send or save OTP, Cookie, JWT, OAuth callback, Authorization headers or raw HAR. Record only actor label, device/browser/version, date, application name, result and sanitized screenshot/evidence.
 
 ## Gate 1 — exact protected bootstrap ingress (new approval required)

@@ -1,5 +1,13 @@
 # Sprint 04B–05 execution record — 2026-11-14
 
+## Subsequent approved Phase 2 update
+
+After the initial preparation commit, the user separately approved the two exact protected workers.dev entrances and anonymous/forged-header checks. Enabled only production workers.dev for `aetiva-staging` and `aetiva-recovery-drill` through the dashboard. Previews remain false; routes/custom domains/bindings remain empty. No Worker code or business deployment. Account-wide Access remains off.
+
+Live, credential-free probes: **12/12 Access login redirects** (each origin: `/`, `/api/state`, nonexistent SYNTHETIC path × anonymous/forged headers). Redirects pointed to the configured team login; no bootstrap marker observed. Raw redirect queries/cookies/tokens were not saved. This verifies those anonymous paths were intercepted, **not** that real A/B/C or all possible edge cases passed. Evidence: `staging-anonymous-live.json`, `drill-anonymous-live.json`, `phase2-worker-control-plane.json` and ingress screenshots in the local evidence directory.
+
+Actual OTP tests for A/B/C remain **NOT RUN**: no six-item results were supplied. Both URLs are bootstrap security test endpoints, not an AETIVA app. No subject helper, D1/SQL/secret, frontend or business deployment is approved. Personal Beta remains NO-GO; later sections describe the earlier preparation state and authorization plan.
+
 **Personal Beta: NO-GO for important personal data.** 04B control-plane configuration and local adapter work are complete; public ingress, real identities, remote writes/restores and physical-device acceptance are not authorized/completed. Production v14 has not been accessed or modified.
 
 ## Actual delivery
