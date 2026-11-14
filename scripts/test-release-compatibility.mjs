@@ -24,8 +24,15 @@ try {
     writeFileSync(path.join(output,'package.json'),'{"type":"commonjs"}\n');
   };
   compile(path.join(temp,'source'),path.join(temp,'v14'),['lib/life.ts','lib/behavior/store.ts','lib/behavior/vault.ts']);
-  compile(root,path.join(temp,'current'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/store.ts']);
-  run(['--test','tests/release/compatibility.test.mjs','tests/release/gate.test.mjs'],
+  compile(root,path.join(temp,'current'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/store.ts','lib/task-decomposition.ts','lib/adaptive-execution.ts']);
+  // Compile the actual reviewed v15 source as a second compatibility peer.
+  const v15Files=execFileSync('git',['ls-tree','-r','--name-only','1d0c8d8','--','lib'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(f=>f.endsWith('.ts'));
+  for(const file of v15Files){
+    const output=path.join(temp,'v15-source',file);mkdirSync(path.dirname(output),{recursive:true});
+    writeFileSync(output,execFileSync('git',['show',`1d0c8d8:${file}`],{cwd:root}));
+  }
+  compile(path.join(temp,'v15-source'),path.join(temp,'v15'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/vault.ts']);
+  run(['--test','tests/release/compatibility.test.mjs','tests/release/gate.test.mjs','tests/release/sprint01-v15.test.mjs'],
     {...process.env,AETIVA_COMPAT_MODULES:temp});
 } finally {
   rmSync(temp,{recursive:true,force:true}); // Only this run's generated code and synthetic fixtures.
