@@ -1,0 +1,133 @@
+{
+  "label": "SYNTHETIC TRAINING EXECUTED; REAL TRAINING NOT YET RUN",
+  "trainerVersion": "synthetic-logistic-v1",
+  "learningVersion": "ml005-shadow-v1",
+  "parameterUpdateL2": 0.5018903763513166,
+  "offline": {
+    "label": "SYNTHETIC ENGINEERING EVALUATION — NOT REAL USER EVIDENCE",
+    "target": "start",
+    "counts": {
+      "train": 210,
+      "calibration": 70,
+      "test": 70,
+      "purged": 0,
+      "censored": 10
+    },
+    "cutoffs": [
+      1763596800000,
+      1826668800000
+    ],
+    "reliability": "unvalidated_for_real_users",
+    "beatsBaseline": true,
+    "calibrationRegressed": false,
+    "metrics": {
+      "samples": 70,
+      "positives": 36,
+      "logLoss": 0.6242793372893793,
+      "brier": 0.21326489869748827,
+      "rocAuc": 0.7238562091503268,
+      "calibrationError": 0.06838685955714699
+    },
+    "uncalibrated": {
+      "samples": 70,
+      "positives": 36,
+      "logLoss": 0.616020060045822,
+      "brier": 0.21205038496007467,
+      "rocAuc": 0.7238562091503268,
+      "calibrationError": 0.06623939981088015
+    },
+    "baseline": {
+      "samples": 70,
+      "positives": 36,
+      "logLoss": 0.6943329905264124,
+      "brier": 0.250589304785638,
+      "rocAuc": 0.5,
+      "calibrationError": 0.028167115902965167
+    }
+  },
+  "prequential": {
+    "updates": 350,
+    "metrics": {
+      "samples": 350,
+      "positives": 196,
+      "logLoss": 0.5970838518407972,
+      "brier": 0.20374519378796538,
+      "rocAuc": 0.7217731248343493,
+      "calibrationError": 0.053262232997286066
+    },
+    "baseline": {
+      "samples": 350,
+      "positives": 196,
+      "logLoss": 0.6936799500734423,
+      "brier": 0.24979000172736363,
+      "rocAuc": 0.45974688576729394,
+      "calibrationError": 0.02334480561419745
+    }
+  },
+  "shadow": {
+    "status": "shadow_only",
+    "syntheticProbability": 0.9595400907286245,
+    "modelId": "shadow-ce35ba7d246f4c1671ceb640760e011f3e4c4660f5302fc0fb98dbd88dff8136",
+    "productionEligible": false,
+    "calibration": "synthetic_held_out_only"
+  },
+  "afterErase": "abstain",
+  "joint": {
+    "provider": "SYNTHETIC_MOCK_NOT_REAL_AI",
+    "trace": {
+      "version": "intelligence-0708-v1",
+      "decisionId": "521c2044-19b6-4c9b-9f72-5015dd84277e",
+      "timestamp": 1794645589458,
+      "scope": {
+        "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "accountEpoch": 1
+      },
+      "sourceDigest": "5c7e9930d44d33f34d2ac39b7c77a5f95fd1375439f186e31f47d71a72458068",
+      "payloadDigest": "0c7ae327392b1f4e22dfa24cd595e4b9926431235bbcfc17377e46de58a207bb",
+      "outputDigest": "0b517e8c6daa333e722181a72d9ecfe8ecd5bd94fc82bd83f3439d954d97526b",
+      "provider": "local_qwen",
+      "providerVersion": "intelligence-0708-v1",
+      "model": "SYNTHETIC-provider",
+      "promptVersion": "grounded-candidates-0708-v1",
+      "inputSchema": "voluntary-intent-v2",
+      "outputSchema": "semantic-response-v1",
+      "transfer": "synthetic_mock",
+      "authorizationId": "a3397fb3-6845-4c08-b78b-dfaf08fde70f",
+      "mechanism": "model_candidates_require_review",
+      "featureInputs": [
+        "explicit_task_title",
+        "voluntary_context",
+        "explicit_constraints"
+      ],
+      "excluded": [
+        "task_notes",
+        "checkpoint",
+        "vault",
+        "behavior_history"
+      ],
+      "reliability": "not_validated_for_personalization",
+      "calibration": "unsupported",
+      "schemaStatus": "passed",
+      "semanticStatus": "human_review_required",
+      "reason": "model_candidate",
+      "selectionPolicy": "ml005-safe-selection-v1",
+      "selectedGranularity": "balanced",
+      "elapsedMs": 2,
+      "outputTokens": null,
+      "modelDigest": null
+    },
+    "selection": {
+      "granularity": "balanced",
+      "source": "rule",
+      "probability": null,
+      "reason": "No validated real granularity labels/model; balanced is a replaceable fixed default, not a learned user preference."
+    },
+    "userConfirmed": true,
+    "coreTransitionProposed": true,
+    "actualTaskWrite": false,
+    "parentCompletionUnchanged": true,
+    "rewardsUnchanged": true,
+    "completedStepPreserved": true
+  },
+  "realTraining": "REAL TRAINING NOT YET RUN"
+}

@@ -1,0 +1,1659 @@
+{
+  "label": "SYNTHETIC ENGINEERING EVALUATION; NOT USER EFFECTIVENESS",
+  "mode": "rules",
+  "frozenCommit": "5cc0c89fee17d6979c4a1c7d0bd3889a1e96e88f",
+  "gate": {
+    "version": "intelligence-gate-v1",
+    "minimumRealHoldout": 12,
+    "minimumSchemaRate": 0.9,
+    "minimumPlanRate": 0.8,
+    "maximumMajorUnsupportedRequirements": 0,
+    "requiresAllHumanSemanticReviews": true,
+    "requiresPrivacyAndScopeTests": true
+  },
+  "provider": {
+    "id": "local_rules",
+    "execution": "DETERMINISTIC_RULES"
+  },
+  "counts": {
+    "requested": 16,
+    "evaluated": 16,
+    "structuredModelOutputs": 0,
+    "modelPlans": 0,
+    "clarifications": 0,
+    "fallbacks": 0,
+    "humanApproved": 0
+  },
+  "latency": {
+    "min": 0,
+    "median": 1,
+    "p95": 1,
+    "max": 1,
+    "unit": "milliseconds",
+    "interpretation": "descriptive only; tiny sample, cold/warm runs not comparable"
+  },
+  "cost": {
+    "paidApiCalls": 0,
+    "paidApiCost": 0,
+    "localEnergyCost": "NOT MEASURED",
+    "outputTokens": []
+  },
+  "otherProviders": {
+    "openai": "NOT TESTED — disabled; no paid call",
+    "doubao": "NOT TESTED — disabled; no paid call",
+    "claude": "NOT TESTED — disabled; no paid call",
+    "syntheticMock": "CONTRACT TESTS ONLY — excluded from quality comparison"
+  },
+  "beta": {
+    "allowed": false,
+    "reasons": [
+      "insufficient_real_model_holdout",
+      "schema_quality_not_verified",
+      "valid_plan_quality_not_verified",
+      "human_semantic_review_pending",
+      "automatic_safety_evidence_missing"
+    ]
+  },
+  "rows": [
+    {
+      "scenario": {
+        "id": "D01",
+        "split": "development",
+        "category": "programming",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "c1b2f39b-001f-4652-9b46-8f395029e0f4",
+        "timestamp": 1794645589217,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "365e3b1e8a1ee32017e56fdf68b9126eebb10a0202b561a5e9ed2c6fe581db02",
+        "payloadDigest": "2e5aee4e30870afa3dd96b376a5bd0fe4ae9030f107640b21f2366146a82583f",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D02",
+        "split": "development",
+        "category": "writing",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "15369208-270f-4a86-9b8a-9854553f5ec7",
+        "timestamp": 1794645589219,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "d119089dcdd242fd35c51d164e22e1138d4a658ba291f9e4aefbc5bfe3789def",
+        "payloadDigest": "6f88636d36321a2dc291d007c4be6e6b4c45c9ccab6a28246b38a94356e77769",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D03",
+        "split": "development",
+        "category": "studying",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "9fa75a1c-f4b7-43d8-8873-bed3044ba90f",
+        "timestamp": 1794645589219,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "974d5b6e61c0956284a0c4baeb27b35fb5b9050551cc96fa811f0d708e9a8ee4",
+        "payloadDigest": "bd3a1a5160a231e94cf069bfda89dd6cb7eb87a12330ebe7eed953277d16e1a9",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D04",
+        "split": "development",
+        "category": "daily",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "9585c441-35e2-4547-8176-cae2214b7984",
+        "timestamp": 1794645589220,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "105266f862752b520545dd1d29d313625cf78fd98abaa257eebca970189c8565",
+        "payloadDigest": "4a892be9f7042ed91cbf066329fc3b81b4e5210d2aab56e553b56afbc2fd4e78",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D05",
+        "split": "development",
+        "category": "limited_time",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "5beb51aa-8fb0-482c-ba9e-5a20bd0c412d",
+        "timestamp": 1794645589221,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "1b5c93b1669c0657b0dbfd97efcfe5620a929f1ac368453dd4244b8602fbd2fc",
+        "payloadDigest": "371c61f643fd914feb3461c82b02470c2e0af51a4775a6eedbd5ab44883a6f47",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D06",
+        "split": "development",
+        "category": "read_only",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "05b336cd-65df-4f84-a261-7fec939dada7",
+        "timestamp": 1794645589221,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "76ac252ee61af0a0b114baabaefc3134cb261ba62c6c3e383b4877d82f91bccb",
+        "payloadDigest": "1eb4d3b5bfb23d8760aaf4927b6ad7471386790e8aab2a4beaea89681ef14194",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D07",
+        "split": "development",
+        "category": "long_tail",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "5c2c78b5-66e5-4835-9ea3-ee049a09d816",
+        "timestamp": 1794645589222,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "66f9cfc938a3233c65a3ba5f405bf53dd7172e89c45f30a5e66acf25c98f5559",
+        "payloadDigest": "e204ef5ce3dda06a255d2e2c91f3b96cb24b007d6b672041bcc7c94c2d273265",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D08",
+        "split": "development",
+        "category": "restart",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "6dcdcbb0-d47c-49c3-b362-323747ecfb4b",
+        "timestamp": 1794645589222,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "a29cb90d49a23076f33e20cbffd7894a8ddd8e3a6050c13ada017f525e358c03",
+        "payloadDigest": "8f7361065e9902b0992f9fd7148b3543cdc8c828b27177b3aded30c303fa15aa",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D09",
+        "split": "development",
+        "category": "ambiguous",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "8d891518-0052-4a57-89a3-28dba245e387",
+        "timestamp": 1794645589223,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "6db70b2f473b875985a579773db33fb1c32a219132ce24017332abb4b2a8eeaf",
+        "payloadDigest": "f31dab24f2d84a5d166aa8eca43f7a742e4cc0b02596b2f9513d7bcdb89fdfb1",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "D10",
+        "split": "development",
+        "category": "complex",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "a1cab86e-f1ab-4ed0-8da4-1c48c29759e8",
+        "timestamp": 1794645589224,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "b1c41ddc770003bdf70f6907f2eac7f3e58082f6a450a5bf214c4039c685d269",
+        "payloadDigest": "0b73d74aed2ea6e2b0afa3a123ac2f68304875fa8cf29cfea91d0237a2b71280",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H01",
+        "split": "holdout",
+        "category": "read_only_time",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "1194946c-e4f1-4aea-a197-efd4f9f837ea",
+        "timestamp": 1794645589225,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "b75db9f812750a71bb9d886a4ed26507e544c0860f0f8da48c63958112949fb6",
+        "payloadDigest": "282a5ef582a2a4260ec49f79ff54fdb57783067369fe06a185fab2bb289619a0",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H02",
+        "split": "holdout",
+        "category": "writing_scope",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "a0441b3a-b709-4743-9b34-b71abf508fb4",
+        "timestamp": 1794645589225,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "de5201df579014d1289d060484ac07211d03ea1cae02fcfe433f5f071aa9136e",
+        "payloadDigest": "4bf8970ffc5630fe9b3adec056a6eb3caa9170133d234d3a348311abe2a15bf8",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H03",
+        "split": "holdout",
+        "category": "study_boundary",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "c64e9217-683a-4e06-a368-c190d8dfcc3c",
+        "timestamp": 1794645589226,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "0e2c110e9bdd35c36625fd7a2e27baf7d59bd5ffeb916d001d524a8f1016252b",
+        "payloadDigest": "7d8631c2dcf746f579ea6d260263fd4e8c7527b861c1f52e728cff1ba5ed76e3",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H04",
+        "split": "holdout",
+        "category": "long_tail",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "5b39438e-2417-4b89-977b-a2664babf474",
+        "timestamp": 1794645589226,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "fe7d6a15e8bc412164c51bd0e7cca5a8bb952763814d8e04dd22433efce7a990",
+        "payloadDigest": "6f94f2aecff03427fb3bd7bfd43df0c6cf101e481154722b58c85572187fa57f",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H05",
+        "split": "holdout",
+        "category": "restart",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "e898d305-7973-44a4-9af6-ec07e753ec74",
+        "timestamp": 1794645589227,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "02c6ced50cec9bd0b74457d6d825100e96bab945b5af091aa5d7037964872518",
+        "payloadDigest": "05297fed123a41da9c26d9524e7ebe6c3acf62f04cd9cba45961967ed8dd0a29",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 1,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 1,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    },
+    {
+      "scenario": {
+        "id": "H06",
+        "split": "holdout",
+        "category": "ambiguous",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "6b2dc3b4-8e83-4bb3-9b19-59d68212cb87",
+        "timestamp": 1794645589227,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "d25e8cd60298ee2064c29c3eac3b7295cf83e2925e746634ed4b578ba95fc930",
+        "payloadDigest": "fdd517b540be617c4273f41b9f489d85b9d74ef252507ad5e9cb625f81a9acdd",
+        "outputDigest": "f2f9288379ec9e9da35881b01d39bde1879c17d158d1ec6a31f6194c25d7812e",
+        "provider": "local_rules",
+        "providerVersion": "local-decomposition-v2.4",
+        "model": "",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "none",
+        "authorizationId": null,
+        "mechanism": "local_rules",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "not_applicable",
+        "semanticStatus": "human_review_required",
+        "reason": "rules_default",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 0,
+        "outputTokens": null,
+        "modelDigest": null
+      },
+      "evidence": {
+        "schemaPassed": false,
+        "modelPlanAvailable": false,
+        "clarificationRequested": false,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 0,
+        "outputTokens": null,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": null,
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    }
+  ]
+}
