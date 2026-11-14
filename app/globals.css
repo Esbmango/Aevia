@@ -225,3 +225,49 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .step-refinement{border-left:2px solid var(--primary);padding:.8rem;margin:.8rem 0;min-width:0}
 .adaptive-execution pre{font-size:.7rem;white-space:pre-wrap;overflow-wrap:anywhere;max-height:15rem;overflow:auto}
 .adaptive-execution [role=alert]{color:var(--destructive);font-size:.85rem}
+
+/* Sprint 02: title-first entry and one-action Flow, scoped to task UI. */
+.quick-task{max-width:56rem;margin:0 0 20px;min-width:0}
+.quick-task>label{display:block;font-size:1rem;font-weight:550;margin-bottom:10px}
+.quick-task-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.quick-task-input input{min-width:0;font-size:16px;min-height:44px}
+.quick-task button,.adaptive-execution button,.task-decomposition button,.timer-controls button,.timer-controls select,.task-plan-tools>summary,.task-guidance-tools>summary{min-height:44px;min-width:44px}
+.quick-task .meta{margin-top:8px;font-size:.82rem}
+.quick-task .error{margin-top:10px}
+.today-empty{padding:22px 0;color:var(--muted-foreground);font-size:.9rem;line-height:1.7}
+.flow-actions{display:flex;align-items:flex-start;flex-direction:column;gap:8px;margin:12px 0}
+.flow-primary{white-space:normal;text-align:left;line-height:1.5;max-width:100%}
+.flow-secondary{display:flex;flex-wrap:wrap;gap:4px}
+.flow-secondary button{font-size:.82rem;padding-inline:10px;white-space:normal;text-align:left}
+.flow-recovery{margin-top:14px;border-top:1px solid var(--border)}
+.flow-recovery>summary,.adaptive-execution>details>summary,.today-focus>summary{min-height:44px;align-content:center;cursor:pointer;font-size:.85rem}
+.task-plan-tools,.task-guidance-tools{font-size:.84rem}
+.task-plan-tools>summary,.task-guidance-tools>summary{align-content:center;cursor:pointer;color:var(--muted-foreground)}
+.today-focus{margin:0 0 24px;border-block:1px solid var(--border)}
+.today-focus .time-quick{margin:0;padding-top:8px}
+.active-timer{position:sticky;top:8px;z-index:20;background:var(--background);backdrop-filter:none;gap:12px}
+.active-timer button{min-height:44px}
+.active-timer .timer-boundary{font-size:.8rem;color:var(--muted-foreground)}
+.todo-row{grid-template-columns:44px minmax(0,1fr) auto}
+.task-complete-target{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
+.todo-row>div{min-width:0}
+.todo-row h3{overflow-wrap:anywhere}
+.todo-row .item-actions button{min-width:44px;min-height:44px}
+.execution-plan label{min-height:44px;cursor:pointer;align-items:center}
+.execution-plan input[type=checkbox]{flex-shrink:0}
+.task-decomposition input,.task-decomposition select{min-height:44px;font-size:16px}
+.adaptive-execution textarea{font-size:16px}
+.quick-task :focus-visible,.adaptive-execution summary:focus-visible,.today-focus>summary:focus-visible,.task-plan-tools>summary:focus-visible,.task-guidance-tools>summary:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media(max-width:767px){
+  .todo-row{grid-template-columns:44px minmax(0,1fr);gap:8px}
+  .todo-row>.item-actions{grid-column:2;justify-self:end}
+  .today-columns>.panel{padding:0;min-width:0}
+  .flow-actions,.flow-primary{width:100%}
+  .flow-primary{justify-content:center}
+  .active-timer{top:0;padding:10px 12px;gap:6px 12px}
+  .active-timer .timer-boundary{flex-basis:100%;order:3}
+  .active-timer strong{font-size:22px}
+  .quick-task-input{gap:8px}
+  .quick-task-input button{padding-inline:12px}
+  .decomposition-heading{flex-wrap:wrap;gap:4px}
+}

@@ -89,7 +89,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
   }
   if(task.kind!=='todo'||task.done)return null;
   return <section className="task-decomposition" aria-label={'任务拆解 · '+task.title}>
-    {!visible&&<Button variant="ghost" disabled={blocked} onClick={()=>void generate()}>{working?'准备本地预览…':'拆解下一步'}</Button>}
+    {!visible&&<Button variant="ghost" disabled={blocked} onClick={()=>void generate()}>{working?'准备本地预览…':'把这件事变小'}</Button>}
     {visible&&preview&&plan&&<div className="decomposition-preview">
       <div className="decomposition-heading"><h4>拆解下一步</h4><span className="meta">本地规则 · 未保存</span></div>
       <p className="meta">{approvalHint??`只替换未完成步骤，保留 ${task.subtasks.filter(s=>s.done).length} 个已完成步骤。也可以保留原任务，不必拆分。`}</p>

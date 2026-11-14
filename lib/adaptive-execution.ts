@@ -24,6 +24,13 @@ export function stepCursor(task:Item,scope:DecompositionScope,index=nextStepInde
 export function cursorCurrent(task:Item,scope:DecompositionScope,cursor:StepCursor):boolean {
   return scopeMatches(scope,cursor.scope)&&sameDecompositionTask(task,cursor.source)&&!task.done&&!!task.subtasks[cursor.index]&&!task.subtasks[cursor.index].done;
 }
+/** View derivation only; never persists or guesses a restored execution position. */
+export function flowPresentation(task:Item,scope:DecompositionScope,cursor:StepCursor|null) {
+  const selected=cursor&&cursorCurrent(task,scope,cursor)?cursor:null;
+  const index=selected?.index??nextStepIndex(task);
+  return {selected,index,active:!!selected?.started&&task.execution==='running',
+    needsSelection:task.execution==='running'&&!selected&&index>=0};
+}
 export function executeStep(task:Item,scope:DecompositionScope,cursor:StepCursor,action:'start'|'complete'|'block'):Item {
   if(!cursorCurrent(task,scope,cursor))throw Error('任务或账号已变化，请重新选择步骤');
   if(action==='start')return transitionTask(task,task.execution==='blocked'?'resume':'start')??{...task,executionRevision:task.executionRevision+1};
