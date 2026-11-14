@@ -3,14 +3,16 @@
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Home from '../../app/page';
-import {initialState,itemSchema,todayKey} from '../../lib/life';
+import {initialState,itemSchema,todayKey,stateSchema,TASK_WRITE_VERSION} from '../../lib/life';
 import {saveRecoveryPoint} from '../../lib/task-recovery';
 import {createTaskStateAPI} from '../../lib/task-state-api';
-import {behavioralIdentityResponse} from '../../lib/behavior/account';
+import {startSession,stopSession} from '../../lib/time';
+import {behavioralAccountId,behavioralIdentityResponse} from '../../lib/behavior/account';
 import '../../app/globals.css';
 
-const contextQA=true;
-const key='aetiva.synthetic.sprint01.qa';
+const emptyQA=new URLSearchParams(location.search).get('scenario')==='empty';
+const contextQA=!emptyQA;
+const key='aetiva.synthetic.sprint02.'+(emptyQA?'empty':'flow');
 let subject='SYNTHETIC-account-A',failNext=false;
 function initial(account:string) {
   const state=initialState();state.items=[saveRecoveryPoint(itemSchema.parse({id:'SYNTHETIC-plan',kind:'todo',title:account==='SYNTHETIC-account-A'?'SYNTHETIC · 完成编程作业':'SYNTHETIC · B 的任务',execution:'blocked',points:9,
@@ -22,6 +24,7 @@ function initial(account:string) {
     if(index===1)item.subtasks[1].title='SYNTHETIC '+ '核对材料'.repeat(60)+'；只查看，不修改代码；最多5分钟';
     return saveRecoveryPoint({...item,recoveryCheckpoint:null},{doneSummary:'SYNTHETIC 已读第一题',blockingReason:'SYNTHETIC 暂停',nextPhysicalAction:index===1?'SYNTHETIC '+ '保留原限制'.repeat(80)+'；不得修改代码':'SYNTHETIC 写下输入输出'},'00000000-0000-4000-8000-00000000090'+index,new Date().toISOString());
   });
+  if(emptyQA)state.items=[];
   state.days={[todayKey()]:{missions:[],claims:{}}};return {data:JSON.stringify(state),revision:0};
 }
 const rows=new Map<string,{data:string;revision:number}>(JSON.parse(sessionStorage.getItem(key)??'[]'));
@@ -41,12 +44,25 @@ window.fetch=async(input,init={})=>{
     const identity=subject,api=createTaskStateAPI(async()=>identity,repository);
     return init.method==='PUT'?api.PUT(new Request(url,init)):api.GET();
   }
+  // Test-only timer transport. Reuses timestamp engine; not a real authenticated timer endpoint.
+  if(url.pathname==='/api/timer'){
+    try{
+      const body=JSON.parse(String(init.body)),identity=subject,accountId=await behavioralAccountId(identity),row=rows.get(identity);
+      if(body.accountId!==accountId||!row||row.revision!==body.revision)return Response.json({error:'SYNTHETIC timer conflict'},{status:409});
+      const state=stateSchema.parse(JSON.parse(row.data));
+      if(body.action==='start')state.timeTracking=startSession(state.timeTracking,body.activityId,Date.now(),crypto.randomUUID());
+      else if(body.action==='stop')state.timeTracking=stopSession(state.timeTracking,body.sessionId,Date.now());
+      else return Response.json({error:'SYNTHETIC command unavailable'},{status:400});
+      const saved=await repository.compareAndSwap(identity,body.revision,JSON.stringify(state));
+      return saved?Response.json({state,accountId,revision:body.revision+1,taskWriteVersion:TASK_WRITE_VERSION}):Response.json({error:'SYNTHETIC conflict'},{status:409});
+    }catch{return Response.json({error:'SYNTHETIC timer unavailable'},{status:503});}
+  }
   if(url.pathname.startsWith('/api/'))return Response.json({error:'SYNTHETIC QA endpoint unavailable'},{status:503});
   return nativeFetch(input,init);
 };
 function QA() {
   const [account,setAccount]=useState(subject),[failure,setFailure]=useState(false);
-  return <><aside style={{position:'fixed',bottom:0,left:0,right:0,zIndex:9999,background:'#171b22',color:'#dbe4ff',padding:8,fontSize:12,display:'flex',gap:12,flexWrap:'wrap'}}>
+  return <><aside style={{position:'fixed',bottom:0,left:0,right:0,zIndex:9999,background:'#171b22',color:'#dbe4ff',padding:8,fontSize:12,maxHeight:82,overflow:'auto',display:'flex',gap:12,flexWrap:'wrap'}}>
     <span>SYNTHETIC QA · 模拟身份/同步 · Vault 锁定 · {account}</span>
     <button onClick={()=>{failNext=true;setFailure(true);}}>{failure?'已设置一次保存失败':'模拟下一次保存失败'}</button>
     <button onClick={()=>{subject=subject.endsWith('-A')?'SYNTHETIC-account-B':'SYNTHETIC-account-A';setAccount(subject);window.dispatchEvent(new Event('focus'));}}>切换合成账号 A/B</button>

@@ -28,7 +28,7 @@ test('Personal Beta production import graph excludes model adapters, QA provider
   }
 });
 test('Sprint01 retains reviewed task, storage, identity, Vault, dependency and release contracts',()=>{
-  for(const file of ['lib/life.ts','lib/time.ts','lib/task-session.ts','lib/task-state-api.ts','lib/task-recovery.ts',
+  for(const file of ['app/api/state/route.ts','app/api/timer/route.ts','lib/life.ts','lib/time.ts','lib/task-session.ts','lib/task-state-api.ts','lib/task-recovery.ts',
     'lib/behavior/vault.ts','lib/behavior/schema.ts','lib/behavior/decision-schema.ts','scripts/check-release-compatibility.mjs',
     'package.json','package-lock.json','.openai/hosting.json']){
     const baseline=execFileSync('git',['show','1d0c8d8:'+file],{encoding:'utf8'});
