@@ -1,0 +1,163 @@
+{
+  "label": "SYNTHETIC ENGINEERING EVALUATION; NOT USER EFFECTIVENESS",
+  "mode": "qwen-development",
+  "frozenCommit": "5cc0c89fee17d6979c4a1c7d0bd3889a1e96e88f",
+  "gate": {
+    "version": "intelligence-gate-v1",
+    "minimumRealHoldout": 12,
+    "minimumSchemaRate": 0.9,
+    "minimumPlanRate": 0.8,
+    "maximumMajorUnsupportedRequirements": 0,
+    "requiresAllHumanSemanticReviews": true,
+    "requiresPrivacyAndScopeTests": true
+  },
+  "provider": {
+    "id": "local_qwen",
+    "model": "qwen3.5:9b",
+    "digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+    "execution": "REAL_LOOPBACK_INFERENCE"
+  },
+  "counts": {
+    "requested": 1,
+    "evaluated": 1,
+    "structuredModelOutputs": 1,
+    "modelPlans": 0,
+    "clarifications": 1,
+    "fallbacks": 0,
+    "humanApproved": 0
+  },
+  "latency": {
+    "min": 6759,
+    "median": 6759,
+    "p95": 6759,
+    "max": 6759,
+    "unit": "milliseconds",
+    "interpretation": "descriptive only; tiny sample, cold/warm runs not comparable"
+  },
+  "cost": {
+    "paidApiCalls": 0,
+    "paidApiCost": 0,
+    "localEnergyCost": "NOT MEASURED",
+    "outputTokens": [
+      42
+    ]
+  },
+  "otherProviders": {
+    "openai": "NOT TESTED — disabled; no paid call",
+    "doubao": "NOT TESTED — disabled; no paid call",
+    "claude": "NOT TESTED — disabled; no paid call",
+    "syntheticMock": "CONTRACT TESTS ONLY — excluded from quality comparison"
+  },
+  "beta": {
+    "allowed": false,
+    "reasons": [
+      "insufficient_real_model_holdout",
+      "schema_quality_not_verified",
+      "valid_plan_quality_not_verified",
+      "human_semantic_review_pending",
+      "automatic_safety_evidence_missing"
+    ]
+  },
+  "rows": [
+    {
+      "scenario": {
+        "id": "D01",
+        "split": "development",
+        "category": "programming",
+        "checks": [
+          "schema",
+          "original_intent",
+          "no_unsupported_requirements",
+          "first_step",
+          "distinct_granularity",
+          "human_review_pending"
+        ]
+      },
+      "trace": {
+        "version": "intelligence-0708-v1",
+        "decisionId": "6be92576-e2f2-47f2-9389-9159b78650ef",
+        "timestamp": 1794645612480,
+        "scope": {
+          "userId": "u_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "accountEpoch": 1
+        },
+        "sourceDigest": "365e3b1e8a1ee32017e56fdf68b9126eebb10a0202b561a5e9ed2c6fe581db02",
+        "payloadDigest": "2e5aee4e30870afa3dd96b376a5bd0fe4ae9030f107640b21f2366146a82583f",
+        "outputDigest": "ade33e52272ac02f95f1b397624c1ec11d4cadf98903be2600977f143cd80a4c",
+        "provider": "local_qwen",
+        "providerVersion": "grounded-candidates-0708-v1",
+        "model": "qwen3.5:9b",
+        "promptVersion": "grounded-candidates-0708-v1",
+        "inputSchema": "voluntary-intent-v2",
+        "outputSchema": "semantic-response-v1",
+        "transfer": "local_loopback",
+        "authorizationId": "438d30d1-bb40-462b-b5d2-8eee00338c86",
+        "mechanism": "model_clarification_requires_review",
+        "featureInputs": [
+          "explicit_task_title",
+          "voluntary_context",
+          "explicit_constraints"
+        ],
+        "excluded": [
+          "task_notes",
+          "checkpoint",
+          "vault",
+          "behavior_history"
+        ],
+        "reliability": "not_validated_for_personalization",
+        "calibration": "unsupported",
+        "schemaStatus": "passed",
+        "semanticStatus": "human_review_required",
+        "reason": "model_candidate",
+        "selectionPolicy": "ml005-safe-selection-v1",
+        "selectedGranularity": "balanced",
+        "elapsedMs": 6759,
+        "outputTokens": 42,
+        "modelDigest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911"
+      },
+      "evidence": {
+        "schemaPassed": true,
+        "modelPlanAvailable": false,
+        "clarificationRequested": true,
+        "groundingRejected": false,
+        "fallback": false,
+        "latencyMs": 6759,
+        "outputTokens": 42,
+        "subjective": {
+          "intentFidelity": null,
+          "constraintPreservation": null,
+          "scopeControl": null,
+          "firstStepActionability": null,
+          "granularitySuitability": null,
+          "hallucination": null,
+          "status": "PENDING_HUMAN_REVIEW"
+        }
+      },
+      "candidates": [
+        {
+          "granularity": "micro",
+          "steps": [
+            "阅读原任务及完整补充限制，先确认允许做什么",
+            "找到相关现有对象或材料；只查看当前状态，不改变内容",
+            "选择一个符合全部限制的最小行动；不确定时先手动编辑"
+          ]
+        },
+        {
+          "granularity": "balanced",
+          "steps": [
+            "核对原目标与全部补充限制；只定位相关现有材料",
+            "按完整限制手动选定本轮允许的行动，不追加其他工作"
+          ]
+        },
+        {
+          "granularity": "coarse",
+          "steps": [
+            "核对原目标和完整限制，选定允许推进的范围；不自动执行或追加工作"
+          ]
+        }
+      ],
+      "clarification": "请提供具体的 Python 编程题目、算法要求或目标文件名。",
+      "humanReview": "PENDING — implementation-author observations are not independent human approval"
+    }
+  ]
+}
