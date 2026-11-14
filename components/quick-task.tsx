@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import type {Item} from '@/lib/life';
-import {createQuickTodo} from '@/lib/quick-task';
+import {resolveQuickAttempt,type QuickAttempt} from '@/lib/quick-task';
 import {Button} from './ui/button';
 import {Input} from './ui/input';
 
@@ -9,13 +9,13 @@ import {Input} from './ui/input';
 export function QuickTask({accountId,accountEpoch,busy,onCreate}:{accountId:string;accountEpoch:number;busy:boolean;onCreate:(task:Item)=>Promise<boolean>}) {
   const id=useId(),scope=accountId+':'+accountEpoch;
   const [title,setTitle]=useState(''),[error,setError]=useState(''),[working,setWorking]=useState(false);
-  const pending=useRef(false),attempt=useRef<{title:string;task:Item}|null>(null),epoch=useRef(0),live=useRef(scope);
+  const pending=useRef(false),attempt=useRef<QuickAttempt|null>(null),epoch=useRef(0),live=useRef(scope);
   live.current=scope;
   useEffect(()=>{epoch.current++;setTitle('');setError('');setWorking(false);pending.current=false;attempt.current=null;return()=>{epoch.current++;};},[scope]);
   async function submit(event:FormEvent){
     event.preventDefault();if(pending.current||busy)return;
     let task:Item;
-    try{task=attempt.current?.title===title?attempt.current.task:createQuickTodo(title,crypto.randomUUID());}
+    try{task=resolveQuickAttempt(title,attempt.current,crypto.randomUUID()).task;}
     catch{setError('请填写单行任务标题，最多 200 字。');return;}
     attempt.current={title,task};pending.current=true;setWorking(true);setError('');const at=epoch.current;
     const current=()=>at===epoch.current&&scope===live.current;
