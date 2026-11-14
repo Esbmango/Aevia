@@ -1,5 +1,5 @@
 "use client";
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import type {Item} from '@/lib/life';
 import {recoveryDraftSchema, recoveryStatus, sameRecoveryRevision, saveRecoveryPoint, type RecoveryDraft} from '@/lib/task-recovery';
 import {Button} from './ui/button';
@@ -14,9 +14,9 @@ const fields = [
   ['nextPhysicalAction', '回来先做什么'],
 ] as const;
 
-export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEpoch}: {
+export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEpoch, editRequest=0}: {
   task: Item; busy: boolean; onSave: (opened: Item, updated: Item) => Promise<boolean>;
-  onResume: (expected: Item) => Promise<boolean>; accountId: string; accountEpoch: number;
+  onResume: (expected: Item) => Promise<boolean>; accountId: string; accountEpoch: number; editRequest?:number;
 }) {
   const behavior = useBehavior();
   const [opened, setOpened] = useState<Item | null>(null);
@@ -64,6 +64,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
     setOpened(task); setDeleting(false); setError('');
     setDraft({doneSummary: point?.doneSummary ?? '', blockingReason: point?.blockingReason ?? '', nextPhysicalAction: point?.nextPhysicalAction ?? ''});
   }
+  useEffect(()=>{if(editRequest&&editable)edit();},[editRequest]);
   async function commit(remove = false) {
     if (pending.current || busy) return;
     const base = remove ? task : opened;
@@ -105,7 +106,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
         </details>
       </> : <>
         {decision && <p className="meta" role="status">{recommendation?.trace.userOverride?.choice === 'dismissed' ? '已收起本次建议，不影响任务或积分。' : recommendation?.trace.userOverride?.choice === 'correction_requested' ? '你可以修正恢复点，再重新查看建议。' : '任务或恢复点已变化，旧建议已收起。'}</p>}
-        <Button variant="ghost" disabled={busy || saving} onClick={requestRecommendation}>{decision ? '重新查看恢复建议' : '查看恢复建议'}</Button>
+        <Button variant="ghost" disabled={busy || saving} onClick={requestRecommendation}>{decision ? '重新查看恢复建议' : point?'返回上次进度':'查看继续建议'}</Button>
         <p className="meta">只使用这条任务备注 · 无需开启行为采集</p>
       </>}
     </div>}

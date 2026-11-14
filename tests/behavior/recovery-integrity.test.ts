@@ -149,7 +149,13 @@ test('003.2 two concurrent writes share one CAS winner; stale revisions cannot r
   const results = await Promise.all([api.PUT(request(first)), api.PUT(request(second))]);
   assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
   assert.equal(repository.rows.get(A)?.revision, 1);
-  assert.ok(repository.rows.get(A)?.data.includes('SYNTHETIC winning edit'));
+  // Async identity hashing does not promise request ordering; either CAS contender can win.
+  const winner=results[0].status===200?first:second,loser=results[0].status===200?second:first;
+  const saved=repository.rows.get(A)!.data;
+  assert.deepEqual(JSON.parse(saved),winner.state);
+  assert.equal((await api.PUT(request(loser))).status,409);
+  assert.equal(repository.rows.get(A)?.data,saved);
+  assert.equal(repository.rows.get(A)?.revision,1);
 });
 
 test('003.2 task deletion removes checkpoint and stale snapshots cannot recreate deleted task', async () => {
