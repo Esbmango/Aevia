@@ -1,6 +1,6 @@
 "use client";
 import {createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
-import {BehavioralSession} from '@/lib/behavior/browser-session';
+import {BehavioralSession,eraseCurrentBehavioralVault} from '@/lib/behavior/browser-session';
 import {type Snapshot} from '@/lib/behavior/schema';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 import {type Result} from '@/lib/behavior/store';
@@ -10,7 +10,7 @@ import {recoveryHistoryAllowed, type RecoveryLease, type RecoverySource} from '@
 import {type RecoveryContext} from '@/lib/recovery-policy';
 export type RecoveryHistoryTicket = {session: BehavioralSession; generation: number; lease: RecoveryLease; decisionId: string; pending: Promise<boolean>};
 export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error('本地行为记录不可用；任务功能不受影响。'); return result.value;}
-function useController() {
+function useController(transport?:typeof fetch) {
   const active = useRef<BehavioralSession | null>(null);
   const generation = useRef(0);
   const [snapshot, updateSnapshot] = useState<Snapshot | null>(null);
@@ -52,7 +52,7 @@ function useController() {
     setBusy(true); setMessage('');
     const password = passphrase; setPassphrase('');
     try {
-      const session = await BehavioralSession.unlock(password);
+      const session = await BehavioralSession.unlock(password,transport);
       if (attempt !== generation.current || document.hidden) {session.lock(); return;}
       active.current = session;
       unwrap(await session.run(store => store.reconcileRecovery(sources)));
@@ -121,9 +121,10 @@ function useController() {
     try {unwrap(await session.run(store => store.clearRecoveryHistory(taskId))); const next = unwrap(await session.run(store => store.read())); if (active.current === session) setSnapshot(next);}
     catch {lock();}
   }
-  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask,beginRecovery,recoveryChoice,forgetRecovery};
+  const eraseVault=()=>eraseCurrentBehavioralVault(transport);
+  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask,beginRecovery,recoveryChoice,forgetRecovery,eraseVault};
 }
 type Controller = ReturnType<typeof useController>;
 const BehaviorContext=createContext<Controller|null>(null);
-export function BehaviorProvider({children}:{children:ReactNode}) {const controller=useController(); return <BehaviorContext.Provider value={controller}>{children}</BehaviorContext.Provider>;}
+export function BehaviorProvider({children,transport}:{children:ReactNode;transport?:typeof fetch}) {const controller=useController(transport); return <BehaviorContext.Provider value={controller}>{children}</BehaviorContext.Provider>;}
 export function useBehavior() {const controller=useContext(BehaviorContext);if(!controller)throw new Error('BehaviorProvider required');return controller;}

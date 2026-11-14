@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {ShieldCheck, LockKeyhole, Download, Trash2, ArrowUpRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {BehavioralSession, eraseCurrentBehavioralVault} from '@/lib/behavior/browser-session';
+import {BehavioralSession} from '@/lib/behavior/browser-session';
 import {type Preferences} from '@/lib/behavior/schema';
 import {type Result} from '@/lib/behavior/store';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
@@ -20,7 +20,7 @@ function download(value: unknown, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySource[]}) {
-  const {active,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock} = useBehavior();
+  const {active,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,eraseVault} = useBehavior();
   const [confirmErase,setConfirmErase]=useState(false);
   const [confirmHistoryErase,setConfirmHistoryErase]=useState(false);
   async function operate(action: (session: BehavioralSession) => Promise<void>) {
@@ -44,7 +44,7 @@ export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySou
   }
   async function erase() {
     lock(); setBusy(true);
-    try {await eraseCurrentBehavioralVault(); setMessage('本账号在此设备的行为历史、同意设置和建议记录已删除。现有任务和积分保留。');}
+    try {await eraseVault(); setMessage('本账号在此设备的行为历史、同意设置和建议记录已删除。现有任务和积分保留。');}
     catch {setMessage('删除未完成，请确认登录及浏览器存储可用后重试。');}
     finally {setBusy(false);}
   }

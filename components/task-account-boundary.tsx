@@ -6,8 +6,8 @@ import {Button} from './ui/button';
 
 export const TaskAccountVisible = createContext(true);
 
-export function TaskAccountBoundary({children}: {children: (session: TaskAccountSession, epoch: number) => ReactNode}) {
-  const [session] = useState(() => new TaskAccountSession());
+export function TaskAccountBoundary({children,transport,signInHref='/signin-with-chatgpt?return_to=/'}: {children: (session: TaskAccountSession, epoch: number) => ReactNode;transport?:typeof fetch;signInHref?:string}) {
+  const [session] = useState(() => new TaskAccountSession(transport));
   const [view, setView] = useState<AccountView>({epoch: 0, status: 'checking'});
   const observed=useRef({epoch:0,authenticated:false});
   useEffect(() => {
@@ -32,7 +32,7 @@ export function TaskAccountBoundary({children}: {children: (session: TaskAccount
     {view.status !== 'ready' && <main className="panel signin" aria-live="polite">
       <h2>{view.status === 'signed-out' ? '请登录你的工作台' : '正在确认你的账号'}</h2>
       <p>确认前隐藏任务和恢复点。切换账号会清除旧账号的页面与未保存草稿；不会修改已保存的记录。</p>
-      {view.status === 'signed-out' ? <a className="primary" href="/signin-with-chatgpt?return_to=/" target="_top">登录并继续</a> :
+      {view.status === 'signed-out' ? <a className="primary" href={signInHref} target="_top">登录并继续</a> :
         <Button variant="ghost" onClick={() => session.retry()}>重新验证账号</Button>}
     </main>}
   </>;

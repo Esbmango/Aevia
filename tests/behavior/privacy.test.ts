@@ -314,7 +314,9 @@ test('source boundary guard: no behavioral egress adapters or task/points coupli
     assert.doesNotMatch(source, /from ['"].*(?:life-os|laurentina|analytics|openai|anthropic|@\/lib\/life)['"]/i);
   }
   const session = readFileSync(path.join(root, 'lib/behavior/browser-session.ts'), 'utf8');
-  assert.match(session, /fetch\('\/api\/behavior-identity'/);
+  assert.match(session, /transport\('\/api\/behavior-identity'/);
+  assert.match(session, /transport:typeof fetch=\(\.\.\.args\)=>fetch\(\.\.\.args\)/);
+  assert.match(session, /credentials: 'same-origin', cache: 'no-store', redirect: 'error'/);
   assert.doesNotMatch(session, /\bbody\s*:/);
   const ui = readFileSync(path.join(root, 'components/behavior-privacy.tsx'), 'utf8');
   assert.doesNotMatch(ui, /LocalStorageBackend|\.record\(/);
