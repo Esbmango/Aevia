@@ -271,3 +271,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .quick-task-input button{padding-inline:12px}
   .decomposition-heading{flex-wrap:wrap;gap:4px}
 }
+
+/* Device navigation is a secondary hint, not a task or behavioral score. */
+.restart-navigation{margin:10px 0;padding:8px 0 8px 12px;border-left:2px solid var(--primary);min-width:0}
+.restart-navigation summary{min-height:44px;align-content:center;cursor:pointer;font-size:.88rem}
+.restart-navigation .meta{font-size:.8rem;line-height:1.7}

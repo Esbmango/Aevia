@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Item} from '@/lib/life';
 import {transitionTask} from '@/lib/behavior/lifecycle';
+import type {RestartHint} from '@/lib/restart-navigation';
 import {recoveryStatus} from '@/lib/task-recovery';
 import {sameDecompositionTask,type DecompositionScope} from '@/lib/task-decomposition';
 import {nextStepIndex,stepCursor,cursorCurrent,flowPresentation,executeStep,refinementAction,refinementTask,approveRefinement,undoRefinement,type StepCursor,type RefinementKind,type RefinementUndo} from '@/lib/adaptive-execution';
@@ -9,8 +10,8 @@ import {TaskDecomposition,type Revision} from './task-decomposition';
 import {TaskRecovery} from './task-recovery';
 import {Button} from './ui/button';
 
-export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSaveRecovery,onResume,onComplete}:{task:Item;busy:boolean;accountId:string;accountEpoch:number;
-  onWrite:(opened:Item,updated:Item,revision?:Revision)=>Promise<boolean>;onSaveRecovery:(opened:Item,updated:Item)=>Promise<boolean>;onResume:(opened:Item)=>Promise<boolean>;onComplete:(opened:Item)=>Promise<boolean>}){
+export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSaveRecovery,onResume,onComplete,restartHint=null,restartUnavailable=false,restartSaving=false,onNavigation,onRestoreNavigation,onDismissNavigation}:{task:Item;busy:boolean;accountId:string;accountEpoch:number;
+  onWrite:(opened:Item,updated:Item,revision?:Revision)=>Promise<boolean>;onSaveRecovery:(opened:Item,updated:Item)=>Promise<boolean>;onResume:(opened:Item)=>Promise<boolean>;onComplete:(opened:Item)=>Promise<boolean>;restartHint?:RestartHint|null;restartUnavailable?:boolean;restartSaving?:boolean;onNavigation?:(task:Item,index:number)=>void;onRestoreNavigation?:(hint:RestartHint)=>Promise<{task:Item;isCurrent:()=>boolean}|null>;onDismissNavigation?:(hint:RestartHint)=>void}){
   const scope:DecompositionScope={userId:accountId,accountEpoch},scopeKey=accountId+':'+accountEpoch+':'+task.id;
   const [cursor,setCursor]=useState<StepCursor|null>(null),[refining,setRefining]=useState<{cursor:StepCursor;kind:RefinementKind}|null>(null);
   const [undo,setUndo]=useState<RefinementUndo|null>(null),[reference,setReference]=useState<unknown>(null);
@@ -39,7 +40,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
       await write(updated,()=>{
         setUndo(null);setReference(null);setResumedFrom(null);
         if(kind==='complete'){const next=nextStepIndex(updated,index);setCursor(next<0?null:stepCursor(updated,scope,next));setNotice(next<0?'所有步骤已标记完成。任务本身仍由你单独确认完成。':'这一步已完成。下一步可开始、跳过或调整；任务没有自动完成。');}
-        else {const next=stepCursor(updated,scope,index,kind==='start');setCursor(next);setNotice(kind==='start'?'已开始这一步；开始不代表完成。':'任务已暂停；活动计时未改变，请在独立计时栏中单独结束。');if(kind==='stuck')setRefining({cursor:next,kind:'step'});if(kind==='pause'){setRecoveryOpen(true);setEditRequest(n=>n+1);}}
+        else {const next=stepCursor(updated,scope,index,kind==='start');setCursor(next);onNavigation?.(updated,index);setNotice(kind==='start'?'已开始这一步；开始不代表完成。':'任务已暂停；活动计时未改变，请在独立计时栏中单独结束。');if(kind==='stuck')setRefining({cursor:next,kind:'step'});if(kind==='pause'){setRecoveryOpen(true);setEditRequest(n=>n+1);}}
       });
     }catch(e){setError(e instanceof Error?e.message:'请重新选择步骤');}
   }
@@ -51,7 +52,21 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
     catch(e){if(current(at))setError(e instanceof Error?e.message:'任务未保存');}
     finally{if(current(at)){pending.current=false;setWorking(false);}}
   }
-  function choose(index:number){if(blocked||refining)return;setCursor(stepCursor(task,scope,index));setRefining(null);setNotice('已选择另一行动；点击开始才进入当前步骤，不记录跳过为失败。');}
+  function choose(index:number){if(blocked||refining)return;setCursor(stepCursor(task,scope,index));onNavigation?.(task,index);setRefining(null);setNotice('已选择另一行动；点击开始才进入当前步骤，不记录跳过为失败。');}
+  const localHint=restartHint?.accountId===accountId&&restartHint.taskId===task.id&&task.subtasks[restartHint.stepIndex]&&!task.subtasks[restartHint.stepIndex].done?restartHint:null;
+  const handwritten=recoveryStatus(task)==='current'&&!!task.recoveryCheckpoint?.nextPhysicalAction.trim();
+  async function selectPrevious(){
+    if(!localHint||!onRestoreNavigation||blocked||pending.current)return;
+    const at=generation.current;pending.current=true;setWorking(true);setError('');
+    try{
+      const fresh=await onRestoreNavigation(localHint);
+      if(!current(at))return;
+      if(!fresh||fresh.task.id!==task.id||!fresh.isCurrent())throw Error('本机位置未通过最新任务核对，请手动选择。');
+      setCursor(stepCursor(fresh.task,scope,localHint.stepIndex));
+      setNotice('已选回上次行动，尚未开始。请明确点击开始；任务、积分和计时未改变。');
+    }catch(e){if(current(at))setError(e instanceof Error?e.message:'请手动选择');}
+    finally{if(current(at)){pending.current=false;setWorking(false);}}
+  }
   const refineCurrent=refining&&cursorCurrent(task,scope,refining.cursor);
   let derived:Item|null=null,refinementError='',originalAction='';
   if(refining){
@@ -61,6 +76,18 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
   return <section className="adaptive-execution" aria-label={'执行 · '+task.title} aria-busy={working}>
     {!task.done&&<>
       <p className="meta">{task.execution==='running'?'进行中':task.execution==='blocked'?'已暂停 / 受阻':'尚未开始'} · 无自动完成或催促</p>
+      {localHint&&!selected&&<div className="restart-navigation" role="region" aria-label="本机上次选择">
+        {handwritten&&<p className="meta">你手写的恢复点优先。<Button variant="ghost" disabled={blocked} onClick={()=>setRecoveryOpen(true)}>先查看手写下一步</Button></p>}
+        <details open={!handwritten}><summary>上次选择的步骤 · {localHint.stepIndex+1}</summary>
+          <p className="execution-next">{task.subtasks[localHint.stepIndex].title}</p>
+          <p className="meta">仅本机导航提示，最多保留 24 小时；不含任务或恢复点正文；属于未加密的浏览器导航信息，不是 Vault 或执行进度。继续前会重新读取并核对任务，不会自动开始。</p>
+          <Button variant="ghost" disabled={blocked} onClick={()=>void selectPrevious()}>核对并选择这一步</Button>
+          <Button variant="ghost" disabled={blocked} onClick={()=>onDismissNavigation?.(localHint)}>清除本机提示</Button>
+        </details>
+      </div>}
+      {restartSaving&&<p className="meta" role="status">本机位置提示正在校验，尚未保存；此时刷新可能需要手动重选。任务状态与此独立。</p>}
+      {localHint&&selected&&localHint.stepIndex===selected.index&&!restartSaving&&<details><summary>本机位置提示 · 已保存（24 小时）</summary><p className="meta">只保存位置引用和摘要，不含正文；本机存储未加密，不进入 Vault 或训练，也不会跨设备同步。</p><Button variant="ghost" onClick={()=>onDismissNavigation?.(localHint)}>清除本机提示</Button></details>}
+      {restartUnavailable&&<p className="meta">本机位置提示不可用，任务功能照常；刷新后请手动重选。</p>}
       {restored&&<><h4>本轮恢复行动 · 你保存的下一步</h4><p className="execution-next">{restored}</p><p className="meta">已按你的选择继续。不会据此猜测或完成某个子步骤；下方可选择对应行动。</p></>}
       {index>=0?<>
         <h4>{needsSelection?'请选择本轮行动':active?'当前步骤':'下一步'} · {index+1}</h4><p className="execution-next">{task.subtasks[index].title}</p>
@@ -115,7 +142,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
     <TaskRecovery task={task} busy={blocked} accountId={accountId} accountEpoch={accountEpoch} onSave={onSaveRecovery} onResume={async opened=>{const at=generation.current;const saved=await onResume(opened);if(saved&&current(at)&&recoveryStatus(opened)==='current'&&opened.recoveryCheckpoint?.nextPhysicalAction.trim())setResumedFrom({id:opened.recoveryCheckpoint.id,savedAt:opened.recoveryCheckpoint.savedAt,revision:opened.executionRevision+1});return saved;}} editRequest={editRequest}/>
     {!task.done&&task.execution==='blocked'&&index>=0&&recoveryStatus(task)==='current'&&task.recoveryCheckpoint?.nextPhysicalAction.trim()&&<Button variant="ghost" disabled={blocked} onClick={()=>setRefining({cursor:stepCursor(task,scope,index),kind:'recovery'})}>把保存的下一步变小（本地）</Button>}
     </details>
-    {working&&<p className="meta" role="status">正在保存行动…</p>}
+    {working&&<p className="meta" role="status">正在核对或保存行动…</p>}
     {notice&&<p role="status" className="meta">{notice}</p>}{error&&<p role="alert">{error}</p>}
   </section>;
 }

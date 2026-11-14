@@ -1,5 +1,6 @@
 "use client";
-import {createContext, useEffect, useState, type ReactNode} from 'react';
+import {createContext, useEffect, useRef, useState, type ReactNode} from 'react';
+import {clearRestartNavigation} from '@/lib/restart-navigation';
 import {TaskAccountSession, type AccountView} from '@/lib/task-session';
 import {Button} from './ui/button';
 
@@ -8,8 +9,16 @@ export const TaskAccountVisible = createContext(true);
 export function TaskAccountBoundary({children}: {children: (session: TaskAccountSession, epoch: number) => ReactNode}) {
   const [session] = useState(() => new TaskAccountSession());
   const [view, setView] = useState<AccountView>({epoch: 0, status: 'checking'});
+  const observed=useRef({epoch:0,authenticated:false});
   useEffect(() => {
-    const unsubscribe = session.subscribe(setView);
+    const unsubscribe = session.subscribe(next=>{
+      const previous=observed.current;
+      if(next.status==='signed-out'||previous.authenticated&&next.epoch!==previous.epoch){
+        try{clearRestartNavigation(window.localStorage);}catch{/* unavailable storage cannot block sign-in */}
+      }
+      observed.current={epoch:next.epoch,authenticated:previous.authenticated||next.status==='ready'};
+      setView(next);
+    });
     const visibility = () => {session.suspend(); if (!document.hidden) session.retry();};
     const focus = () => {if (!document.hidden) {session.suspend(); session.retry();}};
     const hide = () => session.suspend();
