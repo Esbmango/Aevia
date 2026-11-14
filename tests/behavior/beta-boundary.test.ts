@@ -23,7 +23,7 @@ test('Personal Beta production import graph excludes model adapters, QA provider
     visit(source);
   }
   assert.ok(seen.has('lib/task-decomposition.ts'));assert.ok(seen.has('lib/adaptive-execution.ts'));
-  for(const file of ['lib/task-decomposition.ts','lib/task-decomposition-context.ts','lib/adaptive-execution.ts']){
+  for(const file of ['lib/task-decomposition.ts','lib/task-decomposition-context.ts','lib/adaptive-execution.ts','lib/restart-navigation.ts','lib/task-editor.ts','lib/clock-view.ts','lib/quick-task.ts']){
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon/.test(readFileSync(file,'utf8')),file);
   }
 });

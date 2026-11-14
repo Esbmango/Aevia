@@ -6,6 +6,7 @@ import Home from '../../app/page';
 import {initialState,itemSchema,todayKey,stateSchema,TASK_WRITE_VERSION} from '../../lib/life';
 import {saveRecoveryPoint} from '../../lib/task-recovery';
 import {createTaskStateAPI} from '../../lib/task-state-api';
+import {RESTART_KEY} from '../../lib/restart-navigation';
 import {startSession,stopSession} from '../../lib/time';
 import {behavioralAccountId,behavioralIdentityResponse} from '../../lib/behavior/account';
 import '../../app/globals.css';
@@ -13,7 +14,8 @@ import '../../app/globals.css';
 const emptyQA=new URLSearchParams(location.search).get('scenario')==='empty';
 const contextQA=!emptyQA;
 const key='aetiva.synthetic.sprint02.'+(emptyQA?'empty':'flow');
-let subject='SYNTHETIC-account-A',failNext=false;
+let subject:string|null='SYNTHETIC-account-A',failNext=false,loseNext=false,delayNextRead=false;
+let releaseRead:(()=>void)|null=null;
 function initial(account:string) {
   const state=initialState();state.items=[saveRecoveryPoint(itemSchema.parse({id:'SYNTHETIC-plan',kind:'todo',title:account==='SYNTHETIC-account-A'?'SYNTHETIC · 完成编程作业':'SYNTHETIC · B 的任务',execution:'blocked',points:9,
     subtasks:[{title:'SYNTHETIC 已完成的阅读',done:true},{title:'SYNTHETIC 原有未完成步骤',done:false}]}),
@@ -42,12 +44,17 @@ window.fetch=async(input,init={})=>{
   if(url.pathname==='/api/behavior-identity')return behavioralIdentityResponse(subject);
   if(url.pathname==='/api/state') {
     const identity=subject,api=createTaskStateAPI(async()=>identity,repository);
-    return init.method==='PUT'?api.PUT(new Request(url,init)):api.GET();
+    const response=await (init.method==='PUT'?api.PUT(new Request(url,init)):api.GET());
+    if(init.method!=='PUT'&&delayNextRead){delayNextRead=false;await new Promise<void>(resolve=>{releaseRead=resolve;});}
+    if(init.method==='PUT'&&response.ok&&loseNext){loseNext=false;throw Error('SYNTHETIC committed / lost acknowledgement');}
+    return response;
   }
   // Test-only timer transport. Reuses timestamp engine; not a real authenticated timer endpoint.
   if(url.pathname==='/api/timer'){
     try{
-      const body=JSON.parse(String(init.body)),identity=subject,accountId=await behavioralAccountId(identity),row=rows.get(identity);
+      const body=JSON.parse(String(init.body)),identity=subject;
+      if(!identity)return Response.json({error:'SYNTHETIC signed out'},{status:401});
+      const accountId=await behavioralAccountId(identity),row=rows.get(identity);
       if(body.accountId!==accountId||!row||row.revision!==body.revision)return Response.json({error:'SYNTHETIC timer conflict'},{status:409});
       const state=stateSchema.parse(JSON.parse(row.data));
       if(body.action==='start')state.timeTracking=startSession(state.timeTracking,body.activityId,Date.now(),crypto.randomUUID());
@@ -65,8 +72,14 @@ function QA() {
   return <><aside style={{position:'fixed',bottom:0,left:0,right:0,zIndex:9999,background:'#171b22',color:'#dbe4ff',padding:8,fontSize:12,maxHeight:82,overflow:'auto',display:'flex',gap:12,flexWrap:'wrap'}}>
     <span>SYNTHETIC QA · 模拟身份/同步 · Vault 锁定 · {account}</span>
     <button onClick={()=>{failNext=true;setFailure(true);}}>{failure?'已设置一次保存失败':'模拟下一次保存失败'}</button>
-    <button onClick={()=>{subject=subject.endsWith('-A')?'SYNTHETIC-account-B':'SYNTHETIC-account-A';setAccount(subject);window.dispatchEvent(new Event('focus'));}}>切换合成账号 A/B</button>
-    {contextQA&&<button onClick={()=>{const row=rows.get(subject);if(row){const state=JSON.parse(row.data);state.items[0].title+=' · 并发修改';rows.set(subject,{data:JSON.stringify(state),revision:row.revision+1});persist();}}}>模拟并发更新</button>}
+    <button onClick={()=>{subject=subject?.endsWith('-A')?'SYNTHETIC-account-B':'SYNTHETIC-account-A';setAccount(subject);window.dispatchEvent(new Event('focus'));}}>切换合成账号 A/B</button>
+    {contextQA&&<button onClick={()=>{const row=subject?rows.get(subject):null;if(row){const state=JSON.parse(row.data);state.items[0].title+=' · 并发修改';rows.set(subject!,{data:JSON.stringify(state),revision:row.revision+1});persist();}}}>模拟并发更新</button>}
+    <button onClick={()=>{delayNextRead=true;}}>延迟下一次读取</button>
+    <button onClick={()=>{try{localStorage.removeItem(RESTART_KEY);window.dispatchEvent(new StorageEvent('storage',{key:RESTART_KEY}));}finally{releaseRead?.();releaseRead=null;}}}>撤回提示并释放读取</button>
+    <button onClick={()=>{loseNext=true;}}>模拟写入成功但丢响应</button>
+    <button onClick={()=>{subject=null;setAccount(null);window.dispatchEvent(new Event('focus'));}}>模拟退出登录</button>
+    <button onClick={()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('SYNTHETIC unavailable');}});}}>模拟存储不可用（刷新恢复）</button>
+    <button onClick={()=>{const original=Date.now;Date.now=()=>original()+3*60*60*1000;window.dispatchEvent(new Event('focus'));}}>模拟显示时钟前跳（刷新恢复）</button>
     <button onClick={()=>{document.documentElement.style.setProperty('--qa-width',document.documentElement.style.getPropertyValue('--qa-width')?'':'390px');}}>切换窄屏容器</button>
   </aside><div style={{maxWidth:'var(--qa-width,100%)',margin:'0 auto',paddingBottom:52}}><Home/></div></>;
 }
