@@ -1,0 +1,124 @@
+{
+  "kind": "SYNTHETIC_CPU_PROBE_PACKAGE",
+  "mode": "closed-review-only",
+  "target": "aetiva-staging",
+  "deployed": false,
+  "workerSha256": "a7ef5d02602eac66a222de3a645be1a3205eeeb59e65d904f803033256e8f04c",
+  "configSha256": "be1fff30dc2116716f541a2fc2ff6db5e59ecf365e2379eff528206b9fc29f7d",
+  "browserRunnerSha256": "98e01bec21ab3d7f685750b5e28327950aac222230084b355c49b8aacd77fea3",
+  "generatedInputSha256": "a26f3764ff64f5b7d328bcd8fa6b1f0764c2ca9a64f0dc56cb282fc034ae2a14",
+  "generatorInputs": [
+    {
+      "path": "scripts/build-cpu-probe.mjs",
+      "sha256": "dd0bdbe237f4a86c0a8e3c901ee62ae6bfa04316bc8a0adb9290fa095f207a7b"
+    },
+    {
+      "path": "tests/staging/capacity-fixture.mjs",
+      "sha256": "f4d89a8ec5f18b1ab53abf206b83c3d4a49df40e6a01f11ef32b15404c64e4bc"
+    },
+    {
+      "path": "staging/cpu-probe/wrangler.review.json",
+      "sha256": "be1fff30dc2116716f541a2fc2ff6db5e59ecf365e2379eff528206b9fc29f7d"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../../node_modules/zod/v3/helpers/util.js",
+      "sha256": "906ef685e5853d496e293ee8f8a2bb8b1ed2d078a1bcdfedb2dfd61d75b6330c"
+    },
+    {
+      "path": "../../node_modules/zod/v3/ZodError.js",
+      "sha256": "f5ac9e86b92e201d41e294d7aa35986a2aa28829e1bcc8ac25f7c8dce0674b99"
+    },
+    {
+      "path": "../../node_modules/zod/v3/locales/en.js",
+      "sha256": "51a6dcc5d4bd52a64da127c012c6c963395c1d9a343ad75d4a8eca662fc8b205"
+    },
+    {
+      "path": "../../node_modules/zod/v3/errors.js",
+      "sha256": "d40831f478288d76e82bbbcc3b7e95c8513b6e76471f2d49a37c979bc57d492d"
+    },
+    {
+      "path": "../../node_modules/zod/v3/helpers/parseUtil.js",
+      "sha256": "b57484013bb360bac2e334d58fcd5f6cbfa63ffcc7d8ff3dbbb3380ca659b956"
+    },
+    {
+      "path": "../../node_modules/zod/v3/helpers/typeAliases.js",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "../../node_modules/zod/v3/helpers/errorUtil.js",
+      "sha256": "68589c0cf44c8b4ad19b77418f53caad2cd1dbc8d714f526e1876ebdee4828c5"
+    },
+    {
+      "path": "../../node_modules/zod/v3/types.js",
+      "sha256": "9763a2938f0e7f983363ef4bf6530e7583e3f2d54f8a4a6684efad58febc6e8e"
+    },
+    {
+      "path": "../../node_modules/zod/v3/external.js",
+      "sha256": "5d26d2e47e2352def36f89a3e8bf8581da22b7f857e07ef3114cd52cf4813445"
+    },
+    {
+      "path": "../../node_modules/zod/index.js",
+      "sha256": "6419c4ac0e637ff08463083e31886d10354f74cbcc4e584400b2b837e39ac881"
+    },
+    {
+      "path": "lib/time.ts",
+      "sha256": "b2641e5f40bd91bc20d9092185294c31b63f45135a79b867a71ff78e3942f34d"
+    },
+    {
+      "path": "lib/task-recovery.ts",
+      "sha256": "52684f3f48fb7d10cf4a51b1360849a952f1e50298e33d414faf9a654f2603f7"
+    },
+    {
+      "path": "lib/life.ts",
+      "sha256": "08abb4cdbac77ca908bcd67b8d25ad24ab760ec5bcf1b5facf06639623a83269"
+    },
+    {
+      "path": "lib/recovery-poc/backup.ts",
+      "sha256": "3109ce9d236ee09f395ad1c22224ba1d4d6db3a588ebe0cd58e8264a4f7e76f9"
+    },
+    {
+      "path": "staging/access.ts",
+      "sha256": "ba8285f1567f01358c57d9d8c0c822c77d6f329051b346acfbdd11ecf82c872b"
+    },
+    {
+      "path": "staging/cpu-probe/artifacts.ts",
+      "sha256": "e9b8672ec7fbcd3ad77a5ef4df761ca6344d4065e8fd24210a683d6ec6d931cc"
+    },
+    {
+      "path": "staging/cpu-probe/contracts.ts",
+      "sha256": "aa2073275381ea0eb59fdb8cc193ecd0c4ec5d4aa828747055d4af2c732858ee"
+    },
+    {
+      "path": "staging/cpu-probe/worker.ts",
+      "sha256": "e895b9749a081115a3f9bbd5ddb02966f9b39d02b09b7f8ed8edb8a947b5fb2c"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "small",
+      "bytes": 51291,
+      "sha256": "c2c10ffe3f1bfe7b03361ab00d5fd374f24ef5013f57e19ddff333a3406fc547"
+    },
+    {
+      "id": "medium",
+      "bytes": 600001,
+      "sha256": "28735cf54dbfdc48c2171d8949a819c856a59c0585f9886d1aa9568e48924046"
+    },
+    {
+      "id": "large",
+      "bytes": 900001,
+      "sha256": "4f70a7d0dca91995664ed9e159fb1d0e9178955be01d3d1092957b551078cfdc"
+    }
+  ],
+  "bounds": {
+    "controlBytes": 128,
+    "samplesPerIsolate": 30,
+    "bytePassesPerIsolate": 40000000,
+    "windowMs": 1200000,
+    "globalServerQuota": false
+  },
+  "workerCpuEvidence": "NOT_MEASURED",
+  "accessAcceptance": "NOT_VERIFIED_BY_BUILD"
+}
