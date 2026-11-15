@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,token,publicKey,AccessVerifier,ISSUER,AUD,SUB_A,SUB_B,NOW} from './fixtures.mjs';
+test('single-account live configuration and existing two-account fixtures remain explicit bounded allowlists',()=>{
+ for(const subjects of [[SUB_A],[SUB_A,SUB_B]])assert.doesNotThrow(()=>new AccessVerifier({issuer:ISSUER,audience:AUD,subjects}));
+ for(const subjects of [[],[SUB_A,SUB_A],[SUB_A,SUB_B,'SYNTHETIC-C']])assert.throws(()=>new AccessVerifier({issuer:ISSUER,audience:AUD,subjects}));
+});
 
 test('Access verifies real RSA signatures on SYNTHETIC tokens; stable issuer+sub ignores email and user-supplied headers',async t=>{
   const f=await fixture(t),a=await f.call('/api/session'),b=await f.call('/api/session',{subject:SUB_B});

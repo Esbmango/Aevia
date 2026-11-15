@@ -4,7 +4,7 @@ import {stagingConfigSchema} from './config';
 
 interface WebEnvironment extends StagingEnvironment {ASSETS:Fetcher}
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
-const apiPaths=new Set(['/api/session','/api/state','/api/state/initialize','/api/timer']);
+const apiPaths=new Set(['/api/session','/api/state','/api/state/initialize','/api/timer','/api/import/preview','/api/import/commit']);
 /** Same existing backend and identity verifier. No Sites handler, auth bypass, or SPA fallback for APIs. */
 export function createWebHandler(origin:string,auth:AccessVerifier,backend:(request:Request)=>Promise<Response>,assets:Fetcher){
   return async(request:Request):Promise<Response>=>{

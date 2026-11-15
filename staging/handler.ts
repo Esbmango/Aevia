@@ -32,7 +32,7 @@ const timerCommand=z.discriminatedUnion('action',[
 const noStore={'Cache-Control':'private, no-store, max-age=0',Vary:'Cookie, Cf-Access-Jwt-Assertion','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 function json(value:unknown,status=200){return Response.json(value,{status,headers:noStore});}
 const conflicts=new Set(['restore_conflict','backup_already_restored','preview_expired','preview_state_changed','recovery_generation_required','active_timer_requires_resolution']);
-const invalid=new Set(['export_consent_required','restore_confirmation_required','invalid_preview','preview_backup_changed','integrity_failed','future_backup','unsupported_state_fields','invalid_task_reference','invalid_json']);
+const invalid=new Set(['export_consent_required','restore_confirmation_required','invalid_preview','preview_backup_changed','integrity_failed','future_backup','unsupported_state_fields','invalid_task_reference','invalid_history_reference','invalid_timer_reference','invalid_growth_reference','backup_confirmation_required','invalid_json']);
 const forbidden=new Set(['backup_owner_mismatch','preview_target_mismatch','account_changed','account_not_allowed','auth_required']);
 function safeError(e:unknown){
   if(e instanceof BoundaryError)return json({code:e.code},e.status);
@@ -60,6 +60,7 @@ export function createStagingHandler(config:StagingConfig,db:Database,auth:Acces
         '/api/session':['GET'],'/api/state':['GET','PUT'],'/api/state/initialize':['POST'],
         '/api/timer':['POST'],'/api/backup/export':['POST'],'/api/backup/preview':['POST'],
         '/api/backup/restore':['POST'],'/api/backup/status':['POST'],
+        '/api/import/preview':['POST'],'/api/import/commit':['POST'],
       };
       if(!routes[url.pathname])return json({code:'not_found'},404);
       if(!routes[url.pathname].includes(request.method))return json({code:'method_not_allowed'},405);
@@ -129,6 +130,20 @@ export function createStagingHandler(config:StagingConfig,db:Database,auth:Acces
         await principal.identity();return json({...meta({revision:row.revision+1,generation}),state:checked,serverNow:now()});
       }
       const service=new RecoveryService(repository,principal.identity,key,now);
+      if(url.pathname==='/api/import/preview'){
+        const body=z.object({...base,state:z.unknown()}).strict().parse(raw);stateCapacity(body.state);
+        const preview=await service.previewImport(body.state);
+        if(preview.approval.intent.target.revision!==row.revision||preview.approval.intent.target.generation!==generation)throw new BoundaryError('restore_conflict',409);
+        return json({...meta(row),...preview});
+      }
+      if(url.pathname==='/api/import/commit'){
+        const body=z.object({...base,state:z.unknown(),approval:z.unknown(),signature:z.string().regex(/^[a-f0-9]{64}$/),savedBackupDigest:z.string().regex(/^[a-f0-9]{64}$/),confirmed:z.literal(true)}).strict().parse(raw);
+        stateCapacity(body.state);
+        const intent=z.object({intent:z.object({target:z.object({revision,generation:uuid})})}).parse(body.approval).intent;
+        if(intent.target.revision!==row.revision||intent.target.generation!==generation)throw new BoundaryError('restore_conflict',409);
+        const result=await service.restoreImport(body.state,body.approval,body.signature,body.savedBackupDigest,true);
+        return json({...meta(result),...result});
+      }
       if(url.pathname==='/api/backup/export'){
         z.object({...base,consented:z.literal(true)}).strict().parse(raw);
         const backup=await service.export(true);

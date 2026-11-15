@@ -4,6 +4,8 @@ import Home from '@/app/page';
 import {StagingConnection,type StagingView} from '@/lib/staging-connection';
 import {clearRestartNavigation} from '@/lib/restart-navigation';
 import {Button} from './ui/button';
+import {BackupActions} from './backup-actions-context';
+import {JsonImport} from './json-import';
 
 /** Explicit staging composition, not imported by the production page or selected by URL/localStorage. */
 export function StagingWorkspace({connection}:{connection:StagingConnection}) {
@@ -26,7 +28,7 @@ export function StagingWorkspace({connection}:{connection:StagingConnection}) {
   if(!originVerified)return <main className="panel" role="status">{error||'正在核对测试 origin…'}</main>;
   return <>
     <p className="meta" role="status">AETIVA Personal Beta · 独立测试环境 · 普通任务同步与设备本地 Vault 分开保存</p>
-    {opened&&<div hidden={view.status!=='ready'}><Home key={view.epoch} transport={connection.fetch} signInHref="/"/></div>}
+    {opened&&<div hidden={view.status!=='ready'}><BackupActions.Provider key={view.epoch} value={<JsonImport connection={connection}/>}><Home transport={connection.fetch} signInHref="/"/></BackupActions.Provider></div>}
     {view.status!=='ready'&&<main className="panel signin" aria-live="polite">
       <h2>{view.status==='initialization-required'?'创建空白测试工作台':'连接独立测试环境'}</h2>
       <p>{view.status==='initialization-required'?'这个已验证的测试账号还没有任务数据。只有你确认后才创建空白记录；不会导入正式版任务、Vault 或授权。':view.message||'账号确认前不显示任务。'}</p>

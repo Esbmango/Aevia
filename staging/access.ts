@@ -7,7 +7,7 @@ export class BoundaryError extends Error {
 export const accessConfigSchema=z.object({
   issuer:z.string().regex(/^https:\/\/[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/),
   audience:z.string().regex(/^[a-f0-9]{64}$/),
-  subjects:z.array(z.string().min(1).max(256)).length(2).refine(a=>new Set(a).size===2),
+  subjects:z.array(z.string().min(1).max(256)).min(1).max(2).refine(a=>new Set(a).size===a.length),
 }).strict();
 export type AccessConfig=z.infer<typeof accessConfigSchema>;
 const headerSchema=z.object({alg:z.literal('RS256'),kid:z.string().min(1).max(256),typ:z.literal('JWT').optional()}).strict();

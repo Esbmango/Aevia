@@ -81,6 +81,27 @@ export class StagingConnection {
     return pending;
   }
   async connect() {await this.identity();}
+  /** Import retains the preview's exact revision/generation; never rebases a final approval. */
+  async importJSON(path:'/api/import/preview'|'/api/import/commit',body:Record<string,unknown>,expected?:{accountId:string;generation:string;revision:number}) {
+    const remote=await this.identity(),epoch=this.view.epoch;
+    if(!remote.initialized||remote.revision===null)throw new StagingError('state_not_initialized');
+    if(expected&&(remote.accountId!==expected.accountId||remote.generation!==expected.generation||remote.revision!==expected.revision))throw new StagingError('restore_conflict');
+    const text=JSON.stringify({...body,accountId:remote.accountId,revision:remote.revision});
+    if(new TextEncoder().encode(text).length>STAGING_BODY_BYTES)throw new StagingError('payload_too_large');
+    let response:Response;
+    try{response=await this.send(path,{method:'POST',headers:this.headers(remote,{method:'POST'}),body:text});}catch{throw new StagingError('response_unconfirmed');}
+    this.assert(epoch);
+    let result:Record<string,unknown>;
+    try{result=await response.json();}catch{throw new StagingError('response_unconfirmed');}
+    if(!response.ok)throw new StagingError(typeof result.code==='string'?result.code:'response_unconfirmed');
+    if(result.accountId!==remote.accountId||result.stagingProtocol!==STAGING_PROTOCOL||result.taskWriteVersion!==TASK_WRITE_VERSION)throw new StagingError('invalid_response_scope');
+    if(path==='/api/import/preview'){
+      const after=await this.identity();this.assert(epoch);
+      if(!sameScope(remote,after)||after.revision!==remote.revision)throw new StagingError('restore_conflict');
+    }
+    // Successful commit rotates generation. Caller reloads; no old task UI is reused.
+    return result;
+  }
   private headers(remote:RemoteSession,init:RequestInit) {
     const headers=new Headers(init.headers);
     headers.set('X-Aetiva-Staging-Protocol',STAGING_PROTOCOL);
