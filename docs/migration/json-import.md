@@ -27,3 +27,11 @@ Browser: real React import dialog and existing handler with signed SYNTHETIC ide
 Deployment preserves the existing DB UUID, namespace, all plain vars and secret names; no remote SQL. Prior active application version for rollback: `a54cf843-0dee-4072-8b00-a9882f6329db` (not the old deny-all bootstrap). Code rollback does not undo an approved data import. Restore data only through the checked backup flow with a fresh preview/generation. Actual personal import remains exclusively user-confirmed.
 
 The requested merged preview JSON at the exact user-specified Downloads path did not exist at initial inspection. No other Downloads file was searched or read. Real counts, source references and post-import cross-device behavior remain unverified until the user supplies/selects the actual file.
+
+## Executed delivery — 2026-11-15
+
+- Implementation commit `d8761c91c73061a64d98c27d0b55e6ed356c06eb` pushed to the existing verified Private development branch; no main update.
+- Existing `npm test`: 244 pass, 0 fail (4 PWA + 228 behavior/integration + 12 release compatibility). Staging suite: 46 pass, 0 fail, including 7 added import/allowlist cases. TypeScript, production build, staging API build, staging app build and diff check pass. Pattern/path scan of outgoing history and files: 0 findings; not a comprehensive security guarantee.
+- Actual staging app deployed as Worker version `16455d8e-c19c-4fcc-9e0a-3e88f7a36dbc`. Read-back DB UUID, plain variable values and secret names exactly match the pre-deployment version. No remote SQL, secret write, Access change or real import performed.
+- Actual authenticated live browser: Settings backup heading, Import JSON button, and complete-data dialog all verified visible. User authentication supplied by the user. No real JSON selected/uploaded. Full import/reload/replay workflow operated only in local disposable synthetic QA.
+- Real merged file is absent at the specified path. Its reported counts and references are not independently revalidated. Real near-limit Workers Free CPU, real D1 import transaction, post-import Mac/iPhone/Android synchronization and native file-picker use await user-confirmed execution. Do not claim personal migration complete.
