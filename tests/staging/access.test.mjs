@@ -8,7 +8,20 @@ test('Access verifies real RSA signatures on SYNTHETIC tokens; stable issuer+sub
   const changed=await f.call('/api/session',{jwt:await token(SUB_A,{email:'SYNTHETIC-other@example.invalid'}),headers:{'oai-authenticated-user-id':SUB_B,'X-User-Email':'SYNTHETIC-forged@example.invalid'}});
   assert.equal(changed.body.accountId,a.body.accountId);assert.equal(f.network.calls.length,1);
   assert.equal(f.network.calls[0].url,ISSUER+'/cdn-cgi/access/certs');assert.equal(f.network.calls[0].init.credentials,'omit');
-  assert.equal(f.network.calls[0].init.body,undefined);assert.equal(f.network.calls[0].init.redirect,'error');
+  assert.equal(f.network.calls[0].init.body,undefined);assert.equal(f.network.calls[0].init.redirect,'manual');
+});
+test('edge-compatible JWKS fetch rejects redirects without forwarding credentials or following Location',async t=>{
+ const f=await fixture(t),calls=[];
+ const verifier=new AccessVerifier(f.config.access,async(url,init)=>{calls.push({url,init});return new Response(null,{status:302,headers:{location:'https://untrusted.example/SYNTHETIC'}});},()=>NOW);
+ await assert.rejects(verifier.authenticate(new Request(f.config.origin,{headers:{'Cf-Access-Jwt-Assertion':await token()}})),/identity_keys_unavailable/);
+ assert.equal(calls.length,1);assert.equal(calls[0].url,ISSUER+'/cdn-cgi/access/certs');assert.equal(calls[0].init.redirect,'manual');
+ assert.deepEqual(calls[0].init.headers,{accept:'application/json'});assert.equal(calls[0].init.body,undefined);assert.equal(calls[0].init.credentials,'omit');
+});
+test('default JWKS fetch keeps its native global receiver instead of using the verifier as this',async t=>{
+ const f=await fixture(t),original=globalThis.fetch;let calls=0;
+ globalThis.fetch=function(){assert.equal(this,globalThis);calls++;return Promise.resolve(Response.json(f.network.payload));};
+ try{const auth=new AccessVerifier(f.config.access,undefined,()=>NOW);await auth.authenticate(new Request(f.config.origin,{headers:{'Cf-Access-Jwt-Assertion':await token()}}));assert.equal(calls,1);}
+ finally{globalThis.fetch=original;}
 });
 test('missing, tampered and wrong-key JWTs cannot be replaced with browser accountId/email/identity headers',async t=>{
   const f=await fixture(t);

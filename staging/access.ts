@@ -36,7 +36,7 @@ export class AccessVerifier {
   private attempted=-Infinity;
   private pending:Promise<void>|null=null;
   readonly config:AccessConfig;
-  constructor(config:AccessConfig,private transport:typeof fetch=fetch,private now=Date.now){this.config=accessConfigSchema.parse(config);}
+  constructor(config:AccessConfig,private transport:typeof fetch=(...args)=>globalThis.fetch(...args),private now=Date.now){this.config=accessConfigSchema.parse(config);}
   private async refresh(){
     if(this.pending)return this.pending;
     if(this.now()-this.attempted<30_000)throw new BoundaryError('identity_keys_unavailable',503);
@@ -44,7 +44,8 @@ export class AccessVerifier {
     this.pending=(async()=>{
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
       try {
-        const response=await this.transport(this.config.issuer+'/cdn-cgi/access/certs',{method:'GET',redirect:'error',credentials:'omit',signal:controller.signal,headers:{accept:'application/json'}});
+        // Native Workers supports follow/manual, not error. Never follow a key-server redirect.
+        const response=await this.transport(this.config.issuer+'/cdn-cgi/access/certs',{method:'GET',redirect:'manual',credentials:'omit',signal:controller.signal,headers:{accept:'application/json'}});
         if(!response.ok)throw Error('jwks');
         const payload=JSON.parse(await boundedText(response,128_000));
         if(!Array.isArray(payload.keys)||payload.keys.length<1||payload.keys.length>10)throw Error('jwks');
