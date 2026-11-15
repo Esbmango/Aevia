@@ -6,12 +6,13 @@ export type Row={data:string;revision:number;generation:string};
 export type PocIdentity=()=>Promise<string|null>;
 /** Caller is a trusted auth adapter, NOT an identity header from an internet request. */
 export class RecoveryRepository {
-  constructor(readonly db:Database,readonly site:string,readonly databaseId:string){
-    if(!site.startsWith('SYNTHETIC-'))throw Error('synthetic_poc_only');uuid.parse(databaseId);
+  constructor(readonly db:Database,readonly site:string,readonly databaseId:string,private mode:'synthetic'|'access-staging'='synthetic'){
+    if(mode==='synthetic'?!site.startsWith('SYNTHETIC-'):!site.startsWith('STAGING-'))throw Error('synthetic_poc_only');
+    if(mode==='access-staging')uuid.parse(site.slice(8));uuid.parse(databaseId);
   }
   async authorize(identity:PocIdentity){
     const subject=await identity();
-    if(!subject?.startsWith('SYNTHETIC-'))throw Error('auth_required');
+    if(!subject||(this.mode==='synthetic'?!subject.startsWith('SYNTHETIC-'):!/^access:[a-f0-9]{64}$/.test(subject)))throw Error('auth_required');
     if(!await this.db.prepare('SELECT generation FROM recovery_guards WHERE site = ? AND subject = ?').bind(this.site,subject).first())throw Error('account_not_allowed');
     return subject;
   }

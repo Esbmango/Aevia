@@ -1,9 +1,10 @@
 import {z} from 'zod';
 import {userIdSchema} from './behavior/schema';
 import {TASK_WRITE_VERSION} from './life';
+import {STAGING_BODY_BYTES} from './staging-capacity';
+export {STAGING_BODY_BYTES} from './staging-capacity';
 
 export const STAGING_PROTOCOL = 'aetiva-staging-1';
-export const STAGING_BODY_BYTES = 256_000;
 const sessionSchema = z.object({
   accountId:userIdSchema, namespace:z.string().refine(s=>s.startsWith('STAGING-')&&z.string().uuid().safeParse(s.slice(8)).success), generation:z.string().uuid(),
   revision:z.number().int().nonnegative().safe().nullable(), initialized:z.boolean(),
@@ -16,7 +17,7 @@ export class StagingError extends Error {
   constructor(readonly code:string) {super(code);}
 }
 const sameScope = (a:RemoteSession,b:RemoteSession) => a.accountId===b.accountId && a.namespace===b.namespace && a.generation===b.generation;
-const failure = (code:string,status=409) => Response.json({code,error:({revision_conflict:'另一窗口更新了记录；请保留草稿并重新读取核对。',payload_too_large:'内容超过测试环境容量；输入保留，请缩减后重试。',state_not_initialized:'请先明确确认创建空白测试工作台。'} as Record<string,string>)[code]??'测试会话已变化，请重新连接。'},{status});
+const failure = (code:string,status=409) => Response.json({code,error:({revision_conflict:'另一窗口更新了记录；请保留草稿并重新读取核对。',payload_too_large:'内容超过测试环境容量；输入保留；请等待容量核验，不会自动删减内容。',state_not_initialized:'请先明确确认创建空白测试工作台。'} as Record<string,string>)[code]??'测试会话已变化，请重新连接。'},{status});
 
 /** Transport/identity metadata only. No task model, credentials, task persistence or automatic retries. */
 export class StagingConnection {

@@ -7,7 +7,7 @@ const encoder=new TextEncoder();
 export const uuid=z.string().uuid();
 export const revision=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1);
 const hex=z.string().regex(/^[a-f0-9]{64}$/);
-export const sourceSchema=z.object({site:z.string().startsWith('SYNTHETIC-').max(100),
+export const sourceSchema=z.object({site:z.string().max(100).refine(s=>s.startsWith('SYNTHETIC-')||s.startsWith('STAGING-')&&uuid.safeParse(s.slice(8)).success),
   account:z.string().regex(/^u_[a-f0-9]{64}$/),database:uuid,revision,generation:uuid}).strict();
 export type Source=z.infer<typeof sourceSchema>;
 export function canonical(value:unknown):string {

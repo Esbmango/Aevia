@@ -71,7 +71,7 @@ test('04C CAS conflicts preserve the candidate and never automatically replay th
   assert.deepEqual(candidate,snapshot);assert.equal(t.h.calls.filter(c=>c.init.method==='PUT').length,0);
 });
 test('04C UTF-8 byte limit catches multi-byte prose before any data transfer',async()=>{
-  const t=harness(),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state:{text:'界'.repeat(100000)}});
+  const t=harness(),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state:{text:'界'.repeat(Math.floor(STAGING_BODY_BYTES/2))}});
   assert.ok(body.length<STAGING_BODY_BYTES);assert.ok(new TextEncoder().encode(body).length>STAGING_BODY_BYTES);
   assert.equal((await t.connection.fetch('/api/state',{method:'PUT',body})).status,413);
   assert.ok(t.h.calls.every(c=>c.path==='/api/session'));
@@ -134,7 +134,7 @@ test('04C Vault identity uses the injected verified transport; no consent/format
 });
 
 test('next gate refuses a schema-valid large SYNTHETIC account before sending state or changing the task',async()=>{
-  const t=harness(),state=initialState();state.items=Array.from({length:8},(_,i)=>itemSchema.parse({id:'SYNTHETIC-capacity-'+i,kind:'todo',title:'SYNTHETIC capacity',notes:'SYNTHETIC '+'界'.repeat(25000)}));
+  const t=harness(),state=initialState();state.items=Array.from({length:16},(_,i)=>itemSchema.parse({id:'SYNTHETIC-capacity-'+i,kind:'todo',title:'SYNTHETIC capacity',notes:'SYNTHETIC '+'界'.repeat(25000)}));
   const before=structuredClone(state),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state});
   const response=await t.connection.fetch('/api/state',{method:'PUT',body});
   assert.equal(response.status,413);assert.deepEqual(state,before);assert.ok(t.h.calls.every(c=>c.path==='/api/session'));

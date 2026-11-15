@@ -1,0 +1,12 @@
+import {z} from 'zod';
+import {accessConfigSchema} from './access';
+export const environmentName=z.enum(['aetiva-staging','aetiva-recovery-drill']);
+export const resourceUUID=z.string().uuid().refine(s=>!s.startsWith('00000000-'),'placeholder_resource_rejected');
+export const stagingConfigSchema=z.object({
+  environment:environmentName,databaseId:resourceUUID,namespace:z.string().uuid(),
+  origin:z.string().url().refine(s=>{const u=new URL(s);return u.protocol==='https:'&&u.origin===s&&u.hostname.endsWith('.workers.dev')&&!u.username&&!u.password;}),
+  access:accessConfigSchema,
+}).strict().refine(c=>new URL(c.origin).hostname.startsWith(c.environment+'.'),'origin_must_match_test_worker');
+export type StagingConfig=z.infer<typeof stagingConfigSchema>;
+export const STAGING_PROTOCOL='aetiva-staging-1';
+export {STAGING_BODY_BYTES as MAX_BODY_BYTES} from '../lib/staging-capacity';

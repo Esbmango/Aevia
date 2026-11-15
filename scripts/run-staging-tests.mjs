@@ -1,0 +1,14 @@
+import {spawnSync} from 'node:child_process';
+import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));
+mkdirSync(path.join(root,'work'),{recursive:true});
+const output=mkdtempSync(path.join(root,'work/staging-build-'));
+function run(args,env=process.env){const r=spawnSync(process.execPath,args,{cwd:root,env,stdio:'inherit'});if(r.error||r.status!==0)throw Error(`Staging test subprocess failed (${r.status})`);}
+try {
+  run(['node_modules/typescript/bin/tsc','--module','commonjs','--moduleResolution','node','--target','ES2022','--types','node,@cloudflare/workers-types',
+    '--esModuleInterop','--skipLibCheck','--strict','--rootDir','.', '--outDir',output,'staging/worker.ts','lib/staging-connection.ts','lib/task-session.ts','lib/migration/package.ts']);
+  writeFileSync(path.join(output,'package.json'),'{"type":"commonjs"}\n');
+  run(['--test','tests/staging/access.test.mjs','tests/staging/workflow.test.mjs','tests/staging/capacity.test.mjs'],{...process.env,AETIVA_STAGING_MODULES:output,AETIVA_RECOVERY_MODULES:output});
+} finally {rmSync(output,{recursive:true,force:true});}
