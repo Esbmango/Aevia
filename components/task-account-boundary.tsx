@@ -1,14 +1,19 @@
 "use client";
-import {createContext, useEffect, useRef, useState, type ReactNode} from 'react';
+import {createContext, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
+import {accountLoadingMessage} from '@/lib/account-bootstrap';
 import {clearRestartNavigation} from '@/lib/restart-navigation';
 import {TaskAccountSession, type AccountView} from '@/lib/task-session';
 import {Button} from './ui/button';
 
 export const TaskAccountVisible = createContext(true);
+export const AccountLoadFeedback = createContext<(epoch:number,failed:boolean)=>void>(()=>{});
 
 export function TaskAccountBoundary({children,transport,signInHref='/signin-with-chatgpt?return_to=/'}: {children: (session: TaskAccountSession, epoch: number) => ReactNode;transport?:typeof fetch;signInHref?:string}) {
   const [session] = useState(() => new TaskAccountSession(transport));
   const [view, setView] = useState<AccountView>({epoch: 0, status: 'checking'});
+  const [loadFailed,setLoadFailed]=useState(false);
+  const reportLoad=useCallback((epoch:number,failed:boolean)=>{if(session.sameScope(epoch))setLoadFailed(failed);},[session]);
+  const message=accountLoadingMessage(view.status,loadFailed);
   const observed=useRef({epoch:0,authenticated:false});
   useEffect(() => {
     const unsubscribe = session.subscribe(next=>{
@@ -28,10 +33,10 @@ export function TaskAccountBoundary({children,transport,signInHref='/signin-with
     return () => {clearInterval(timer); unsubscribe(); session.dispose(); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('focus', focus); window.removeEventListener('blur', hide); window.removeEventListener('pagehide', hide);};
   }, [session]);
   return <>
-    <TaskAccountVisible.Provider value={view.status === 'ready'}><div hidden={view.status !== 'ready'}>{children(session, view.epoch)}</div></TaskAccountVisible.Provider>
+    <AccountLoadFeedback.Provider value={reportLoad}><TaskAccountVisible.Provider value={view.status === 'ready'}><div hidden={view.status !== 'ready'}>{children(session, view.epoch)}</div></TaskAccountVisible.Provider></AccountLoadFeedback.Provider>
     {view.status !== 'ready' && <main className="panel signin" aria-live="polite">
-      <h2>{view.status === 'signed-out' ? '请登录你的工作台' : '正在确认你的账号'}</h2>
-      <p>确认前隐藏任务和恢复点。切换账号会清除旧账号的页面与未保存草稿；不会修改已保存的记录。</p>
+      <h2>{message.title}</h2>
+      <p role={loadFailed?'alert':undefined}>{message.detail}</p>
       {view.status === 'signed-out' ? <a className="primary" href={signInHref} target="_top">登录并继续</a> :
         <Button variant="ghost" onClick={() => session.retry()}>重新验证账号</Button>}
     </main>}
