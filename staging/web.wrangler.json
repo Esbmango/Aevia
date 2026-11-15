@@ -1,0 +1,20 @@
+{
+  "name": "aetiva-staging",
+  "account_id": "8223cdedc9036d82470fcf2207ac05a0",
+  "main": "../work/staging-app/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [],
+  "observability": {"enabled": false},
+  "assets": {"directory": "../work/staging-app/assets", "binding": "ASSETS", "run_worker_first": true},
+  "d1_databases": [{"binding": "DB", "database_name": "aetiva-staging", "database_id": "6d84ee25-5f45-4c9c-ad4d-8d9d76c25096"}],
+  "vars": {
+    "ENVIRONMENT": "aetiva-staging",
+    "DATABASE_ID": "6d84ee25-5f45-4c9c-ad4d-8d9d76c25096",
+    "RECOVERY_NAMESPACE": "2c9521d4-43d7-44d0-a5c3-909ca1d43e70",
+    "STAGING_ORIGIN": "https://aetiva-staging.esbmango.workers.dev",
+    "ACCESS_ISSUER": "https://holy-night-dac6.cloudflareaccess.com",
+    "ACCESS_AUDIENCE": "4d7896cc9f55cbda4f9bf40ba236bdbcc7eae6788c61dfeb9c0f0c52b1c6a601"
+  }
+}
