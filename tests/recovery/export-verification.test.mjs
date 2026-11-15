@@ -56,3 +56,15 @@ test('escaped duplicate JSON keys cannot silently discard input fields',()=>{
  assert.equal(duplicateJsonKeys('{"a":1,"\\u0061":2}'),1);
  assert.equal(duplicateJsonKeys('{"a":[{"x":1},{"x":2}],"s":"quoted \\"a\\""}'),0);
 });
+
+test('target-link review distinguishes missing, wrong-type and self references without guessing deletion or changing data',async()=>{
+ for(const [kind,key] of [['missing','SYNTHETIC-absent'],['wrong_type','SYNTHETIC-done'],['self','SYNTHETIC-task']]){
+  const s=fixture();s.items[0].link=key;const before=JSON.stringify(s),r=await inspectExport(s);
+  assert.equal(r.linkReview[kind],1);assert.equal(r.linkReview.deletionConfirmed,false);assert.equal(r.linkReview.action,'PRESERVE_ORIGINAL');assert.equal(JSON.stringify(s),before);assert.ok(!JSON.stringify(r).includes(key));
+ }
+});
+
+test('valid large UTF-8 state can exceed staging capacity without relaxing validation or attempting import',async()=>{
+ const s=fixture();s.items=Array.from({length:8},(_,i)=>itemSchema.parse({id:'SYNTHETIC-large-'+i,kind:'todo',title:'SYNTHETIC bounded task',notes:'SYNTHETIC '+'界'.repeat(25000)}));
+ const r=await inspectExport(s);assert.equal(r.compatibility.existingConverterAccepted,true);assert.ok(r.compatibility.minimumStateWriteUtf8Bytes>256000);assert.equal(r.realMigration,'NO-GO');assert.equal(r.importPerformed,false);
+});

@@ -132,3 +132,10 @@ test('04C Vault identity uses the injected verified transport; no consent/format
   const shell=readFileSync('components/staging-workspace.tsx','utf8');assert.ok(shell.includes('window.location.origin!==connection.origin'));assert.ok(shell.includes('clearRestartNavigation'));
   assert.ok(!readFileSync('app/page.tsx','utf8').includes('staging-connection'));
 });
+
+test('next gate refuses a schema-valid large SYNTHETIC account before sending state or changing the task',async()=>{
+  const t=harness(),state=initialState();state.items=Array.from({length:8},(_,i)=>itemSchema.parse({id:'SYNTHETIC-capacity-'+i,kind:'todo',title:'SYNTHETIC capacity',notes:'SYNTHETIC '+'界'.repeat(25000)}));
+  const before=structuredClone(state),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state});
+  const response=await t.connection.fetch('/api/state',{method:'PUT',body});
+  assert.equal(response.status,413);assert.deepEqual(state,before);assert.ok(t.h.calls.every(c=>c.path==='/api/session'));
+});

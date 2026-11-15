@@ -54,6 +54,15 @@ export async function inspectExport(raw:unknown){
  const todos=state.items.filter(t=>t.kind==='todo'),dayValues=Object.values(state.days),allSnapshots=dayValues.flatMap(d=>d.missions);
  const goalIds=new Set(state.items.filter(t=>['goal','project'].includes(t.kind)).map(t=>t.id));
  const unresolvedActiveLinks=state.items.filter(t=>t.link&&(!goalIds.has(t.link)||t.link===t.id)).length;
+ const linkReview={missing:0,wrong_type:0,self:0,historicalTargetEvidence:0,deletionConfirmed:false,action:'PRESERVE_ORIGINAL'};
+ for(const item of state.items){
+  if(!item.link||goalIds.has(item.link)&&item.link!==item.id)continue;
+  const target=state.items.find(t=>t.id===item.link);
+  if(item.link===item.id)linkReview.self++;
+  else if(!target)linkReview.missing++;
+  else linkReview.wrong_type++;
+  if(allSnapshots.some(t=>t.id===item.link)||state.growth.some(g=>g.targetId===item.link))linkReview.historicalTargetEvidence++;
+ }
  const unresolvedGrowthSourceReferences=state.growth.filter(g=>!ids.has(g.sourceId)).length;
  const unresolvedGrowthTargetReferences=state.growth.filter(g=>!goalIds.has(g.targetId)).length;
  const unresolvedClaimReferences=dayValues.reduce((n,d)=>n+Object.keys(d.claims).filter(id=>!d.missions.some(m=>m.id===id)).length,0);
@@ -67,8 +76,9 @@ export async function inspectExport(raw:unknown){
   checkpoints:state.items.filter(t=>t.recoveryCheckpoint).length,snapshotCheckpoints:allSnapshots.filter(t=>t.recoveryCheckpoint).length};
  const references={duplicateIds,emptyIds,invalidCheckpointReferences,invalidSnapshotCheckpoints,unresolvedActiveLinks,unresolvedGrowthSourceReferences,unresolvedGrowthTargetReferences,unresolvedClaimReferences};
  const reviewNeeded=Object.values(references).some(n=>n>0)||activeTimers>0;
- return {...base,classification:conversionAccepted?'supported_exact_export':'conversion_rejected',matchingProfiles:matches,profiles:attempts,statistics,references,
+ const minimumStateWriteBytes=new TextEncoder().encode(JSON.stringify({state,accountId:'u_'+'0'.repeat(64),revision:0,taskWriteVersion:1})).length;
+ return {...base,classification:conversionAccepted?'supported_exact_export':'conversion_rejected',matchingProfiles:matches,profiles:attempts,statistics,references,linkReview,
   supportedData:{tasksAndSteps:'preserved_by_profile',projects:'supported_existing_links_only',history:'only_records_present_in_export',rewards:'preserved_no_recalculation',recovery:matches.includes('v14-8ef8ec6-model2')?'null_field_addition_only_missing_prose_not_reconstructed':'present_fields_preserved'},
-  compatibility:{existingConverterAccepted:conversionAccepted,explicitNullAdditions,unexpectedConversionChanges,referenceReviewRequired:reviewNeeded,automaticImportAllowed:false,serverCompleteness:'NOT_PROVABLE_FROM_EXPORT',missingBeyondFile:'UNKNOWN_NOT_RECONSTRUCTED'},
+  compatibility:{existingConverterAccepted:conversionAccepted,explicitNullAdditions,unexpectedConversionChanges,minimumStateWriteUtf8Bytes:minimumStateWriteBytes,referenceReviewRequired:reviewNeeded,automaticImportAllowed:false,serverCompleteness:'NOT_PROVABLE_FROM_EXPORT',missingBeyondFile:'UNKNOWN_NOT_RECONSTRUCTED'},
   referenceInterpretation:'Missing historical references can follow deletion; counts flag review, not automatic repair or proof of data loss'};
 }
