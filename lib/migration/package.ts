@@ -13,6 +13,8 @@ export type SourceMetadata=z.infer<typeof sourceSchema>;
 // Source profile derived from the inspected 8ef8ec6 schema: checkpoint is the only added item field.
 const v14Item=itemSchema.omit({recoveryCheckpoint:true});
 const v14State=stateSchema.extend({items:z.array(v14Item).max(5000),days:z.record(z.object({missions:z.array(v14Item).max(100),claims:stateSchema.shape.days.element.shape.claims}))});
+/** Reuse exact inspected profiles for offline diagnostics; callers must not log Zod issues/values. */
+export const migrationSourceSchemas=Object.freeze({'v14-8ef8ec6-model2':v14State,'taskWriteVersion-1-model2':stateSchema});
 function transform(raw:unknown,profile:SourceMetadata['profile']){
  if(new TextEncoder().encode(canonical(raw)).length>2_000_000)throw Error('migration_too_large');
  const checked=profile==='v14-8ef8ec6-model2'?v14State.parse(raw):stateSchema.parse(raw);
