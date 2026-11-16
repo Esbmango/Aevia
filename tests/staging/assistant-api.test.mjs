@@ -34,9 +34,11 @@ test('UI credential parser refuses missing/malformed/wrong-ID secrets without re
   assert.equal(credentialMutationResult({credential:c.credential},false).token,undefined);
 });
 test('credential request ID fences concurrent/replayed issuance, including revoked credentials and another account',async t=>{
-  const f=await assistantFixture(t),body={confirmed:true,label:'SYNTHETIC idempotent grant',timeZone:'America/New_York',expiresInDays:30,scopes:all,requestId:key()};
+  const f=await assistantFixture(t),body={confirmed:true,label:'SYNTHETIC idempotent grant',timeZone:'America/New_York',expiresInDays:30,scopes:all,requestId:key().toUpperCase()};
   const replies=await Promise.all([f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body}),f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body})]);
   assert.deepEqual(replies.map(r=>r.status).sort(),[201,409]);const made=replies.find(r=>r.status===201).body;
+  assert.equal(made.credential.id,'i2_'+body.requestId.toLowerCase());
+  assert.equal((await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body:{...body,requestId:body.requestId.toLowerCase()}})).status,409);
   assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_credentials').get().n,1);assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_grants').get().n,1);
   for(const options of [{},{subject:SUB_B}]){
     const r=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body,...options});assert.equal(r.status,409);assert.equal(r.body.code,'credential_request_already_used');assert.equal('token' in r.body,false);

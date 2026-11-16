@@ -49,7 +49,7 @@ export class IntegrationRepository {
   async issue(owner:OwnerContext,label:string,timeZone:string,days:number,now:number,requested?:IntegrationScope[],requestId?:string){
     // The retained primary key is an issuance tombstone. A retry cannot mint a
     // second secret, replay a revoked grant, or recover stored plaintext (none exists).
-    const id=(this.assistants?'i2_':'')+(requestId?z.string().uuid().parse(requestId):crypto.randomUUID());
+    const id=(this.assistants?'i2_':'')+(requestId?z.string().uuid().parse(requestId).toLowerCase():crypto.randomUUID());
     if(requestId&&await this.db.prepare('SELECT id FROM integration_credentials WHERE id=?').bind(id).first())throw new BoundaryError('credential_request_already_used',409);
     const token=newToken(id),digest=await tokenDigest(token),expires=now+days*86_400_000;
     const insert=this.db.prepare(`INSERT INTO integration_credentials(${fields})
