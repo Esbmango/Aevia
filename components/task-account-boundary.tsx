@@ -10,13 +10,14 @@ import {WorkspaceLoading} from './workspace-loading';
 export const TaskAccountVisible = createContext(true);
 export const AccountLoadFeedback = createContext<(epoch:number,failed:boolean)=>void>(()=>{});
 
-export function TaskAccountBoundary({children,transport,signInHref='/signin-with-chatgpt?return_to=/'}: {children: (session: TaskAccountSession, epoch: number) => ReactNode;transport?:typeof fetch;signInHref?:string}) {
+export function TaskAccountBoundary({children,transport,signInHref='/signin-with-chatgpt?return_to=/',startupManaged=false,onLoadStatusChange}: {children: (session: TaskAccountSession, epoch: number) => ReactNode;transport?:typeof fetch;signInHref?:string;startupManaged?:boolean;onLoadStatusChange?:(pending:boolean,failed:boolean)=>void}) {
   const [session] = useState(() => new TaskAccountSession(transport));
   const [view, setView] = useState<AccountView>({epoch: 0, status: 'checking'});
   const [loadFailed,setLoadFailed]=useState(false);
   const reportLoad=useCallback((epoch:number,failed:boolean)=>{if(session.sameScope(epoch))setLoadFailed(failed);},[session]);
   const message=accountLoadingMessage(view.status,loadFailed);
   const observed=useRef({epoch:0,authenticated:false});
+  useEffect(()=>{onLoadStatusChange?.(view.status!=='ready',loadFailed||view.status==='paused'||view.status==='signed-out');},[view.status,loadFailed,onLoadStatusChange]);
   useEffect(() => {
     const unsubscribe = session.subscribe(next=>{
       const previous=observed.current;
@@ -31,7 +32,7 @@ export function TaskAccountBoundary({children,transport,signInHref='/signin-with
   }, [session]);
   return <>
     <AccountLoadFeedback.Provider value={reportLoad}><TaskAccountVisible.Provider value={view.status === 'ready'}><div hidden={view.status !== 'ready'}>{children(session, view.epoch)}</div></TaskAccountVisible.Provider></AccountLoadFeedback.Provider>
-    {view.status !== 'ready' && <WorkspaceLoading title={message.title} detail={message.detail}>
+    {view.status !== 'ready' && (!startupManaged||loadFailed||view.status!=='checking') && <WorkspaceLoading title={message.title} detail={message.detail}>
       {view.status === 'signed-out' ? <a className="primary" href={signInHref} target="_top">登录并继续</a> :
         <Button variant="ghost" onClick={() => session.retry()}>重新验证账号</Button>}
     </WorkspaceLoading>}

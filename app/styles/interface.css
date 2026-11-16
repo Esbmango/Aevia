@@ -74,3 +74,9 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 .brand .aevia-brand{gap:14px}.brand .aevia-symbol{width:32px;height:32px;color:var(--primary)}
 .brand .aevia-wordmark{width:136px;height:24px;color:var(--foreground)}
 @media(max-width:767px){.topline-brand .aevia-brand-text{display:flex}.topline-brand .aevia-brand{gap:10px}.topline-brand .aevia-wordmark{width:88px;height:16px}.topline-brand .aevia-symbol{color:var(--primary)}}
+
+/* UX-002: retain the original joining rails, driven only by real startup readiness. */
+.boot-sequence{transition:opacity 180ms var(--ease-exit),visibility 180ms;overflow:hidden}
+.boot-center .aevia-symbol{width:96px;height:96px}.boot-center>.aevia-brand{display:flex;align-items:center;gap:18px}
+.boot-sequence.boot-exit{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.boot-sequence{transition:none}.boot-center .aevia-symbol{animation:none!important}}

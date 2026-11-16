@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Plus,RotateCcw,Trash2} from 'lucide-react';
 import {State,Item} from '@/lib/life';
 import {entriesForDay,momentum,progressOf,setMotto,kindLabels} from '@/lib/life-os';
@@ -8,18 +8,10 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {ProgressMotion as Progress,AnimatedNumber} from '@/components/motion';
-import {Brand} from '@/components/brand';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Field,Select} from '@/components/life-editor';
 
-export function BootSequence({ready,failed}:{ready:boolean;failed:boolean}){
- const [elapsed,setElapsed]=useState(false),[hidden,setHidden]=useState(false);
- useEffect(()=>{const id=setTimeout(()=>setElapsed(true),window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000);return()=>clearTimeout(id)},[]);
- const exit=failed||ready&&elapsed;
- useEffect(()=>{if(!exit)return;const id=setTimeout(()=>setHidden(true),300);return()=>clearTimeout(id)},[exit]);
- if(hidden)return null;
- return <div className={'boot-sequence '+(exit?'boot-exit':'')} role="status" aria-label="AETIVA 正在载入"><div className="boot-rail boot-left"/><div className="boot-rail boot-right"/><div className="boot-center"><Brand tagline/><div className="boot-track"><i/><i/></div><small>{ready?'不完全闭合，但始终有方向。':'正在连接你的生活轨迹'}</small></div></div>;
-}
+export {BootSequence} from './boot-sequence';
 export function MottoDialog({state,busy,save,onClose}:{state:State;busy:boolean;save:(s:State,m?:string)=>Promise<boolean>;onClose:()=>void}){
  const [draft,setDraft]=useState(state.identity.motto),[removing,setRemoving]=useState<string|null>(null),[error,setError]=useState('');
  return <Dialog open onOpenChange={v=>{if(!v&&!busy)onClose()}}><DialogContent className="editor"><DialogHeader><DialogTitle>个人标语</DialogTitle><DialogDescription>写下此刻相信的话。每次更改会保留上一版和使用时间。</DialogDescription></DialogHeader><form onSubmit={async e=>{e.preventDefault();if(state.identity.history.length>=1000){setError('历史已满，请先删除不需要的记录。');return}if(await save(setMotto(state,draft,new Date().toISOString(),crypto.randomUUID()),'标语已更新')){setError('');}}}><Field label="当前标语（最多 300 字，可留空）"><Textarea rows={3} maxLength={300} value={draft} onChange={e=>setDraft(e.target.value)}/></Field><Button className="motto-save" disabled={busy||draft.trim()===state.identity.motto}>保存标语</Button>{error&&<p role="alert">{error}</p>}</form><section className="motto-history"><div className="section-heading"><h2>History <span>{state.identity.history.length} 个过去的版本</span></h2></div>{!state.identity.history.length&&<p className="muted">修改后，旧标语会出现在这里。</p>}{state.identity.history.map(h=><article key={h.id}><p>{h.text}</p><small>{h.from?new Date(h.from).toLocaleString('zh-CN'):'最初版本'} → {new Date(h.until).toLocaleString('zh-CN')}</small><div className="motto-actions"><Button variant="ghost" size="sm" disabled={busy} onClick={()=>setDraft(h.text)}><RotateCcw size={14}/>重新使用</Button>{removing===h.id?<><Button variant="destructive" size="sm" disabled={busy} onClick={async()=>{if(await save({...state,identity:{...state.identity,history:state.identity.history.filter(x=>x.id!==h.id)}},'历史标语已删除'))setRemoving(null)}}>确认删除</Button><Button variant="ghost" size="sm" onClick={()=>setRemoving(null)}>取消</Button></>:<Button variant="ghost" size="sm" disabled={busy} onClick={()=>setRemoving(h.id)} aria-label={'删除历史标语 '+h.text}><Trash2 size={14}/>删除</Button>}</div></article>)}</section></DialogContent></Dialog>;

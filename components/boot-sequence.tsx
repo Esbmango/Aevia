@@ -1,0 +1,22 @@
+"use client";
+import {useEffect,useState} from 'react';
+import {Brand} from './brand';
+
+/** Original two-sided trajectory/brand animation. Readiness cuts it short at any point. */
+export function BootSequence({ready,failed}:{ready:boolean;failed:boolean}){
+  const [released,setReleased]=useState(ready),[hidden,setHidden]=useState(ready);
+  useEffect(()=>{if(ready)setReleased(true);},[ready]);
+  useEffect(()=>{
+    if(!released)return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setHidden(true);return;}
+    // Exit-fade cleanup only: ready content is interactive immediately; no minimum play time.
+    const timer=setTimeout(()=>setHidden(true),180);
+    return ()=>clearTimeout(timer);
+  },[released]);
+  if(hidden||failed)return null;
+  const exit=ready||released;
+  return <div className={'boot-sequence'+(exit?' boot-exit':'')} role="status" aria-label="AETIVA 正在载入" aria-hidden={exit||undefined}>
+    <div className="boot-rail boot-left"/><div className="boot-rail boot-right"/>
+    <div className="boot-center"><Brand tagline/><div className="boot-track"><i/><i/></div><small>正在连接你的生活轨迹</small></div>
+  </div>;
+}

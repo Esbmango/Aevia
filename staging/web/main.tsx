@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {StagingWorkspace} from '../../components/staging-workspace';
 import {PwaProvider} from '../../components/pwa';
 import {StagingConnection} from '../../lib/staging-connection';
+import {startupTheme} from '../../lib/startup-presentation';
 import '../../app/globals.css';
 import '../../app/design-system.css';
 import '../../app/styles/tokens.css';
@@ -13,4 +14,11 @@ import '../../app/styles/interface.css';
 declare const AETIVA_STAGING_ORIGIN:string;
 declare const AETIVA_STAGING_NAMESPACE:string;
 const connection=new StagingConnection({origin:AETIVA_STAGING_ORIGIN,namespace:AETIVA_STAGING_NAMESPACE});
+// Appearance alone may be restored before authentication; never task/account/Vault content.
+let theme:'light'|'dark'='dark';
+try{theme=startupTheme(localStorage.getItem('aevia-appearance'));}catch{/* blocked storage uses manifest's dark background */}
+document.documentElement.dataset.theme=theme;
+document.documentElement.classList.toggle('dark',theme==='dark');
+document.documentElement.style.colorScheme=theme;
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='light'?'#F3F0E9':'#1D1C1A');
 createRoot(document.getElementById('root')!).render(<PwaProvider><StagingWorkspace connection={connection}/></PwaProvider>);
