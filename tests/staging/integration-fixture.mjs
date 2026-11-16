@@ -27,7 +27,7 @@ export async function integrationFixture(t,{assistants=false}={}){
   }
   async function sessionFor(subject=SUB_A){return (await user('/api/session',{subject})).body;}
   async function issue(subject=SUB_A,extra={}){
-    const r=await user(contracts.INTEGRATION_CREDENTIALS,{subject,method:'POST',body:{confirmed:true,label:'SYNTHETIC tool',timeZone:'America/New_York',expiresInDays:7,...extra}});
+    const r=await user(contracts.INTEGRATION_CREDENTIALS,{subject,method:'POST',body:{confirmed:true,label:'SYNTHETIC tool',timeZone:'America/New_York',expiresInDays:7,...(assistants?{requestId:crypto.randomUUID()}:{}),...extra}});
     if(r.status!==201)throw Error('SYNTHETIC credential setup failed: '+r.body.code);
     return r.body;
   }

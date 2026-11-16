@@ -4,10 +4,58 @@ import assert from 'node:assert/strict';
 import {assistantFixture,contracts,createAssistantAdapter,selectedTask,siri,accessOwnerIdentity,boundCredentialVerifier,IntegrationRepository,StagingRepository} from './assistant-fixture.mjs';
 import {token} from './fixtures.mjs';
 import {SUB_A,SUB_B,createStagingHandler,contracts as v1} from './integration-fixture.mjs';
+import {createRequire} from 'node:module';
+import path from 'node:path';
+const {credentialMutationResult}=createRequire(import.meta.url)(path.join(process.env.AETIVA_STAGING_MODULES,'lib/integrations/credential-response.js'));
 const key=()=>crypto.randomUUID();
 const all=['tasks:create','tasks:read_today','tasks:update'];
 const request={title:'SYNTHETIC EC414',date:'today'};
 function seed(f,edit){const s=f.db.sql.prepare('SELECT data FROM life_states WHERE user_id=?').get(f.identities[SUB_A].subject);const state=JSON.parse(s.data);edit(state);f.db.sql.prepare('UPDATE life_states SET data=? WHERE user_id=?').run(JSON.stringify(state),f.identities[SUB_A].subject);}
+
+test('advanced issuance rejects a stale create-only UI before writing any credential or grant',async t=>{
+  const f=await assistantFixture(t);
+  for(const extra of [{},{scopes:all}]){
+    const result=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body:{confirmed:true,label:'Laurentina',timeZone:'America/New_York',expiresInDays:30,...extra}});
+    assert.equal(result.status,409);assert.equal(result.body.code,'credential_client_upgrade_required');
+  }
+  assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_credentials').get().n,0);
+  assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_grants').get().n,0);
+});
+test('30-day advanced issuance matches the shared UI parser; a legacy ct1-only parser cannot display it',async t=>{
+  const f=await assistantFixture(t),result=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body:{confirmed:true,label:'SYNTHETIC Laurentina',timeZone:'America/New_York',expiresInDays:30,scopes:all,requestId:key()}});
+  assert.equal(result.status,201);assert.equal(/^aetiva_ct1\.[a-f0-9-]{36}\.[A-Za-z0-9_-]{43}$/.test(result.body.token),false);
+  const parsed=credentialMutationResult(result.body,true);assert.equal(parsed.credential.id,result.body.credential.id);assert.deepEqual(parsed.credential.scopes,all);
+  const list=await f.user(v1.INTEGRATION_CREDENTIALS);assert.equal('token' in list.body,false);assert.equal(list.body.credentials.length,1);
+  assert.deepEqual(list.body.availableScopes,all);assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_grants').get().n,1);
+});
+test('UI credential parser refuses missing/malformed/wrong-ID secrets without returning a partial token',async t=>{
+  const f=await assistantFixture(t),c=await f.grant(all);
+  for(const invalid of [{credential:c.credential},{...c,token:'SYNTHETIC-not-a-token'},{...c,credential:{...c.credential,id:'i2_'+key()}}])assert.throws(()=>credentialMutationResult(invalid,true));
+  assert.equal(credentialMutationResult({credential:c.credential},false).token,undefined);
+});
+test('credential request ID fences concurrent/replayed issuance, including revoked credentials and another account',async t=>{
+  const f=await assistantFixture(t),body={confirmed:true,label:'SYNTHETIC idempotent grant',timeZone:'America/New_York',expiresInDays:30,scopes:all,requestId:key()};
+  const replies=await Promise.all([f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body}),f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body})]);
+  assert.deepEqual(replies.map(r=>r.status).sort(),[201,409]);const made=replies.find(r=>r.status===201).body;
+  assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_credentials').get().n,1);assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_grants').get().n,1);
+  for(const options of [{},{subject:SUB_B}]){
+    const r=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body,...options});assert.equal(r.status,409);assert.equal(r.body.code,'credential_request_already_used');assert.equal('token' in r.body,false);
+  }
+  assert.equal((await f.user(v1.INTEGRATION_CREDENTIALS+'/'+made.credential.id+'/revoke',{method:'POST',body:{confirmed:true}})).status,200);
+  const retry=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body});assert.equal(retry.status,409);assert.equal('token' in retry.body,false);
+  assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_credentials').get().n,1);
+});
+for(const at of [0,1,2])test('credential issuance batch failure rolls back both metadata rows and permits an explicit same-ID retry at '+at,async t=>{
+  const f=await assistantFixture(t),body={confirmed:true,label:'SYNTHETIC storage failure',timeZone:'America/New_York',expiresInDays:30,scopes:all,requestId:key()};f.db.failBatchAt=at;
+  const failed=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body});assert.equal(failed.status,503);assert.equal('token' in failed.body,false);
+  for(const table of ['integration_credentials','integration_grants'])assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM '+table).get().n,0);
+  f.db.failBatchAt=-1;assert.equal((await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body})).status,201);
+});
+test('an ignored grant insertion cannot commit a credential without its required scope evidence',async t=>{
+  const f=await assistantFixture(t);f.db.sql.exec('CREATE TRIGGER SYNTHETIC_ignore_grant BEFORE INSERT ON integration_grants BEGIN SELECT RAISE(IGNORE); END');
+  const r=await f.user(v1.INTEGRATION_CREDENTIALS,{method:'POST',body:{confirmed:true,label:'SYNTHETIC ignored grant',timeZone:'UTC',scopes:all,requestId:key()}});
+  assert.equal(r.status,503);assert.equal('token' in r.body,false);assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM integration_credentials').get().n,0);
+});
 
 test('assistant scopes are independently granted; read-only cannot create/update or read complete State',async t=>{
   const f=await assistantFixture(t),c=await f.grant(['tasks:read_today']),client=f.client(c);assert.deepEqual(c.credential.scopes,['tasks:read_today']);

@@ -46,22 +46,30 @@ export class IntegrationRepository {
       .bind(this.site,subject,minute,day).run();
     if(r.meta.changes!==1)throw new BoundaryError('integration_rate_limited',429);
   }
-  async issue(owner:OwnerContext,label:string,timeZone:string,days:number,now:number,requested?:IntegrationScope[]){
-    const id=(this.assistants?'i2_':'')+crypto.randomUUID(),token=newToken(id),digest=await tokenDigest(token),expires=now+days*86_400_000;
+  async issue(owner:OwnerContext,label:string,timeZone:string,days:number,now:number,requested?:IntegrationScope[],requestId?:string){
+    // The retained primary key is an issuance tombstone. A retry cannot mint a
+    // second secret, replay a revoked grant, or recover stored plaintext (none exists).
+    const id=(this.assistants?'i2_':'')+(requestId?z.string().uuid().parse(requestId):crypto.randomUUID());
+    if(requestId&&await this.db.prepare('SELECT id FROM integration_credentials WHERE id=?').bind(id).first())throw new BoundaryError('credential_request_already_used',409);
+    const token=newToken(id),digest=await tokenDigest(token),expires=now+days*86_400_000;
     const insert=this.db.prepare(`INSERT INTO integration_credentials(${fields})
       SELECT ?,?,?,?,?,'tasks:create',?,?,?,?,NULL FROM life_states s JOIN recovery_guards g ON s.user_id=g.subject
       WHERE g.site=? AND g.subject=? AND g.generation=? AND s.revision=?
-      AND (SELECT count(*) FROM integration_credentials WHERE site=? AND subject=?)<?`)
-      .bind(id,this.site,owner.subject,owner.generation,digest,label,timeZone,now,expires,this.site,owner.subject,owner.generation,owner.revision,this.site,owner.subject,MAX_CREDENTIALS);
+      AND (SELECT count(*) FROM integration_credentials WHERE site=? AND subject=?)<?
+      AND NOT EXISTS(SELECT 1 FROM integration_credentials WHERE id=?)`)
+      .bind(id,this.site,owner.subject,owner.generation,digest,label,timeZone,now,expires,this.site,owner.subject,owner.generation,owner.revision,this.site,owner.subject,MAX_CREDENTIALS,id);
     let r;
     if(this.assistants){
       const selected=JSON.stringify(scopeList.parse(requested??['tasks:create']));
       const rows=await this.db.batch([insert,
         this.db.prepare('INSERT INTO integration_grants SELECT id,site,? FROM integration_credentials WHERE id=? AND token_hash=?').bind(selected,id,digest),
-        this.db.prepare(`SELECT json(CASE WHEN EXISTS(SELECT 1 FROM integration_credentials c JOIN integration_grants g ON g.credential_id=c.id AND g.site=c.site WHERE c.id=? AND c.token_hash=? AND g.scopes=?) THEN 'true' WHEN changes()=0 AND NOT EXISTS(SELECT 1 FROM integration_credentials WHERE id=?) THEN 'true' ELSE 'INT001_GRANT_INCOMPLETE' END)`).bind(id,digest,selected,id)]);
+        this.db.prepare(`SELECT json(CASE WHEN EXISTS(SELECT 1 FROM integration_credentials c JOIN integration_grants g ON g.credential_id=c.id AND g.site=c.site WHERE c.id=? AND c.token_hash=? AND g.scopes=?) THEN 'true' WHEN NOT EXISTS(SELECT 1 FROM integration_credentials WHERE id=? AND token_hash=?) THEN 'true' ELSE 'INT001_GRANT_INCOMPLETE' END)`).bind(id,digest,selected,id,digest)]);
       r=rows[0];
     }else{if(requested&&JSON.stringify(requested)!=='["tasks:create"]')throw new BoundaryError('scope_not_enabled',403);r=await insert.run();}
-    if(r.meta.changes!==1)throw new BoundaryError('credential_quota_or_context_changed',409);
+    if(r.meta.changes!==1){
+      if(requestId&&await this.db.prepare('SELECT id FROM integration_credentials WHERE id=?').bind(id).first())throw new BoundaryError('credential_request_already_used',409);
+      throw new BoundaryError('credential_quota_or_context_changed',409);
+    }
     return {credential:publicCredential((await this.credential(id))!),token}; // One response only; DB stores hash exclusively.
   }
   async revoke(owner:OwnerContext,id:string,now:number){

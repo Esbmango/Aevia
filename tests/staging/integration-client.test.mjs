@@ -7,13 +7,14 @@ const {StagingConnection}=createRequire(import.meta.url)(path.join(process.env.A
 const namespace='30000000-0000-4000-8000-000000000001',origin='https://aetiva-staging.synthetic.workers.dev',credentials='/api/integrations/v1/credentials';
 function fixture(){
   const remote={accountId:'u_'+'a'.repeat(64),generation:crypto.randomUUID(),revision:3,initialized:true,namespace:'STAGING-'+namespace,taskWriteVersion:1,stagingProtocol:'aetiva-staging-1'};
-  const calls=[];let pending=null,badScope=false;
+  const calls=[];let pending=null,badScope=false,responseOverride=null;
   const network=async(url,init)=>{
     if(url.endsWith('/api/session'))return Response.json({...remote});
     calls.push({url,init});const scope={...remote};if(pending)await pending;
+    if(responseOverride)return responseOverride();
     return Response.json({...scope,...(badScope?{accountId:'u_'+'c'.repeat(64)}:{}),token:'SYNTHETIC-one-time',credentials:[]});
   };
-  return {remote,calls,connection:new StagingConnection({origin,namespace},network),hold:p=>{pending=p;},bad:()=>{badScope=true;}};
+  return {remote,calls,connection:new StagingConnection({origin,namespace},network),hold:p=>{pending=p;},bad:()=>{badScope=true;},response:fn=>{responseOverride=fn;}};
 }
 test('INT owner connection sends authenticated session context, not arbitrary account selectors or task API calls',async()=>{
   const f=fixture();await f.connection.connect();
@@ -31,4 +32,23 @@ for(const change of ['account','generation'])test(`INT owner one-time credential
 });
 test('INT owner management rejects wrong response scope and never automatically retries issuance',async()=>{
   const f=fixture();await f.connection.connect();f.bad();await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),/invalid_response_scope/);assert.equal(f.calls.length,1);
+});
+for(const status of [201,503])test(`credential transport reports HTTP ${status} malformed response without retry or raw error`,async()=>{
+  const f=fixture();await f.connection.connect();f.response(()=>new Response('SYNTHETIC HTML, not a credential',{status,headers:{'content-type':'text/html'}}));
+  await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),e=>e.code==='integration_response_unconfirmed'&&e.httpStatus===status);
+  assert.equal(f.calls.length,1);
+});
+test('credential transport preserves exact server conflict and HTTP status; successful status is local metadata',async()=>{
+  const f=fixture();await f.connection.connect();assert.equal((await f.connection.manageIntegration(credentials)).httpStatus,200);
+  f.response(()=>Response.json({code:'credential_client_upgrade_required'},{status:409}));
+  await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),e=>e.code==='credential_client_upgrade_required'&&e.httpStatus===409);assert.equal(f.calls.length,2);
+});
+test('credential transport marks a lost acknowledgement unconfirmed and does not replay issuance',async()=>{
+  const f=fixture();await f.connection.connect();f.response(()=>{throw Error('SYNTHETIC connection lost after commit');});
+  await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),e=>e.code==='integration_response_unconfirmed');assert.equal(f.calls.length,1);
+});
+test('credential transport identifies an Access HTML denial without disclosing its response body',async()=>{
+  const f=fixture();await f.connection.connect();f.response(()=>new Response('SYNTHETIC Access denial',{status:401,headers:{'content-type':'text/html'}}));
+  await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),e=>e.code==='auth_required'&&e.httpStatus===401&&!e.message.includes('SYNTHETIC'));
+  assert.equal(f.calls.length,1);
 });

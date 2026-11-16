@@ -15,7 +15,7 @@ type RemoteSession = z.infer<typeof sessionSchema>;
 export type StagingView = {epoch:number; status:'checking'|'ready'|'initialization-required'|'signed-out'|'unavailable'; message:string};
 export type StagingTarget = {origin:string; namespace:string; development?:boolean};
 export class StagingError extends Error {
-  constructor(readonly code:string) {super(code);}
+  constructor(readonly code:string,readonly httpStatus?:number) {super(code);}
 }
 const sameScope = (a:RemoteSession,b:RemoteSession) => a.accountId===b.accountId && a.namespace===b.namespace && a.generation===b.generation;
 const failure = (code:string,status=409) => Response.json({code,error:({revision_conflict:'另一窗口更新了记录；请保留草稿并重新读取核对。',payload_too_large:'内容超过测试环境容量；输入保留；请等待容量核验，不会自动删减内容。',state_not_initialized:'请先明确确认创建空白测试工作台。'} as Record<string,string>)[code]??'测试会话已变化，请重新连接。'},{status});
@@ -83,18 +83,34 @@ export class StagingConnection {
   }
   async connect() {await this.identity();}
   /** Owner-only management, with the same fresh identity/epoch fencing as import. Never handles external bearer calls. */
-  async manageIntegration(path:string,body?:Record<string,unknown>){
+  async manageIntegration(path:string,body?:Record<string,unknown>):Promise<Record<string,unknown>&{httpStatus:number}>{
     if(!isIntegrationPath(path)||!path.startsWith(INTEGRATION_CREDENTIALS))throw new StagingError('unsupported_test_route');
     const remote=await this.identity(),epoch=this.view.epoch;
     if(!remote.initialized)throw new StagingError('state_not_initialized');
     const init:RequestInit=body?{method:'POST',body:JSON.stringify({...body,revision:remote.revision})}:{method:'GET'};
-    const response=await this.send(path,{...init,headers:this.headers(remote,init)});this.assert(epoch);
-    const result=await response.json() as Record<string,unknown>;this.assert(epoch);
+    let response:Response;
+    try{response=await this.send(path,{...init,headers:this.headers(remote,init)});}
+    catch{this.assert(epoch);throw new StagingError('integration_response_unconfirmed');}
+    this.assert(epoch);
+    let result:Record<string,unknown>;
+    try{
+      if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw Error('not_json');
+      const raw:unknown=await response.json();if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('not_object');
+      result=raw as Record<string,unknown>;
+    }catch{
+      this.assert(epoch);
+      if(response.status===401||response.status===403){
+        try{await this.identity();}catch{/* identity() hides expired/changed private state. */}
+        throw new StagingError(this.closed||epoch!==this.view.epoch?'stale_request':'auth_required',response.status);
+      }
+      throw new StagingError('integration_response_unconfirmed',response.status);
+    }
+    this.assert(epoch);
     const after=await this.identity();this.assert(epoch);
     if(!sameScope(remote,after))throw new StagingError('scope_changed');
-    if(!response.ok)throw new StagingError(typeof result.code==='string'?result.code:'integration_unavailable');
-    if(result.accountId!==remote.accountId||result.generation!==remote.generation||result.stagingProtocol!==STAGING_PROTOCOL)throw new StagingError('invalid_response_scope');
-    return result;
+    if(!response.ok)throw new StagingError(typeof result.code==='string'&&/^[a-z_]{1,80}$/.test(result.code)?result.code:'integration_unavailable',response.status);
+    if(result.accountId!==remote.accountId||result.generation!==remote.generation||result.stagingProtocol!==STAGING_PROTOCOL)throw new StagingError('invalid_response_scope',response.status);
+    return {...result,httpStatus:response.status}; // Local diagnostic metadata; never a credential or authority.
   }
   /** Import retains the preview's exact revision/generation; never rebases a final approval. */
   async importJSON(path:'/api/import/preview'|'/api/import/commit',body:Record<string,unknown>,expected?:{accountId:string;generation:string;revision:number}) {

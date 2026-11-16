@@ -76,8 +76,9 @@ export function createIntegrationHandler(config:StagingConfig,db:Database,auth:A
         const raw=await jsonBody(request);
         await context.identity!();
         if(!action){
+          if(assistants&&(!raw||typeof raw!=='object'||!Object.hasOwn(raw,'scopes')||!Object.hasOwn(raw,'requestId')))fail('credential_client_upgrade_required',409);
           const body=(assistants?assistantCredentialRequest:issueCredentialRequest).parse(raw);if(body.revision!==context.revision)fail('authorization_context_changed',409);
-          return reply({...meta,...await repository.issue(context,body.label,body.timeZone,body.expiresInDays,now(),'scopes' in body?scopeList.parse(body.scopes):undefined)},201);
+          return reply({...meta,...await repository.issue(context,body.label,body.timeZone,body.expiresInDays,now(),'scopes' in body?scopeList.parse(body.scopes):undefined,'requestId' in body?z.string().uuid().parse(body.requestId):undefined)},201);
         }
         const body=credentialActionRequest.parse(raw),id=credentialId.parse(action[1]);
         if(body.revision!==context.revision)fail('authorization_context_changed',409);

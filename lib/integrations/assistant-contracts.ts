@@ -5,7 +5,8 @@ import {INTEGRATION_TASKS,INTEGRATION_VERSION,issueCredentialRequest,validDate,i
 export const scopes=['tasks:create','tasks:read_today','tasks:update'] as const;
 export type IntegrationScope=typeof scopes[number];
 export const scopeList=z.array(z.enum(scopes)).min(1).max(3).refine(xs=>new Set(xs).size===xs.length);
-export const assistantCredentialRequest=issueCredentialRequest.extend({scopes:scopeList.default(['tasks:create'])});
+// An older UI cannot display v2 tokens. Never silently mint one for a legacy request.
+export const assistantCredentialRequest=issueCredentialRequest.extend({scopes:scopeList,requestId:z.string().uuid()});
 export const taskId=z.string().min(1).max(100).refine(s=>!/[\u0000-\u001f\u007f/\\]/.test(s));
 export const patchFields=z.object({title:itemSchema.shape.title,notes:itemSchema.shape.notes,date:z.string().refine(s=>s===''||s==='today'||validDate(s)),
   time:z.string().refine(s=>s===''||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)),priority:itemSchema.shape.priority}).partial().strict().refine(p=>Object.keys(p).length>0);
