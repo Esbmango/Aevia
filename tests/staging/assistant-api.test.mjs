@@ -94,6 +94,10 @@ test('Siri handoff has no credentials, rejects empty/ambiguous date, preserves n
   assert.throws(()=>siri.siriURL({...draft,title:' '}));assert.throws(()=>siri.siriURL({...draft,date:'明天'}));assert.throws(()=>siri.siriURL({...draft,user_id:'SYNTHETIC'}));assert.equal(url.includes('token'),false);
   const nativeURL=siri.siriShortcutURL('SYNTHETIC "quotes" & 笔记 + 100%',draft.id);assert.equal(siri.readSiriFragment(new URL(nativeURL).hash).title,'SYNTHETIC "quotes" & 笔记 + 100%');
   assert.throws(()=>siri.readSiriFragment(new URL(nativeURL).hash+'&request='+key()),/invalid_siri_draft/);
+  // Native Shortcuts can combine 32 random digits, then Replace Text (regex).
+  // This verifies the documented UUID shape, not a physical Siri workflow.
+  const nativeId='01234567890123456789012345678901'.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/,'$1-$2-4$3-8$4-$5');
+  assert.equal(siri.readSiriFragment(new URL(siri.siriShortcutURL('SYNTHETIC native actions',nativeId)).hash).id,nativeId);
 });
 test('gateway consent uses actual Access verifier and server binding; forged identity and another owner cannot select credentials',async t=>{
   const f=await assistantFixture(t),c=await f.grant(all),tasks=new StagingRepository(f.db,f.config),credentials=new IntegrationRepository(tasks,true);

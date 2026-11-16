@@ -16,6 +16,7 @@
     "STAGING_ORIGIN": "https://aetiva-staging.esbmango.workers.dev",
     "ACCESS_ISSUER": "https://holy-night-dac6.cloudflareaccess.com",
     "ACCESS_AUDIENCE": "4d7896cc9f55cbda4f9bf40ba236bdbcc7eae6788c61dfeb9c0f0c52b1c6a601",
-    "INTEGRATIONS_ENABLED": "true"
+    "INTEGRATIONS_ENABLED": "true",
+    "ASSISTANT_APIS_ENABLED": "true"
   }
 }

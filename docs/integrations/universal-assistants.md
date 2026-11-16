@@ -2,6 +2,10 @@
 
 2026-11-16. Branch `integration/ml004-personal-beta`; starting HEAD `9064468`.
 Implementation commit: `4a45e29` (31 files; source, contracts, adapters and tests).
+**Historical implementation snapshot:** create/read_today/update and Siri UI have
+since been deployed; see [first-batch activation](int001-first-batch-2026-11-16.md).
+MCP/OAuth public deployment remains prohibited. The table and status statements
+below record the earlier snapshot, not the current staging activation state.
 No new public MCP/OAuth/read/update endpoint was deployed. Only the separately
 approved create-only `99c6b29` release is live; see `int0011-live-2026-11-16.md`.
 

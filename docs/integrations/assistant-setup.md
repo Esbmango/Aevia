@@ -1,7 +1,8 @@
 # Assistant setup — safe usage and current limitations
 
-Nothing here requires sharing keys in chat. Current internet release supports
-**creation only**. New Siri UI, today/update scopes and remote gateway remain local.
+Nothing here requires sharing keys in chat. The first-batch staging release now
+supports **create / read_today / update** with independent owner grants, and Siri
+web confirmation is live. The remote MCP/OAuth gateway remains local.
 
 ## Mac / Laurentina
 
@@ -40,7 +41,8 @@ native tool or a claim that a real natural-language Agent run succeeded.
    Laurentina's existing permission/approval lifecycle. No secret belongs in args.
 6. User-triggered example: request three synthetic tasks; inspect each result and
    retain request ID/order for retry. Nothing is atomic across the three tasks.
-   Today/update tools require separate owner grants **and future cloud activation**.
+   Today/update tools require separate owner grants. All three scopes are now
+   available in the deployed Settings UI; they are never granted by registration.
 
 Missing Keychain values fail closed with generic setup error, no plaintext fallback.
 The local launcher opens no network port. OAuth/host audit metadata contains no
@@ -52,15 +54,23 @@ tasks remain. No real credentials were installed by this round.
 
 Do not embed Cloudflare Service Secret or long-lived bearer in a shareable shortcut.
 The safe v1 alternative is dictation → authenticated website → explicit confirmation.
-It is implemented locally and **must be deployed separately before these steps work**.
-No importable/signed shortcut is supplied; the following uses normal Apple actions.
+The confirmation UI is now deployed. No importable/signed shortcut is supplied.
+These are manual setup steps; the actual iPhone action names/flow remain device
+acceptance. The earlier guide incorrectly assumed a native “Generate UUID” action;
+do not require that action or install a third-party helper to follow this guide.
 
 Create shortcut “添加到 AETIVA”:
 
 1. **Dictate Text** → variable `TaskText`; if empty, show “没有内容，未创建任务” and stop.
-2. **Generate UUID** → `RequestID`. Keep it for retrying the same pending draft.
-3. **URL Encode** `TaskText` (encode the text, not the whole final URL).
-4. **Text**:
+2. **Repeat** 32 times; inside it use **Random Number** from 0 to 9. After End
+   Repeat, **Combine Text** from Repeat Results with a custom **empty separator**.
+   This gives 32 digits. **Replace Text**, Regular Expression on:
+   find `^(.{8})(.{4}).(.{3}).(.{3})(.{12})$`, replace with
+   `$1-$2-4$3-8$4-$5`. Save its result as `RequestID`. This is an intent identifier,
+   not a credential; keep it for retrying the same pending draft. The pattern is
+   covered by the parser regression test; physical Shortcut execution is pending.
+3. **URL Encode** the original `TaskText` (not the generated ID or the whole URL).
+4. **Text** (insert the encoded text and RequestID as Magic Variables):
    `https://aetiva-staging.esbmango.workers.dev/#aetiva-title=[EncodedText]&request=[RequestID]`
 5. **Open URLs**. Access may require sign-in. In AETIVA, review/edit title and optional
    real calendar date, then “确认添加任务”. Only that click performs the write.
@@ -77,6 +87,9 @@ URL fragment is removed after authenticated UI consumes it and is not part of th
 HTTP request. Browser/shortcut local history may retain text; do not use it for
 sensitive notes. Login redirect fragment preservation, real dictation, iPhone Safari
 and installed-PWA handoff remain physical-device tests, not browser simulation claims.
+
+Apple documents [Repeat and Repeat Results](https://support.apple.com/guide/shortcuts/use-repeat-actions-apdc11deb2c1/ios).
+No external UUID service, model, permanent secret or automated write is needed.
 
 ## Samsung / Gemini and ChatGPT
 
