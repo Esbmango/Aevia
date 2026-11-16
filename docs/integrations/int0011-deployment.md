@@ -1,5 +1,9 @@
 # INT-001.1 staging deployment attempt — 2026-11-16
 
+Historical blocked attempt. **Superseded by the successful approved create-only
+deployment recorded in [live evidence](int0011-live-2026-11-16.md).** No claim below
+that the cloud is unchanged should be read as its current status.
+
 ## Result
 
 **BLOCKED before any cloud mutation. Integration API is NOT deployed/enabled.**
@@ -80,8 +84,11 @@ not request pasted tokens, cookies, API keys or OTPs.
 
 ```sh
 node node_modules/wrangler/bin/wrangler.js login --scopes \
-  user:read account:read workers_scripts:write d1:write offline_access
+  user:read account:read workers_scripts:write d1:write
 ```
+
+Wrangler adds `offline_access` itself; supplying it explicitly is rejected by
+this installed CLI. The corrected command above was used during the later resume.
 
 After authorization, independently read back identity/scopes and current cloud
 state again. Create the approved complete SQL export in a private local directory,
