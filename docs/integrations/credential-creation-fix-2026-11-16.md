@@ -101,19 +101,22 @@ fixture during edits; completed scenarios were rerun from an explicit reload.
 - Original three grants' metadata was unchanged after rollout. No original secret
   read, replacement, rotation, revocation or deletion was attempted.
 
-## Acceptance discrepancy — not silently marked passed
+## User confirmation and metadata reconciliation
 
-The user replied “已成功生成并保存”. Subsequent read-only checks found the same
-three records, **no new grant**, and the page's last diagnostic was GET 200 with
-no token field. A second query was bound to the existing owner and included other
-tool names; still three total. No key/hash was read. There is no observed live
-POST 201 or new D1 creation to substantiate that reply yet.
+The user confirmed seeing and saving an AETIVA one-time token, then identified
+the corresponding list record by its nonsecret suffix **bf01cf73**. Read-only
+metadata matches that suffix to one of the three existing active `Laurentina`
+grants: America/New_York, 30-day lifetime, **tasks:create only**. The unchanged
+row count is therefore consistent with identifying an existing credential; it
+does not by itself indicate failed token delivery. No duplicate issuance,
+revocation, rotation or permission expansion is needed to reconcile this report.
 
-Clarification was requested without asking for a secret: whether the user saw an
-AETIVA one-time token, saved a Cloudflare Service Token, or had not submitted the
-web form. Do not create another credential to force acceptance. At this handoff,
-code/deployment/metadata-read verification passed; **new real issuance acceptance
-remains unconfirmed**. Mac PWA/iPhone/Android issuance also remains unverified.
+Record token delivery as **user-reported**, metadata matching as verified, and
+real Laurentina use as **not yet tested**. The secret was not inspected or tested,
+and no live creation POST status was captured. New post-fix issuance and Mac PWA,
+iPhone/Android issuance remain unverified. Do not ask the user to generate another
+credential merely to obtain a positive test result. Read/update scopes require
+separate explicit authorization; they are not implied by this saved credential.
 
 ## Handoff / recovery
 
