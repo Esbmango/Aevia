@@ -4,7 +4,7 @@ import {accountLoadingMessage} from '../../lib/account-bootstrap';
 test('503 hydration is a visible retryable load failure, never endless account confirmation',()=>{
  assert.equal(accountLoadingMessage('checking',true).title,'暂时无法读取工作台');
  assert.equal(accountLoadingMessage('signed-out',true).title,'请登录你的工作台');
- assert.equal(accountLoadingMessage('checking',false).title,'正在确认你的账号');
+ assert.equal(accountLoadingMessage('checking',false).title,'正在连接工作台');
  const boundary=readFileSync('components/task-account-boundary.tsx','utf8'),home=readFileSync('app/page.tsx','utf8');
  assert.ok(boundary.includes('AccountLoadFeedback.Provider'));assert.ok(home.includes('reportAccountLoad(accountEpoch,true)'));
 });

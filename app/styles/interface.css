@@ -63,3 +63,14 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 @media(max-width:767px){.privacy-consent{gap:12px}.decision-transparency{padding-left:16px}.privacy-actions{align-items:flex-start}.privacy-unlock input{font-size:16px}.behavior-privacy .section-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}}
 
 .brand .aevia-brand-text{gap:5px}.brand .aevia-tagline{font-size:8px;letter-spacing:.13em;line-height:1.5}
+
+/* UX-001: one quiet, data-free loading surface; no repeated splash on resume. */
+.workspace-loading{min-height:100dvh;display:grid;place-items:center;padding:24px;color:var(--foreground);background:var(--background)}
+.workspace-loading>div{width:min(100%,420px)}
+.workspace-loading h2{display:flex;align-items:center;gap:12px;font-size:18px}
+.workspace-loading p{color:var(--muted-foreground);font-size:14px;line-height:1.7;margin-block:16px}
+.workspace-loading button,.workspace-loading a{min-height:44px;display:inline-flex;align-items:center;margin-right:12px}
+.connection-indicator{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:var(--primary)}
+.brand .aevia-brand{gap:14px}.brand .aevia-symbol{width:32px;height:32px;color:var(--primary)}
+.brand .aevia-wordmark{width:136px;height:24px;color:var(--foreground)}
+@media(max-width:767px){.topline-brand .aevia-brand-text{display:flex}.topline-brand .aevia-brand{gap:10px}.topline-brand .aevia-wordmark{width:88px;height:16px}.topline-brand .aevia-symbol{color:var(--primary)}}
