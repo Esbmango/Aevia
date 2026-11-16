@@ -1,6 +1,8 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type CSSProperties} from 'react';
 import {Brand} from './brand';
+import symbol from '../public/branding/aetiva-symbol.svg?inline';
+import wordmark from '../public/branding/aetiva-wordmark.svg?inline';
 
 /** Original two-sided trajectory/brand animation. Readiness cuts it short at any point. */
 export function BootSequence({ready,failed}:{ready:boolean;failed:boolean}){
@@ -17,6 +19,6 @@ export function BootSequence({ready,failed}:{ready:boolean;failed:boolean}){
   const exit=ready||released;
   return <div className={'boot-sequence'+(exit?' boot-exit':'')} role="status" aria-label="AETIVA 正在载入" aria-hidden={exit||undefined}>
     <div className="boot-rail boot-left"/><div className="boot-rail boot-right"/>
-    <div className="boot-center"><Brand tagline/><div className="boot-track"><i/><i/></div><small>正在连接你的生活轨迹</small></div>
+    <div className="boot-center" style={{'--boot-symbol':`url("${symbol}")`,'--boot-wordmark':`url("${wordmark}")`} as CSSProperties}><Brand tagline/><div className="boot-track"><i/><i/></div><small>正在连接你的生活轨迹</small></div>
   </div>;
 }

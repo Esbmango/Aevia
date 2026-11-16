@@ -6,6 +6,8 @@ import {startupPhase,startupTheme} from '../../lib/startup-presentation';
 test('UX-002 the original boot design is available without a minimum display gate',()=>{
   const source=readFileSync('components/aevia-system.tsx','utf8');
   assert.ok(!source.includes('setElapsed'),'loading must not wait for the previous one-second gate');
+  const boot=readFileSync('components/boot-sequence.tsx','utf8');
+  assert.ok(boot.includes('aetiva-symbol.svg?inline')&&boot.includes('aetiva-wordmark.svg?inline'),'first-frame brand must not wait for two authenticated asset requests');
 });
 
 test('UX-002 one startup stays loading through origin, verified identity and actual task hydration',()=>{

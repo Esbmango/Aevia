@@ -69,3 +69,23 @@ without replay; refresh; reduced-motion OS preference; light/dark preference;
 slow/offline transition and retry; real Access expiry and reauthentication.
 OS splash timing/geometry and actual device performance remain unverified.
 Platform reference: https://web.dev/learn/pwa/web-app-manifest
+
+## First live pass and first-frame repair
+
+Initial UX-002 deployment `073d8912-36ca-4f7b-a443-2dcc531f2cd1` loaded the
+new boot → authenticated/synced Today, no connection heading, and no active boot
+after readiness or navigation. Remote DB/namespace/issuer/AUD and two secret
+bindings matched the UX-001 baseline. No data/Access settings were changed.
+
+A live cold-reload screenshot exposed a possible SVG-loading gap: CSS masks still
+needed their own authenticated requests. BootSequence now imports the exact
+approved SVG files with Vite's built-in `?inline` asset support. Only boot masks
+use embedded data URLs, already permitted by the existing CSP. No delay or new
+asset/provider was added. Actual synthetic browser CSS inspection confirms both
+masks are `data:image/svg+xml`; the initial brand no longer needs those two
+requests. The rest of the app's Brand/resource behavior is unchanged.
+
+After that bounded change, all255 npm tests, TypeScript and both production/app
+builds passed again. Backend hash and prior46 staging integration tests remain
+unchanged. `release:check` still reports `compatibility_review_required`; no
+production gate was modified or described as GO.

@@ -78,5 +78,7 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 /* UX-002: retain the original joining rails, driven only by real startup readiness. */
 .boot-sequence{transition:opacity 180ms var(--ease-exit),visibility 180ms;overflow:hidden}
 .boot-center .aevia-symbol{width:96px;height:96px}.boot-center>.aevia-brand{display:flex;align-items:center;gap:18px}
+.boot-center .aevia-symbol{mask-image:var(--boot-symbol);-webkit-mask-image:var(--boot-symbol)}
+.boot-center .aevia-wordmark{mask-image:var(--boot-wordmark);-webkit-mask-image:var(--boot-wordmark)}
 .boot-sequence.boot-exit{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.boot-sequence{transition:none}.boot-center .aevia-symbol{animation:none!important}}
