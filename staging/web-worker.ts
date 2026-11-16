@@ -1,6 +1,7 @@
 import api,{type StagingEnvironment} from './worker';
 import {AccessVerifier,BoundaryError} from './access';
 import {stagingConfigSchema} from './config';
+import {isIntegrationPath} from '../lib/integrations/contracts';
 
 interface WebEnvironment extends StagingEnvironment {ASSETS:Fetcher}
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -12,7 +13,7 @@ export function createWebHandler(origin:string,auth:AccessVerifier,backend:(requ
       const url=new URL(request.url);
       if(url.origin!==origin)return new Response('Origin rejected.',{status:403,headers});
       if(url.pathname==='/api'||url.pathname.startsWith('/api/')){
-        if(!apiPaths.has(url.pathname))return Response.json({code:'not_found'},{status:404,headers});
+        if(!apiPaths.has(url.pathname)&&!isIntegrationPath(url.pathname))return Response.json({code:'not_found'},{status:404,headers});
         return backend(request); // Existing backend validates JWT, resource, generation, identity and CAS.
       }
       await auth.authenticate(request); // Also protect direct static/HTML requests server-side.

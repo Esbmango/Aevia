@@ -9,6 +9,7 @@ import {JsonImport} from './json-import';
 import {WorkspaceLoading} from './workspace-loading';
 import {BootSequence} from './boot-sequence';
 import {startupPhase} from '@/lib/startup-presentation';
+import {IntegrationCredentials} from './integration-credentials';
 
 /** Explicit staging composition, not imported by the production page or selected by URL/localStorage. */
 export function StagingWorkspace({connection}:{connection:StagingConnection}) {
@@ -37,7 +38,7 @@ export function StagingWorkspace({connection}:{connection:StagingConnection}) {
   return <>
     <BootSequence ready={phase==='ready'} failed={phase==='blocked'}/>
     {!originVerified&&error&&<WorkspaceLoading title="无法连接工作台" detail={error}/>}
-    {originVerified&&opened&&<div hidden={view.status!=='ready'}><BackupActions.Provider key={view.epoch} value={<JsonImport connection={connection}/>}><Home transport={connection.fetch} signInHref="/" startupAnimation={false} startupManaged={!started} onLoadStatusChange={reportAccountLoad} syncNotice={<section className="panel"><h2>数据与隐私</h2><p className="muted">普通任务、历史和时间记录通过当前账号同步到 AETIVA 云端。加密 Vault 与行为授权单独保存在当前设备和网站中，不会随普通任务自动同步；JSON 备份也不包含 Vault。</p><p className="meta">当前为独立的 Personal Beta 环境，与旧版网站分开保存。</p></section>}/></BackupActions.Provider></div>}
+    {originVerified&&opened&&<div hidden={view.status!=='ready'}><BackupActions.Provider key={view.epoch} value={<JsonImport connection={connection}/>}><Home transport={connection.fetch} signInHref="/" startupAnimation={false} startupManaged={!started} onLoadStatusChange={reportAccountLoad} syncNotice={<><section className="panel"><h2>数据与隐私</h2><p className="muted">普通任务、历史和时间记录通过当前账号同步到 AETIVA 云端。加密 Vault 与行为授权单独保存在当前设备和网站中，不会随普通任务自动同步；JSON 备份也不包含 Vault。</p><p className="meta">当前为独立的 Personal Beta 环境，与旧版网站分开保存。</p></section><IntegrationCredentials connection={connection}/></>}/></BackupActions.Provider></div>}
     {originVerified&&view.status!=='ready'&&view.status!=='checking'&&<WorkspaceLoading title={view.status==='initialization-required'?'创建空白测试工作台':view.status==='signed-out'?'请重新登录':'暂时无法连接工作台'}
       detail={view.status==='initialization-required'?'这个已验证的测试账号还没有任务数据。只有你确认后才创建空白记录；不会导入正式版任务、Vault 或授权。':view.message||undefined}>
       {view.status==='initialization-required'?<Button disabled={busy} onClick={()=>void initialize()}>{busy?'正在确认…':'确认创建空白测试工作台'}</Button>:<Button disabled={busy} onClick={()=>{setError('');void connection.connect().catch(()=>{});}}>重新连接</Button>}

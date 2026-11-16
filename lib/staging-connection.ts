@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {userIdSchema} from './behavior/schema';
 import {TASK_WRITE_VERSION} from './life';
 import {STAGING_BODY_BYTES} from './staging-capacity';
+import {INTEGRATION_CREDENTIALS,isIntegrationPath} from './integrations/contracts';
 export {STAGING_BODY_BYTES} from './staging-capacity';
 
 export const STAGING_PROTOCOL = 'aetiva-staging-1';
@@ -81,6 +82,20 @@ export class StagingConnection {
     return pending;
   }
   async connect() {await this.identity();}
+  /** Owner-only management, with the same fresh identity/epoch fencing as import. Never handles external bearer calls. */
+  async manageIntegration(path:string,body?:Record<string,unknown>){
+    if(!isIntegrationPath(path)||!path.startsWith(INTEGRATION_CREDENTIALS))throw new StagingError('unsupported_test_route');
+    const remote=await this.identity(),epoch=this.view.epoch;
+    if(!remote.initialized)throw new StagingError('state_not_initialized');
+    const init:RequestInit=body?{method:'POST',body:JSON.stringify({...body,revision:remote.revision})}:{method:'GET'};
+    const response=await this.send(path,{...init,headers:this.headers(remote,init)});this.assert(epoch);
+    const result=await response.json() as Record<string,unknown>;this.assert(epoch);
+    const after=await this.identity();this.assert(epoch);
+    if(!sameScope(remote,after))throw new StagingError('scope_changed');
+    if(!response.ok)throw new StagingError(typeof result.code==='string'?result.code:'integration_unavailable');
+    if(result.accountId!==remote.accountId||result.generation!==remote.generation||result.stagingProtocol!==STAGING_PROTOCOL)throw new StagingError('invalid_response_scope');
+    return result;
+  }
   /** Import retains the preview's exact revision/generation; never rebases a final approval. */
   async importJSON(path:'/api/import/preview'|'/api/import/commit',body:Record<string,unknown>,expected?:{accountId:string;generation:string;revision:number}) {
     const remote=await this.identity(),epoch=this.view.epoch;
