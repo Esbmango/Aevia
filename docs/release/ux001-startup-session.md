@@ -52,3 +52,28 @@ Mac installed PWA, physical Android cold/warm start and physical iPhone remain
 manual acceptance. Access expiry must still authenticate normally; this change
 does not extend credentials or hide actual errors. The existing one-minute
 background interval is UI scheduling, not a server authorization cache.
+
+## Deployed and read back (2026-11-15, New York)
+
+- Code commit `dadaaee71a971a491388a578fb9f77d605810700` deployed with the
+  existing `staging/web.wrangler.json`, no bundle/reconfiguration/SQL step.
+- Live Worker version: `5b24b741-6fdb-444a-88ae-558b711ebabd` (version 9).
+  Readback confirms original DB UUID, namespace, issuer/AUD and both secret
+  bindings unchanged. No secret values were read, reset or printed.
+- Live signed-in Chrome loads `/assets/index-1Ix9Cyi7.js`, displays synced Today,
+  has no boot overlay/banner/tagline, and renders the actual approved SVG masks.
+  Desktop symbol/wordmark screenshot saved outside Git under `outputs/ux001`.
+- Live Today/Timeline/Life navigation passed without an account loading page.
+  Live 390px viewport has width/scrollWidth 390 and a visible wordmark.
+  Settings → 数据与隐私 is visible; existing 导入 JSON / Import JSON and
+  导出 JSON controls remain. No live task writes/imports/exports were performed
+  by the verification actions, and no source JSON was read.
+- Anonymous curl GET redirects (302) to the existing Access team host; a Python
+  HTTP client received 403. Neither reached application content. No credential
+  or redirect query was recorded. This does not replace actual device testing.
+- `release:check` remains `compatibility_review_required`; it was not altered
+  or represented as a production GO. This was the expressly authorized update
+  of the already running isolated staging app, not a Sites v14 release.
+- The 10 real Mac window switches above were performed against local synthetic
+  data using the actual app components. A repeat live native-window attempt was
+  unavailable in the computer-use tool; it is not counted as a live/PWA pass.
