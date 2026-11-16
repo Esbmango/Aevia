@@ -89,3 +89,11 @@ After that bounded change, all255 npm tests, TypeScript and both production/app
 builds passed again. Backend hash and prior46 staging integration tests remain
 unchanged. `release:check` still reports `compatibility_review_required`; no
 production gate was modified or described as GO.
+
+Final code: `cf42f0e` (includes `88a0942`). Final live version:
+`241da3b3-cb38-42e5-9dfc-0d79ae09b188`.
+Final binding readback passed against the same DB, namespace, issuer/AUD and
+secret names. Live reload confirmed both boot masks use embedded SVG data URLs,
+then reaches authenticated/synced Today with zero active boot/connection pages.
+Loaded live JS: `/assets/index-BfOGAjw3.js`. No actual user data was imported,
+exported, edited or used as a test fixture. No remote SQL was executed.
