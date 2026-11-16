@@ -9,11 +9,12 @@ export const {createIntegrationClient}=require(path.join(root,'lib/integrations/
 export const {createQuickTodo}=require(path.join(root,'lib/quick-task.js'));
 export const {createWebHandler}=require(path.join(root,'staging/web-worker.js'));
 export {SUB_A,SUB_B,createStagingHandler};
-export async function integrationFixture(t){
+export async function integrationFixture(t,{assistants=false}={}){
   const f=await fixture(t,{origin:'https://aetiva-staging.esbmango.workers.dev'});
   f.db.sql.exec(readFileSync('staging/integrations/schema.sql','utf8'));
+  if(assistants)f.db.sql.exec(readFileSync('staging/integrations/assistant-schema.sql','utf8'));
   await f.seed();await f.seed(SUB_B);
-  const handle=createStagingHandler(f.config,f.db,f.auth,f.key,()=>f.clock.time,true);
+  const handle=createStagingHandler(f.config,f.db,f.auth,f.key,()=>f.clock.time,true,assistants);
   async function user(route,{subject=SUB_A,method='GET',body,headers={},session}={}){
     const s=route==='/api/session'?null:session??await sessionFor(subject);
     const h={origin:f.config.origin,'content-type':'application/json',

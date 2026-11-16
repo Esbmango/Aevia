@@ -12,6 +12,7 @@ import type {Database} from '../lib/recovery-poc/repository';
 import {STAGING_STATE_BYTES} from '../lib/staging-capacity';
 import {isIntegrationPath} from '../lib/integrations/contracts';
 import {createIntegrationHandler} from './integrations/handler';
+import {isAssistantPath} from '../lib/integrations/assistant-contracts';
 
 function stateCapacity(state:unknown){
   if(new TextEncoder().encode(JSON.stringify(state)).length>STAGING_STATE_BYTES)throw new BoundaryError('payload_too_large',413);
@@ -51,15 +52,15 @@ export async function importSigningKey(hex:string){
   return crypto.subtle.importKey('raw',Uint8Array.from(hex.match(/../g)!,x=>parseInt(x,16)),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 }
 /** Standalone staging entry: no delegation/fallback to the unfenced Sites routes. */
-export function createStagingHandler(config:StagingConfig,db:Database,auth:AccessVerifier,key:CryptoKey,now=Date.now,integrationsEnabled=false){
+export function createStagingHandler(config:StagingConfig,db:Database,auth:AccessVerifier,key:CryptoKey,now=Date.now,integrationsEnabled=false,assistantsEnabled=false){
   config=stagingConfigSchema.parse(config);
   const repository=new StagingRepository(db,config);
-  const integrations=integrationsEnabled?createIntegrationHandler(config,db,auth,now):null;
+  const integrations=integrationsEnabled?createIntegrationHandler(config,db,auth,now,assistantsEnabled):null;
   return async(request:Request):Promise<Response>=>{
     try {
       const url=new URL(request.url);
       if(url.origin!==config.origin)throw new BoundaryError('origin_rejected',403);
-      if(isIntegrationPath(url.pathname))return integrations?integrations(request):json({code:'not_found'},404);
+      if(isIntegrationPath(url.pathname)||isAssistantPath(url.pathname))return integrations?integrations(request):json({code:'not_found'},404);
       const routes:Record<string,string[]>={
         '/api/session':['GET'],'/api/state':['GET','PUT'],'/api/state/initialize':['POST'],
         '/api/timer':['POST'],'/api/backup/export':['POST'],'/api/backup/preview':['POST'],

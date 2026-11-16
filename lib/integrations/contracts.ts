@@ -7,10 +7,10 @@ export const INTEGRATION_ROOT='/api/integrations/v1';
 export const INTEGRATION_TASKS=INTEGRATION_ROOT+'/tasks';
 export const INTEGRATION_CREDENTIALS=INTEGRATION_ROOT+'/credentials';
 export const INTEGRATION_BODY_BYTES=32_768;
-export const credentialId=z.string().uuid();
+export const credentialId=z.union([z.string().uuid(),z.string().refine(s=>s.startsWith('i2_')&&z.string().uuid().safeParse(s.slice(3)).success)]);
 export const idempotencyKey=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/);
 export function isIntegrationPath(path:string){
-  return path===INTEGRATION_TASKS||path===INTEGRATION_CREDENTIALS||new RegExp('^'+INTEGRATION_CREDENTIALS+'/[a-f0-9-]{36}/(revoke|rotate)$').test(path);
+  return path===INTEGRATION_TASKS||path===INTEGRATION_CREDENTIALS||new RegExp('^'+INTEGRATION_CREDENTIALS+'/(?:i2_)?[a-f0-9-]{36}/(revoke|rotate)$').test(path);
 }
 export function validDate(value:string){
   if(!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value))return false;
@@ -35,7 +35,7 @@ export const issueCredentialRequest=z.object({revision:z.number().int().nonnegat
   timeZone:timeZoneSchema,expiresInDays:z.number().int().min(1).max(30).default(7),
 }).strict();
 export const credentialActionRequest=issueCredentialRequest.pick({revision:true,confirmed:true}).extend({expiresInDays:z.number().int().min(1).max(30).default(7)}).strict();
-export const credentialView=z.object({id:credentialId,label:z.string(),scope:z.literal('tasks:create'),timeZone:z.string(),createdAt:z.number(),expiresAt:z.number(),revokedAt:z.number().nullable()}).strict();
+export const credentialView=z.object({id:credentialId,label:z.string(),scope:z.enum(['tasks:create','tasks:read_today','tasks:update']),scopes:z.array(z.enum(['tasks:create','tasks:read_today','tasks:update'])).optional(),timeZone:z.string(),createdAt:z.number(),expiresAt:z.number(),revokedAt:z.number().nullable()}).strict();
 export type CredentialView=z.infer<typeof credentialView>;
 export const taskCreatedView=z.object({id:z.string().uuid(),date:z.string(),time:z.string(),priority:z.enum(['none','low','medium','high'])}).strict();
 
