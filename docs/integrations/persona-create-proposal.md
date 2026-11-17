@@ -74,3 +74,34 @@ supports provider-independent execution, not a claim that seven real services
 were contacted or that unrestricted natural-language intent parsing exists.
 Private/local-only conversations cannot send tasks. Dates remain optional and
 must be explicitly selected; the first slice does not infer relative dates.
+
+## Optional direct mode — approved and implemented, opt-in remains disabled
+
+On 2026-11-17 the user approved the reviewed direct-create design. Laurentina
+source commit `db417d1` implements it. This is source/candidate status, not a
+claim that the user's installed app has been updated or the setting enabled.
+
+- Default remains the existing editable confirmation card. An explicit setting
+  may opt the current AETIVA connector into direct **create-only** handling of
+  the user's own unambiguous `帮我在 AETIVA 创建任务：…` / `Add a task to AETIVA: …`.
+- Core `ToolRegistry` owns this setting beside the existing connector, not chat
+  text, model output or a renderer boolean on a create request. The main-window
+  setting can revoke it at any time. Rebinding the connector/credential requires
+  fresh opt-in; missing/invalid authority always retains the confirmation path.
+- Core still checks source message, daily/shared mode, revision, connector and
+  network state. A distinct Core-created entry binds the direct user request,
+  payload digest and enabled setting before the same Gate/audit/atomic claim
+  and stdio/create API path. No synthetic click or unguarded call to confirm.
+- Quoted text, questions, model replies, retrieved content, private/local-only
+  messages and ambiguous requests never auto-create. No inferred date/time,
+  arbitrary MCP, read/update/delete, batch overwrite or additional cloud grant.
+- Stable request ID, duplicate suppression, credential checks, CAS and uncertain
+  result handling remain intact. No automatic retry after uncertain delivery.
+- Implementation scope: Laurentina `core_tools`, `core_aetiva`,
+  `core_aetiva_api`, Gate entry composition and existing connector/card UI;
+  regression tests and ADR update. Reuse existing storage; no AETIVA D1,
+  task protocol, Vault format, Access change or new external service.
+- Verify direct opt-in/revocation, source provenance, connector changes,
+  provider independence, duplicate/restart/race/error cases with synthetic data.
+  Update the formal Mac app only after native acceptance and the existing safe
+  backup/update flow. No real-account test write without a user task request.
