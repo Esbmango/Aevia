@@ -81,6 +81,13 @@ On 2026-11-17 the user approved the reviewed direct-create design. Laurentina
 source commit `db417d1` implements it. This is source/candidate status, not a
 claim that the user's installed app has been updated or the setting enabled.
 
+Delivery update: the user's Mac formal app has now been backed up, verified and
+updated to `db417d1`; its real connector settings page was opened and the new
+control observed. The toggle remains off for the user to enable. Full isolated
+Mac CI and a fresh release-native acceptance report passed; no real-account
+task create was executed by the agent. Detailed evidence and the corrected
+earlier update attempt are in Laurentina `docs/AETIVA_PERSONA_VERIFICATION.md`.
+
 - Default remains the existing editable confirmation card. An explicit setting
   may opt the current AETIVA connector into direct **create-only** handling of
   the user's own unambiguous `帮我在 AETIVA 创建任务：…` / `Add a task to AETIVA: …`.
