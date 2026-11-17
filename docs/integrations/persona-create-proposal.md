@@ -1,8 +1,10 @@
 # Persona Chat → AETIVA create-only proposal
 
-Status: deferred by the user on 2026-11-17; NOT implemented or enabled.
+Status: approved by the user and implemented in Laurentina on 2026-11-17.
+Source commits: `82571b8` and `6e27897` (Laurentina `dev`). This document does
+not assert that the installed app or a real Keychain/cloud call has been verified.
 
-## Actual boundary
+## Previous boundary (before this implementation)
 
 - Laurentina `core_backend.Core._send_locked/generate` handles ordinary chat.
   `ProviderBridge` does not execute AETIVA tools from that chat path.
@@ -13,7 +15,7 @@ Status: deferred by the user on 2026-11-17; NOT implemented or enabled.
 - Existing credential identified by the user grants only `tasks:create`.
   Runtime startup is not yet verified in Laurentina after Keychain installation.
 
-## Proposed first slice
+## Implemented first slice
 
 1. An explicit user request to add an AETIVA task produces an editable chat card.
    Ambiguous/quoted requests, model replies, attachments and retrieved text do
@@ -48,10 +50,27 @@ Status: deferred by the user on 2026-11-17; NOT implemented or enabled.
   Do not implement it by auto-launching a Work Agent or parsing model replies
   into commands. Formal App update follows Laurentina's existing safe update flow.
 
-## Acceptance before activation
+## Verification and activation boundary
 
 Synthetic success, double click/restart, stale draft, cancellation, Private mode,
 disabled tool, missing credentials, audit/storage failure, revoked credential,
 timeout/uncertain receipt and prompt injection must be tested. Actual discovery
 and one user-triggered create are separate checks. No real secrets inspected,
 no test task in the user's cloud account without their explicit request.
+
+The new implementation is in Laurentina `core_aetiva.py`,
+`core_aetiva_api.py`, `core_aetiva_transport.py` and `ui/aetiva.js`; see
+Laurentina `docs/architecture/ADR-0008-persona-aetiva-create.md` and
+`docs/AETIVA_PERSONA_HANDOFF.md` for ownership and actual verification results.
+It uses the existing registered stdio connector and credential label, narrowed
+to `tasks:create`. AETIVA source, deployed API, grants and cloud resources do
+not change for this feature.
+
+An explicit request such as `帮我在 AETIVA 创建任务：完成 EC414 作业` is
+recognized by Core before provider selection. A user edits and confirms the
+card; a model reply cannot authorize a write. Seven synthetic selected-provider
+configurations exercise the same Core path without calling any model. This
+supports provider-independent execution, not a claim that seven real services
+were contacted or that unrestricted natural-language intent parsing exists.
+Private/local-only conversations cannot send tasks. Dates remain optional and
+must be explicitly selected; the first slice does not infer relative dates.
