@@ -66,6 +66,11 @@ export function IntegrationCredentials({connection}:{connection:StagingConnectio
   }
   const blocked=phase!=='idle'||reading||!ready;
   const sameLabel=rows.filter(row=>row.revokedAt===null&&row.label===label.trim()).length;
+  const activeRows=rows.filter(row=>row.revokedAt===null),revokedRows=rows.filter(row=>row.revokedAt!==null);
+  function renderCredential(row:CredentialView){return <div className="settings-mission" key={row.id}><div><b>{row.label}</b><p className="meta">{row.revokedAt!==null?'已撤销':new Date(row.expiresAt).toLocaleString()} · {row.timeZone} · {(row.scopes??[row.scope]).join(' / ')} · 授权 {row.id.slice(-8)}</p></div>
+    {row.revokedAt===null&&<div className="item-actions">{confirm===row.id?<><Button disabled={blocked} variant="destructive" onClick={()=>void action(`${INTEGRATION_CREDENTIALS}/${row.id}/revoke`,{confirmed:true})}>确认撤销</Button><Button disabled={blocked} variant="ghost" onClick={()=>setConfirm(null)}>取消</Button></>:<Button disabled={blocked} variant="ghost" onClick={()=>setConfirm(row.id)}>撤销授权</Button>}
+    <Button disabled={blocked||confirm!==null} variant="ghost" onClick={()=>{if(!consent){setError('轮换前，请先勾选当前账号的授权确认；旧令牌将立即失效。');return;}void action(`${INTEGRATION_CREDENTIALS}/${row.id}/rotate`,{confirmed:true,expiresInDays:Number(days)});}}>轮换令牌</Button></div>}
+  </div>;}
   return <section className="panel" aria-label="外部工具接入"><h2>外部工具接入</h2><p className="muted">{expandedScopes?'分别选择每个助手的权限；查询和修改不会默认授权。':'授权仅允许创建新任务，不能读取历史、Vault 或修改已有任务。'}撤销后停止新的调用。Vault、财务及完整历史均不开放。</p>
     <form onSubmit={e=>{e.preventDefault();if(consent&&selected.length){if(expandedScopes&&!issuanceRequest.current)issuanceRequest.current=crypto.randomUUID();void action(INTEGRATION_CREDENTIALS,{label,timeZone:zone,expiresInDays:Number(days),confirmed:true,...(expandedScopes?{scopes:selected,requestId:issuanceRequest.current}:{})});}}}>
       <div className="form-grid"><Field label="工具名称"><Input maxLength={80} required value={label} disabled={phase==='busy'} onChange={e=>setLabel(e.target.value)} placeholder="例如 Laurentina"/></Field>
@@ -85,10 +90,8 @@ export function IntegrationCredentials({connection}:{connection:StagingConnectio
       <Input aria-label="一次性接入令牌" autoComplete="off" spellCheck={false} readOnly type={show?'text':'password'} value={oneTime}/>
       <Button type="button" variant="ghost" onClick={()=>setShow(v=>!v)}>{show?'隐藏令牌':'显示令牌'}</Button><Button type="button" variant="ghost" onClick={()=>{setOneTime('');setShow(false);issuanceRequest.current=null;transition('idle');}}>我已保存，关闭令牌显示</Button></div>}
     {error&&<p role="alert">{error}</p>}
-    {rows.map(row=><div className="settings-mission" key={row.id}><div><b>{row.label}</b><p className="meta">{row.revokedAt?'已撤销':new Date(row.expiresAt).toLocaleString()} · {row.timeZone} · {(row.scopes??[row.scope]).join(' / ')} · 授权 {row.id.slice(-8)}</p></div>
-      {row.revokedAt===null&&<div className="item-actions">{confirm===row.id?<><Button disabled={blocked} variant="destructive" onClick={()=>void action(`${INTEGRATION_CREDENTIALS}/${row.id}/revoke`,{confirmed:true})}>确认撤销</Button><Button disabled={blocked} variant="ghost" onClick={()=>setConfirm(null)}>取消</Button></>:<Button disabled={blocked} variant="ghost" onClick={()=>setConfirm(row.id)}>撤销授权</Button>}
-      <Button disabled={blocked||confirm!==null} variant="ghost" onClick={()=>{if(!consent){setError('轮换前，请先勾选当前账号的授权确认；旧令牌将立即失效。');return;}void action(`${INTEGRATION_CREDENTIALS}/${row.id}/rotate`,{confirmed:true,expiresInDays:Number(days)});}}>轮换令牌</Button></div>}
-    </div>)}
+    {activeRows.map(renderCredential)}
+    {revokedRows.length>0&&<details aria-label="已撤销授权"><summary>查看已撤销授权（{revokedRows.length}）</summary><p className="muted">这些授权已失效，默认收起。保留记录供你核对，不会恢复令牌或重新启用权限。</p>{revokedRows.map(renderCredential)}</details>}
     <details><summary>接入诊断（不含密钥）</summary><p className="meta">{CREDENTIAL_UI_VERSION}</p>{diagnostic&&<p className="meta">{diagnostic.method} · HTTP {diagnostic.httpStatus??'未取得响应'} · {diagnostic.code}</p>}</details>
   </section>;
 }

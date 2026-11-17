@@ -93,6 +93,11 @@ No external UUID service, model, permanent secret or automated write is needed.
 
 ## Samsung / Gemini and ChatGPT
 
+Chinese device setup and current rollout requirements are in
+[`mobile-quickstart-zh.md`](mobile-quickstart-zh.md). Google now documents custom
+MCP connection through Gemini web settings for eligible personal accounts; this
+does not activate AETIVA's still-undeployed remote gateway.
+
 No custom MCP connector is installed or internet gateway available yet. A mobile
 browser can keep using the existing AETIVA PWA normally. Do not distribute machine
 secrets to Gemini/ChatGPT or promise Android Live/system-wake tool support.
