@@ -12,7 +12,7 @@ const generation=crypto.randomUUID(),rows:Array<Record<string,unknown>>=[
   {id:'i2_10000000-0000-4000-8000-000000000001',label:'SYNTHETIC 有效授权',scope:'tasks:create',scopes:['tasks:create'],timeZone:'America/New_York',createdAt:1,expiresAt:Date.now()+86400000,revokedAt:null},
   {id:'i2_10000000-0000-4000-8000-000000000002',label:'SYNTHETIC 已撤销授权',scope:'tasks:create',scopes:['tasks:create'],timeZone:'America/New_York',createdAt:1,expiresAt:Date.now()+86400000,revokedAt:2},
 ];
-const identity=()=>({accountId:'u_'+(account==='A'?'a':'b').repeat(64),namespace:'STAGING-'+namespace,generation,revision:3,initialized:true,stagingProtocol:'aetiva-staging-1',taskWriteVersion:1});
+const identity=()=>({accountId:'u_'+(account==='A'?'a':'b').repeat(64),namespace:'STAGING-'+namespace,generation,revision:3,initialized:true,stagingProtocol:'aetiva-staging-2',taskWriteVersion:2});
 const connection=new StagingConnection({origin,namespace},async(input,init={})=>{
   const path=new URL(String(input)).pathname;
   if(path==='/api/session')return Response.json(identity());

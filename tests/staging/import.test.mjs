@@ -33,9 +33,11 @@ test('SYNTHETIC complete import >504222 bytes: preview has no writes, 93 timers 
  assert.deepEqual(r.body.state.timeTracking,p.s.timeTracking);assert.deepEqual(r.body.state.days,p.s.days);
  assert.deepEqual(r.body.state.growth,p.s.growth);assert.deepEqual(r.body.state.identity,p.s.identity);assert.deepEqual(r.body.state.settings,p.s.settings);
  assert.equal(r.body.state.items.some(x=>x.id==='SYNTHETIC-deleted-mission-1'),false);
- r.body.state.items.forEach((x,n)=>assert.deepEqual({...x,executionRevision:p.s.items[n].executionRevision},p.s.items[n]));
+ const {identifyLegacySteps}=require(path.join(root,'lib/execution-loop.js'));
+ const enriched=await identifyLegacySteps(p.s,session.accountId);
+ r.body.state.items.forEach((x,n)=>assert.deepEqual({...x,executionRevision:p.s.items[n].executionRevision},enriched.items[n]));
  assert.deepEqual(await f.session(SUB_B),b);
- assert.equal((await f.call('/api/state',{method:'PUT',session:p.session,body:{accountId:p.session.accountId,revision:session.revision,taskWriteVersion:1,state:p.s}})).status,409);
+ assert.equal((await f.call('/api/state',{method:'PUT',session:p.session,body:{accountId:p.session.accountId,revision:session.revision,taskWriteVersion:2,state:p.s}})).status,409);
  assert.equal((await preview(f,p.s)).p.body.code,'backup_already_restored');
  // The saved cloud backup is restorable through this same feature, not a JSON download with no recovery route.
  const rollback=await preview(f,p.p.body.backup);assert.equal(rollback.p.status,200);
@@ -78,4 +80,17 @@ test('CAS conflicts, expired previews, active timers, and database failures leav
  assert.equal((await commit(f,p3)).body.code,'preview_expired');
  const running=state();running.timeTracking.sessions.at(-1).end=null;
  assert.throws(()=>backup.restoredState(state(),running),/active_timer/);
+});
+
+test('a pre-upgrade import receipt fences replay of the same legacy file after the writer upgrade',async t=>{
+ const f=await setup(t),legacy=state(),p=await preview(f,legacy);
+ assert.equal(p.p.status,200);
+ // Reconstruct the historic v15 import identifier independently from the new format selector.
+ const digest=await backup.hash(legacy);
+ const id=digest.slice(0,8)+'-'+digest.slice(8,12)+'-4'+digest.slice(13,16)+'-a'+digest.slice(17,20)+'-'+digest.slice(20,32);
+ const payload={format:'aetiva-task-backup-poc',version:1,contract:'v15-taskWriteVersion-1',backupId:id,createdAt:'2000-01-01T00:00:00.000Z',
+   source:{site:'STAGING-'+f.config.namespace,account:p.session.accountId,database:f.config.databaseId,revision:0,generation:id},state:legacy};
+ assert.equal(p.p.body.approval.intent.backupDigest,await backup.hash(payload));
+ assert.equal((await commit(f,p)).status,200);
+ assert.equal((await preview(f,legacy)).p.body.code,'backup_already_restored');
 });

@@ -7,7 +7,7 @@ import {integrationFixture,contracts,createIntegrationClient,createQuickTodo,SUB
 const {INTEGRATION_TASKS:TASKS,INTEGRATION_CREDENTIALS:CREDS,INTEGRATION_VERSION:VERSION}=contracts;
 const task={title:'SYNTHETIC 完成 EC414 HW8',date:'today',estimatedMinutes:120,priority:'high'};
 const receiptKey=()=>crypto.randomUUID();
-const stateBody=s=>({state:s.state,accountId:s.accountId,revision:s.revision,taskWriteVersion:1});
+const stateBody=s=>({state:s.state,accountId:s.accountId,revision:s.revision,taskWriteVersion:2});
 const equalUnrelated=(before,after)=>{assert.deepEqual(after.items.slice(0,before.items.length),before.items);for(const k of ['days','identity','growth','timeTracking','settings'])assert.deepEqual(after[k],before[k],k);};
 
 test('INT default-off routes never touch unprovisioned integration tables',async t=>{

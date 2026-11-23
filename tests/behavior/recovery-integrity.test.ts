@@ -125,7 +125,7 @@ test('003.2 legacy protocol and field omission are rejected without modifying sa
   const {taskWriteVersion: _version, ...legacy} = structuredClone(body);
   delete legacy.state.items[0].recoveryCheckpoint;
   assert.equal((await api.PUT(request(legacy))).status, 409);
-  assert.equal((await api.PUT(request({...legacy, taskWriteVersion: 1}))).status, 400);
+  assert.equal((await api.PUT(request({...legacy, taskWriteVersion: 2}))).status, 400);
   assert.equal(repository.rows.get(A)!.data, original);
 });
 

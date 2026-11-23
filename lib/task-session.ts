@@ -1,3 +1,4 @@
+import {identifyLegacySteps} from './execution-loop';
 import {stateSchema, TASK_WRITE_VERSION, type State} from './life';
 import {userIdSchema} from './behavior/schema';
 
@@ -113,7 +114,9 @@ export class TaskAccountSession {
     }
     if (data.taskWriteVersion !== TASK_WRITE_VERSION) throw new TaskRequestError('服务器版本尚不支持恢复点保护，请稍后重试。', 'client_upgrade_required');
     if (typeof data.revision !== 'number' || !Number.isSafeInteger(data.revision) || data.revision < this.revision || data.revision < 0) throw new TaskRequestError('记录版本无效，未应用响应。');
-    const state = stateSchema.parse(data.state);
+    const state = await identifyLegacySteps(stateSchema.parse(data.state),accountId);
+    this.assert(generation, epoch);
+    if (data.revision < this.revision) throw new TaskRequestError('旧响应已丢弃。','stale_request');
     this.revision = data.revision;
     return {state, revision: data.revision, accountId};
   }

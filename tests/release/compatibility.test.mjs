@@ -60,7 +60,7 @@ test('release: actual legacy serialization is rejected by v15 without a persiste
   const body={state:old.stateSchema.parse(state()),revision:0,accountId:await behavioralAccountId(subject)};
   const response=await api.PUT(request(body));
   assert.equal(response.status,409);assert.equal((await response.json()).code,'client_upgrade_required');
-  assert.equal((await api.PUT(request({...body,taskWriteVersion:1}))).status,400);
+  assert.equal((await api.PUT(request({...body,taskWriteVersion:2}))).status,400);
   assert.deepEqual(repo.raw(),before);
 });
 

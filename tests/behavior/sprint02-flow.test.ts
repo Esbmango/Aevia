@@ -1,3 +1,4 @@
+import {uuid} from './fixtures';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {itemSchema,initialState,completeTodo} from '../../lib/life';
@@ -8,7 +9,7 @@ import {behavioralAccountId} from '../../lib/behavior/account';
 import {USER_A,USER_B} from './fixtures';
 const scope={userId:USER_A,accountEpoch:1};
 test('Sprint02 restored running task requires explicit step selection and never claims a guessed current action',()=>{
-  const task=itemSchema.parse({id:'SYNTHETIC-flow',kind:'todo',title:'SYNTHETIC',execution:'running',subtasks:[{title:'SYNTHETIC same',done:true},{title:'SYNTHETIC same',done:false},{title:'SYNTHETIC third',done:false}]});
+  const task=itemSchema.parse({id:'SYNTHETIC-flow',kind:'todo',title:'SYNTHETIC',execution:'running',subtasks:[{id:uuid(1),title:'SYNTHETIC same',done:true},{id:uuid(2),title:'SYNTHETIC same',done:false},{id:uuid(3),title:'SYNTHETIC third',done:false}]});
   const restored=flowPresentation(task,scope,null);assert.equal(restored.needsSelection,true);assert.equal(restored.active,false);
   const selected=stepCursor(task,scope,2),picked=flowPresentation(task,scope,selected);assert.equal(picked.needsSelection,false);assert.equal(picked.index,2);assert.equal(picked.active,false);
   assert.equal(flowPresentation(task,{...scope,userId:USER_B},selected).needsSelection,true);
@@ -16,7 +17,7 @@ test('Sprint02 restored running task requires explicit step selection and never 
   assert.equal(flowPresentation({...task,execution:'blocked'},scope,null).needsSelection,false);
 });
 test('Sprint02 explicit completion suggests but does not start next step; standalone tasks require no step cursor',()=>{
-  const task=itemSchema.parse({id:'SYNTHETIC-flow',kind:'todo',title:'SYNTHETIC',subtasks:[{title:'SYNTHETIC one',done:false},{title:'SYNTHETIC two',done:false}]});
+  const task=itemSchema.parse({id:'SYNTHETIC-flow',kind:'todo',title:'SYNTHETIC',subtasks:[{id:uuid(4),title:'SYNTHETIC one',done:false},{id:uuid(5),title:'SYNTHETIC two',done:false}]});
   const started=executeStep(task,scope,stepCursor(task,scope),'start');
   const done=executeStep(started,scope,stepCursor(started,scope,0,true),'complete');
   assert.deepEqual(done.subtasks.map(s=>s.done),[true,false]);assert.equal(done.done,false);assert.equal(done.points,0);
@@ -25,11 +26,11 @@ test('Sprint02 explicit completion suggests but does not start next step; standa
 });
 test('Sprint02 task start/flow/pause preserve active timestamp timer, while repeated stale completion cannot duplicate rewards',async()=>{
   const subject='SYNTHETIC-sprint02',accountId=await behavioralAccountId(subject),sc={userId:accountId,accountEpoch:1};
-  const state=initialState(),task=itemSchema.parse({id:'SYNTHETIC-task',kind:'todo',title:'SYNTHETIC',points:9,subtasks:[{title:'SYNTHETIC first',done:false},{title:'SYNTHETIC next',done:false}]});
+  const state=initialState(),task=itemSchema.parse({id:'SYNTHETIC-task',kind:'todo',title:'SYNTHETIC',points:9,subtasks:[{id:uuid(6),title:'SYNTHETIC first',done:false},{id:uuid(7),title:'SYNTHETIC next',done:false}]});
   state.items=[task];const activity=state.timeTracking.activities[0];state.timeTracking.sessions=[{id:'SYNTHETIC-timer',activityId:activity.id,name:activity.name,color:activity.color,start:'2026-11-13T12:00:00.000Z',end:null}];
   const tracking=structuredClone(state.timeTracking);let row={data:JSON.stringify(state),revision:0};
   const api=createTaskStateAPI(async()=>subject,{initialize:async()=>{},read:async()=>structuredClone(row),compareAndSwap:async(_u,r,data)=>{if(r!==row.revision)return false;row={data,revision:r+1};return true;}});
-  const put=(next:typeof state,revision:number)=>api.PUT(new Request('https://synthetic.invalid/api/state',{method:'PUT',body:JSON.stringify({state:next,revision,accountId,taskWriteVersion:1})}));
+  const put=(next:typeof state,revision:number)=>api.PUT(new Request('https://synthetic.invalid/api/state',{method:'PUT',body:JSON.stringify({state:next,revision,accountId,taskWriteVersion:2})}));
   let current=task;
   for(const kind of ['start','complete','start','block'] as const){
     const index=current.subtasks[0].done?1:0;

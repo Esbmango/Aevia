@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {decisionTraceSchema, recoveryHistorySchema} from './decision-schema';
 
 export const EVENT_VERSION = 1 as const;
-export const EVENT_TYPES = ['task_reopened','task_created','task_started','task_completed','task_abandoned','step_generated','step_started','step_completed','step_blocked','step_resumed','intervention_shown','intervention_accepted','intervention_dismissed','task_breakdown_modified'] as const;
+export const EVENT_TYPES = ['task_paused','task_resumed','task_reopened','task_created','task_started','task_completed','task_abandoned','step_generated','step_started','step_completed','step_blocked','step_resumed','intervention_shown','intervention_accepted','intervention_dismissed','task_breakdown_modified'] as const;
 export const INTERVENTIONS = ['gentle_encouragement','direct_action','smaller_step','short_session','break','replanning','neutral_reminder','none'] as const;
 export const userIdSchema = z.string().regex(/^u_[a-f0-9]{64}$/);
 const id = z.string().min(1).max(120).regex(/^[a-zA-Z0-9_:@.-]+$/);
@@ -31,6 +31,7 @@ const fields = {
  taskId:id.optional(),stepId:id.optional(),
  timestamp,
  context:contextSchema.default({}),
+ decisionTraceId:z.string().uuid().optional(),
  interventionId:z.string().uuid().optional(),
  interventionType:z.enum(INTERVENTIONS).optional(),
  modelVersion:version.optional(),policyVersion:version.optional(),
@@ -50,6 +51,20 @@ export const eventSchema=z.object({...fields,schemaVersion:z.literal(EVENT_VERSI
  relationships(value,ctx);
  if(Date.parse(value.timestamp)>Date.parse(value.recordedAt))ctx.addIssue({code:'custom',message:'Event cannot occur after ingestion'});
 });
+/** Stricter contract for prospective execution-loop observations. Historical events stay readable. */
+const executionObservationTypes = new Set<EventInput['type']>([
+ 'task_started','task_paused','task_resumed','step_completed','task_completed',
+ 'intervention_shown','intervention_accepted','intervention_dismissed',
+]);
+export const executionObservationSchema = eventSchema.superRefine((event,ctx)=>{
+ if (!executionObservationTypes.has(event.type) || !event.taskId || !event.observation)
+   ctx.addIssue({code:'custom',message:'Scoped execution observation required'});
+ if (event.type==='step_completed' && !z.string().uuid().safeParse(event.stepId).success)
+   ctx.addIssue({code:'custom',message:'Persistent step identity required'});
+ if (event.type.startsWith('intervention_') && (!event.decisionTraceId || event.decisionTraceId!==event.interventionId))
+   ctx.addIssue({code:'custom',message:'Validated intervention decision reference required'});
+});
+
 export const preferencesSchema=z.object({
  collectionEnabled:z.boolean().default(false),
  interventionsEnabled:z.boolean().default(false),

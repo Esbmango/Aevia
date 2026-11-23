@@ -1,3 +1,4 @@
+import {uuid} from './fixtures';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {itemSchema,initialState,TASK_WRITE_VERSION} from '../../lib/life';
@@ -10,7 +11,7 @@ import {behavioralAccountId} from '../../lib/behavior/account';
 import {USER_A,USER_B} from './fixtures';
 const scope={userId:USER_A,accountEpoch:1};
 const task=()=>saveRecoveryPoint(itemSchema.parse({id:'SYNTHETIC-flow',title:'SYNTHETIC Python 编程任务',kind:'todo',execution:'blocked',points:9,
-  subtasks:[{title:'SYNTHETIC 同名步骤',done:true},{title:'SYNTHETIC 同名步骤',done:false},{title:'SYNTHETIC 最后一步',done:false}]}),
+  subtasks:[{id:uuid(1),title:'SYNTHETIC 同名步骤',done:true},{id:uuid(2),title:'SYNTHETIC 同名步骤',done:false},{id:uuid(3),title:'SYNTHETIC 最后一步',done:false}]}),
   {doneSummary:'SYNTHETIC saved progress',blockingReason:'SYNTHETIC saved blocker',nextPhysicalAction:'SYNTHETIC 写下函数输入'},crypto.randomUUID(),new Date().toISOString());
 async function proposal(kind:'step'|'recovery'='step'){
   const source=task(),cursor=stepCursor(source,scope),derived=refinementTask(cursor,kind),preview=await generateBreakdownPreview(derived,scope,undefined,undefined,{scopedAction:refinementAction(cursor,kind)}),candidate=preview.candidates[0];
@@ -24,7 +25,7 @@ test('004.4 recommends first unfinished position without matching duplicate titl
 test('004.4 explicit start uses Task Core and never completes or credits work',()=>{
   const source=task(),started=executeStep(source,scope,stepCursor(source,scope),'start');
   assert.equal(started.execution,'running');assert.equal(started.executionRevision,source.executionRevision+1);
-  assert.deepEqual({...started,execution:source.execution,executionRevision:source.executionRevision},source);assert.ok(validExecutionUpdate(source,started));
+  const {executionClock,...rest}=started;assert.equal(executionClock?.currentStepId,source.subtasks[1].id);assert.deepEqual({...rest,execution:source.execution,executionRevision:source.executionRevision},source);assert.ok(validExecutionUpdate(source,started));
 });
 test('004.4 complete requires explicit active step; Continue suggests but never starts/completes next task',()=>{
   const source=task();assert.throws(()=>executeStep(source,scope,stepCursor(source,scope),'complete'));

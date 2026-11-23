@@ -5,7 +5,7 @@ import {STAGING_BODY_BYTES} from './staging-capacity';
 import {INTEGRATION_CREDENTIALS,isIntegrationPath} from './integrations/contracts';
 export {STAGING_BODY_BYTES} from './staging-capacity';
 
-export const STAGING_PROTOCOL = 'aetiva-staging-1';
+export const STAGING_PROTOCOL = 'aetiva-staging-2';
 const sessionSchema = z.object({
   accountId:userIdSchema, namespace:z.string().refine(s=>s.startsWith('STAGING-')&&z.string().uuid().safeParse(s.slice(8)).success), generation:z.string().uuid(),
   revision:z.number().int().nonnegative().safe().nullable(), initialized:z.boolean(),

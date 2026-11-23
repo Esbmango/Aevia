@@ -1,3 +1,4 @@
+import {newStep,reconcilePlan} from './execution-loop';
 import {z} from 'zod';
 import {itemSchema,type Item} from './life';
 import {digest} from './behavior/audit';
@@ -28,9 +29,10 @@ export class LocalRulesGenerator implements CandidateGenerator {
     return GRANULARITIES.map(granularity=>({granularity,steps:contextSteps(context.taskContext,granularity)}));
   }
 }
+const protectedSteps=(task:Item)=>task.subtasks.filter(step=>step.done || (step.id && step.id===task.executionClock?.currentStepId));
 const sameScope=(a:DecompositionScope,b:DecompositionScope)=>a.userId===b.userId&&a.accountEpoch===b.accountEpoch;
-export const sameDecompositionTask=(a:Item,b:Item)=>JSON.stringify(a)===JSON.stringify(b);
-const eligible=(task:Item)=>task.kind==='todo'&&!task.done&&!!task.title.trim();
+export const sameDecompositionTask=(a:Item,b:Item)=>JSON.stringify(itemSchema.parse(a))===JSON.stringify(itemSchema.parse(b));
+const eligible=(task:Item)=>task.kind==='todo'&&!task.done&&task.execution!=='cancelled'&&!!task.title.trim();
 export interface BreakdownPreview {
   source:Item;scope:DecompositionScope;sourceDigest:string;template:TaskType;
   context:ResolvedTaskContext;contextDigest:string;
@@ -64,7 +66,7 @@ export async function generateBreakdownPreview(task:Item,scope:DecompositionScop
   } catch {
     used='rules_fallback';candidates=expected;
   } finally {clearTimeout(timer);controller.abort();}
-  const completed=new Set(source.subtasks.filter(s=>s.done).map(s=>normalized(s.title)));
+  const completed=new Set(protectedSteps(source).map(s=>normalized(s.title)));
   // Replanning offers only remaining template steps; never ask users to redo a saved completion.
   candidates=validateCandidates(candidates.map(c=>({...c,steps:c.steps.filter(s=>!completed.has(normalized(s)))})));
   return {source,scope:{...scope},sourceDigest:await digest(source),template,context,contextDigest:await digest(context),candidates,selected:localSelector.select(candidates),generator:used};
@@ -94,8 +96,8 @@ function assertPreview(preview:BreakdownPreview,task:Item,scope:DecompositionSco
 export async function createDecompositionTrace(preview:BreakdownPreview,candidate:BreakdownCandidate,task:Item,scope:DecompositionScope,decisionId:string,timestamp:string):Promise<DecompositionTrace> {
   assertPreview(preview,task,scope);const plan=candidateSchema.parse(candidate);
   const context=resolveTaskContext(task.title,preview.context.input);
-  if(preview.sourceDigest!==await digest(task)||preview.template!==context.type||preview.contextDigest!==await digest(context)||JSON.stringify(context)!==JSON.stringify(preview.context))throw Error('来源校验失败');
-  const completed=task.subtasks.filter(s=>s.done);
+  if(preview.sourceDigest!==await digest(itemSchema.parse(task))||preview.template!==context.type||preview.contextDigest!==await digest(context)||JSON.stringify(context)!==JSON.stringify(preview.context))throw Error('来源校验失败');
+  const completed=protectedSteps(task);
   if(completed.length+plan.steps.length>100||plan.steps.some(s=>completed.some(done=>normalized(done.title)===normalized(s))))throw Error('请保留已完成步骤，避免重复或超过 100 个子任务');
   const original=contextSteps(context,plan.granularity).filter(s=>!completed.some(done=>normalized(done.title)===normalized(s)));
   const edited=JSON.stringify(plan.steps)!==JSON.stringify(original);
@@ -103,7 +105,7 @@ export async function createDecompositionTrace(preview:BreakdownPreview,candidat
     featureSchemaVersion:'decomposition-features-v2',scope:{...scope,taskId:task.id,cycleId:task.executionCycle||task.id,taskRevision:task.executionRevision},
     authorization:{mode:'explicit_task_request',behaviorHistoryUsed:false,persisted:false},
     provenance:{source:'ordinary_task',digest:preview.sourceDigest,contextDigest:preview.contextDigest,windowStart:timestamp,windowEnd:timestamp,generator:preview.generator},
-    featureInputs:{template:context.type,suggestedType:context.suggestedType,classification:context.classification,timeScope:context.timeScope,strategy:context.strategy,outcomeProvided:!!context.input.expectedOutcome,blockerProvided:!!context.input.blocker,completedSteps:completed.length,edited,selection:plan.granularity},
+    featureInputs:{template:context.type,suggestedType:context.suggestedType,classification:context.classification,timeScope:context.timeScope,strategy:context.strategy,outcomeProvided:!!context.input.expectedOutcome,blockerProvided:!!context.input.blocker,completedSteps:task.subtasks.filter(step=>step.done).length,edited,selection:plan.granularity},
     missingFeatures:['validated_personalized_model'],excludedFeatures:['behavioral_history','checkpoint_prose','raw_task_text_in_audit'],
     output:{granularity:plan.granularity,stepCount:plan.steps.length,planDigest:await digest(plan)},reliability:{status:'not_applicable',calibration:'not_applicable'},
     explanation:{code:edited?'edited_by_user':'local_template',text:contextExplanation(context,edited)},
@@ -123,7 +125,7 @@ export async function applyApprovedPlan(task:Item,scope:DecompositionScope,previ
   const valid=await validateDecompositionTrace(trace,preview,candidate,task,scope,now);
   if(!valid)throw Error('方案依据已失效，原任务未修改，请重新预览');
   const plan=candidateSchema.parse(candidate);
-  const updated={...task,subtasks:[...task.subtasks.filter(s=>s.done).map(s=>({...s})),...plan.steps.map(title=>({title,done:false}))],executionRevision:task.executionRevision+1};
+  const updated=reconcilePlan({...task,subtasks:[...protectedSteps(task).map(s=>({...s})),...plan.steps.map(newStep)],executionRevision:task.executionRevision+1});
   return {task:updated,undo:{scope:{...scope},before:structuredClone(task),applied:structuredClone(updated),decisionId:valid.decisionId,granularity:valid.output.granularity,policyVersion:valid.version}};
 }
 /** Session-only undo. Any subsequent mutation invalidates the exact applied snapshot. */
@@ -131,5 +133,5 @@ export function undoApprovedPlan(task:Item,scope:DecompositionScope,receipt:Plan
   const {before,applied}=receipt;
   if(!eligible(task)||!sameScope(scope,receipt.scope)||before.id!==task.id||
     !sameDecompositionTask(task,applied))throw Error('任务、版本或执行进度已变化，不能撤销；请手动调整步骤');
-  return {...task,subtasks:before.subtasks.map(s=>({...s})),executionRevision:task.executionRevision+1};
+  return {...before,executionRevision:task.executionRevision+1};
 }

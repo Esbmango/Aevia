@@ -13,7 +13,7 @@ import {NOW,USER_A,USER_B,uuid,iso} from './fixtures';
 const scope={userId:USER_A,accountEpoch:1};
 function task(title='SYNTHETIC Python 作业'){
   return saveRecoveryPoint(itemSchema.parse({id:'SYNTHETIC-context',kind:'todo',title,points:8,execution:'blocked',
-    subtasks:[{title:'SYNTHETIC 已完成记录',done:true},{title:'SYNTHETIC 原计划',done:false}]}),
+    subtasks:[{id:uuid(1),title:'SYNTHETIC 已完成记录',done:true},{id:uuid(2),title:'SYNTHETIC 原计划',done:false}]}),
     {doneSummary:'SYNTHETIC private progress',blockingReason:'SYNTHETIC private recovery blocker',nextPhysicalAction:'SYNTHETIC private recovery next'},uuid(950),iso());
 }
 async function fixture(input:TaskContextInput={},title?:string){

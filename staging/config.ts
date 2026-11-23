@@ -8,5 +8,5 @@ export const stagingConfigSchema=z.object({
   access:accessConfigSchema,
 }).strict().refine(c=>new URL(c.origin).hostname.startsWith(c.environment+'.'),'origin_must_match_test_worker');
 export type StagingConfig=z.infer<typeof stagingConfigSchema>;
-export const STAGING_PROTOCOL='aetiva-staging-1';
+export const STAGING_PROTOCOL='aetiva-staging-2';
 export {STAGING_BODY_BYTES as MAX_BODY_BYTES} from '../lib/staging-capacity';

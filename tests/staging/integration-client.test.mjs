@@ -6,7 +6,7 @@ import path from 'node:path';
 const {StagingConnection}=createRequire(import.meta.url)(path.join(process.env.AETIVA_STAGING_MODULES,'lib/staging-connection.js'));
 const namespace='30000000-0000-4000-8000-000000000001',origin='https://aetiva-staging.synthetic.workers.dev',credentials='/api/integrations/v1/credentials';
 function fixture(){
-  const remote={accountId:'u_'+'a'.repeat(64),generation:crypto.randomUUID(),revision:3,initialized:true,namespace:'STAGING-'+namespace,taskWriteVersion:1,stagingProtocol:'aetiva-staging-1'};
+  const remote={accountId:'u_'+'a'.repeat(64),generation:crypto.randomUUID(),revision:3,initialized:true,namespace:'STAGING-'+namespace,taskWriteVersion:2,stagingProtocol:'aetiva-staging-2'};
   const calls=[];let pending=null,badScope=false,responseOverride=null;
   const network=async(url,init)=>{
     if(url.endsWith('/api/session'))return Response.json({...remote});

@@ -71,7 +71,7 @@ export const recoveryDecisionTraceSchema = decisionTraceSchema.pick({
   }).strict(),
   // Presence flags are rule inputs, not semantic or psychological interpretations of prose.
   featureInputs: z.object({
-    isTask: z.boolean(), execution: z.enum(['ready', 'running', 'blocked']), completed: z.boolean(),
+    isTask: z.boolean(), execution: z.enum(['ready', 'running', 'blocked', 'cancelled']), completed: z.boolean(),
     checkpointStatus: z.enum(['none', 'current', 'stale']), hasProgress: z.boolean(), hasBlocker: z.boolean(), hasNextAction: z.boolean(),
   }).strict(),
   missingFeatures: z.array(z.enum(['saved_checkpoint', 'saved_progress', 'saved_blocker', 'saved_next_action'])).max(4),

@@ -6,6 +6,7 @@ import {RecoveryService} from '../lib/recovery-poc/service';
 import {exactState,revision,uuid} from '../lib/recovery-poc/backup';
 import {behavioralAccountId} from '../lib/behavior/account';
 import {createTaskStateAPI} from '../lib/task-state-api';
+import {identifyLegacySteps} from '../lib/execution-loop';
 import {initialState,TASK_WRITE_VERSION} from '../lib/life';
 import {activitySchema,startSession,stopSession} from '../lib/time';
 import type {Database} from '../lib/recovery-poc/repository';
@@ -35,7 +36,7 @@ const timerCommand=z.discriminatedUnion('action',[
 const noStore={'Cache-Control':'private, no-store, max-age=0',Vary:'Cookie, Cf-Access-Jwt-Assertion','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 function json(value:unknown,status=200){return Response.json(value,{status,headers:noStore});}
 const conflicts=new Set(['restore_conflict','backup_already_restored','preview_expired','preview_state_changed','recovery_generation_required','active_timer_requires_resolution']);
-const invalid=new Set(['export_consent_required','restore_confirmation_required','invalid_preview','preview_backup_changed','integrity_failed','future_backup','unsupported_state_fields','invalid_task_reference','invalid_history_reference','invalid_timer_reference','invalid_growth_reference','backup_confirmation_required','invalid_json']);
+const invalid=new Set(['export_consent_required','restore_confirmation_required','invalid_preview','preview_backup_changed','integrity_failed','future_backup','unsupported_state_fields','invalid_execution_checkpoint','invalid_task_reference','invalid_history_reference','invalid_timer_reference','invalid_growth_reference','backup_confirmation_required','invalid_json']);
 const forbidden=new Set(['backup_owner_mismatch','preview_target_mismatch','account_changed','account_not_allowed','auth_required']);
 function safeError(e:unknown){
   if(e instanceof BoundaryError)return json({code:e.code},e.status);
@@ -91,7 +92,7 @@ export function createStagingHandler(config:StagingConfig,db:Database,auth:Acces
       if(request.headers.get('X-Aetiva-Generation')!==generation)throw new BoundaryError('recovery_generation_required',409);
       uuid.parse(generation);
       if(request.method==='GET'){
-        const row=await snapshot();return json({...meta(row),state:exactState(JSON.parse(row.data))}); // No implicit initialization.
+        const row=await snapshot();return json({...meta(row),state:await identifyLegacySteps(exactState(JSON.parse(row.data)),accountId)}); // No implicit initialization.
       }
       let raw:unknown;try{raw=JSON.parse(await boundedText(request,MAX_BODY_BYTES));}catch(e){if(e instanceof BoundaryError)throw e;throw new BoundaryError('invalid_request',400);}
       if(!raw||typeof raw!=='object'||!('accountId' in raw)||raw.accountId!==accountId)throw new BoundaryError('account_changed',409);
@@ -158,7 +159,7 @@ export function createStagingHandler(config:StagingConfig,db:Database,auth:Acces
       if(url.pathname==='/api/backup/preview'){
         const body=z.object({...base,backup:z.unknown()}).strict().parse(raw);backupCapacity(body.backup);
         const preview=await service.preview(body.backup);
-        stateCapacity(preview.after);
+        stateCapacity(await identifyLegacySteps(preview.after,accountId));
         if(preview.intent.target.generation!==generation||preview.intent.target.revision!==row.revision)throw new BoundaryError('revision_conflict',409);
         return json(preview);
       }

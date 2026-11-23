@@ -20,7 +20,7 @@ test('003-02: legacy tasks have no fabricated checkpoint; saved text survives st
   assert.equal(ready().recoveryCheckpoint, null);
   const state = initialState(); state.items.push(saved());
   const restored = stateSchema.parse(JSON.parse(JSON.stringify(state))).items.at(-1)!;
-  assert.deepEqual(restored, saved());
+  assert.deepEqual(restored, state.items.at(-1));
   assert.equal(recoveryStatus(restored), 'current');
   assert.equal(restored.recoveryCheckpoint?.source, 'user');
   assert.equal(restored.recoveryCheckpoint?.blockingReason, '');
@@ -28,10 +28,10 @@ test('003-02: legacy tasks have no fabricated checkpoint; saved text survives st
 });
 
 test('003-01/07: recovery and resume work without a vault, tracking or model dependency', () => {
-  const task = blocked(), updated = saveRecoveryPoint(task, content, uuid(300), iso());
+  const task = blocked(), before = structuredClone(task), updated = saveRecoveryPoint(task, content, uuid(300), iso());
   const resumed = transitionTask(updated, 'resume')!;
   assert.equal(resumed.execution, 'running');
-  assert.deepEqual(task, blocked(), 'saving must not mutate the authoritative task');
+  assert.deepEqual(task, before, 'saving must not mutate the authoritative task');
   assert.deepEqual(resumed.subtasks, task.subtasks);
   assert.equal(resumed.points, task.points); assert.equal(resumed.done, false);
 });
@@ -90,7 +90,7 @@ test('003-06/04: consented resume events are replay-safe, account scoped and con
   const snapshot = value(await store.read());
   const lease = {userId: USER_A, consentRevision: snapshot.consentRevision, dataEpoch: snapshot.dataEpoch};
   const task = saved(), events = await taskActionEvents(receipt(task, transitionTask(task, 'resume')!));
-  assert.deepEqual(events.map(event => event.type), ['step_resumed']);
+  assert.deepEqual(events.map(event => event.type), ['task_resumed']);
   assert.ok(!JSON.stringify(events).includes('SYNTHETIC'));
   assert.ok(!JSON.stringify(events).includes('recoveryCheckpoint'));
   assert.equal((await store.recordAction(events, {...lease, userId: USER_B})).ok, false);

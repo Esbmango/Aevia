@@ -1,3 +1,4 @@
+import {identifyLegacySteps,validExecutionState} from './execution-loop';
 import {behavioralAccountId} from './behavior/account';
 import {initialState, stateSchema, TASK_WRITE_VERSION} from './life';
 
@@ -20,7 +21,8 @@ export function createTaskStateAPI(identity: () => Promise<string | null>, repos
         await repository.initialize(subject, JSON.stringify(initialState()));
         const row = await repository.read(subject);
         if (!row) throw new Error('unavailable');
-        return json({state: stateSchema.parse(JSON.parse(row.data)), revision: row.revision, accountId: await behavioralAccountId(subject), taskWriteVersion: TASK_WRITE_VERSION});
+        const accountId = await behavioralAccountId(subject);
+        return json({state: await identifyLegacySteps(stateSchema.parse(JSON.parse(row.data)),accountId), revision: row.revision, accountId, taskWriteVersion: TASK_WRITE_VERSION});
       } catch {return json({code: 'unavailable', error: '暂时无法读取记录，请稍后重试。'}, 503);}
     },
     async PUT(request: Request) {
@@ -46,6 +48,7 @@ export function createTaskStateAPI(identity: () => Promise<string | null>, repos
         const parsed = stateSchema.safeParse(body.state);
         if (!parsed.success) return json({code: 'invalid_state', error: '请检查输入内容和数值范围。'}, 400);
         const state = parsed.data;
+        if (!validExecutionState(state)) return json({code:"invalid_execution_checkpoint"},400);
         if (new Set(state.items.map(item => item.id)).size !== state.items.length || state.items.some(item =>
           item.recoveryCheckpoint && (item.kind !== 'todo' || item.recoveryCheckpoint.taskId !== item.id))) {
           return json({code: 'invalid_state', error: '任务标识或恢复点引用无效。'}, 400);
@@ -53,9 +56,29 @@ export function createTaskStateAPI(identity: () => Promise<string | null>, repos
         const previous = await repository.read(subject);
         if (!previous || previous.revision !== body.revision) return conflict();
         // Timer commands have their own transactional endpoint. Do not replay a stale timer snapshot.
-        state.timeTracking = stateSchema.parse(JSON.parse(previous.data)).timeTracking;
-        if (!await repository.compareAndSwap(subject, body.revision, JSON.stringify(state))) return conflict();
-        return json({state, revision: body.revision + 1, accountId, taskWriteVersion: TASK_WRITE_VERSION});
+        const stored = stateSchema.parse(JSON.parse(previous.data));
+        // Old stored JSON may pass unchanged through a trusted integration. A v2 plan edit
+        // must send IDs: never infer identity after a rearrangement or from a title.
+        const oldItems = new Map(stored.items.map(t => [t.id,t]));
+        for (const item of state.items) {
+          const old = oldItems.get(item.id);
+          const reopened = old?.done && !item.done && item.execution === 'ready' && item.executionCycle && item.executionCycle !== old.executionCycle;
+          if (old?.executionClock && !item.executionClock && !reopened) return json({code:'execution_checkpoint_required'},400);
+          if (old?.executionClock) {
+            const changed = old.done !== item.done || old.execution !== item.execution ||
+              old.executionCycle !== item.executionCycle || JSON.stringify(old.executionClock) !== JSON.stringify(item.executionClock) ||
+              JSON.stringify(old.subtasks) !== JSON.stringify(item.subtasks);
+            if (item.executionRevision < old.executionRevision || (changed && item.executionRevision === old.executionRevision))
+              return conflict();
+          }
+          if (!item.subtasks.some(s => !s.id)) continue;
+          if (old && JSON.stringify(old.subtasks) !== JSON.stringify(item.subtasks))
+            return json({code:'step_ids_required'},400);
+        }
+        state.timeTracking = stored.timeTracking;
+        const next = await identifyLegacySteps(state,accountId);
+        if (!await repository.compareAndSwap(subject, body.revision, JSON.stringify(next))) return conflict();
+        return json({state:next, revision: body.revision + 1, accountId, taskWriteVersion: TASK_WRITE_VERSION});
       } catch {
         // Storage exceptions may contain SQL bindings. Never log task/recovery prose.
         return json({code: 'unavailable', error: '保存未确认，请保留输入并重试；如发生版本冲突，请重新读取。'}, 503);

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import type {Item} from '@/lib/life';
+import {cancelTask,setStepDone,getRecoveryCheckpoint} from '@/lib/execution-loop';
 import {transitionTask} from '@/lib/behavior/lifecycle';
 import type {RestartHint} from '@/lib/restart-navigation';
 import {recoveryStatus} from '@/lib/task-recovery';
@@ -22,6 +23,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
   useEffect(()=>{generation.current++;pending.current=false;setWorking(false);setCursor(null);setRefining(null);setUndo(null);setReference(null);setResumedFrom(null);setError('');setNotice('');setEditRequest(0);setRecoveryOpen(false);return()=>{generation.current++;};},[scopeKey]);
   const {selected,index,active,needsSelection}=flowPresentation(task,scope,cursor);
   const blocked=busy||working;
+  const checkpoint=getRecoveryCheckpoint(task);
   const restored=task.execution==='running'&&resumedFrom?.revision===task.executionRevision&&task.recoveryCheckpoint?.id===resumedFrom.id&&task.recoveryCheckpoint.savedAt===resumedFrom.savedAt?task.recoveryCheckpoint.nextPhysicalAction:null;
   const current=(at:number)=>generation.current===at&&live.current.key===scopeKey;
   async function write(updated:Item,after:()=>void,revision?:Revision){
@@ -36,7 +38,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
     if(blocked||pending.current)return;
     try{
       const chosen=selected??stepCursor(task,scope,index);
-      const updated=executeStep(task,scope,chosen,kind==='stuck'||kind==='pause'?'block':kind);
+      const updated=executeStep(task,scope,chosen,kind==='pause'?'block':kind);
       await write(updated,()=>{
         setUndo(null);setReference(null);setResumedFrom(null);
         if(kind==='complete'){const next=nextStepIndex(updated,index);setCursor(next<0?null:stepCursor(updated,scope,next));setNotice(next<0?'所有步骤已标记完成。任务本身仍由你单独确认完成。':'这一步已完成。下一步可开始、跳过或调整；任务没有自动完成。');}
@@ -74,8 +76,10 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
     catch(error){refinementError=error instanceof Error?error.message:'无法生成，请手动调整原行动';}
   }
   return <section className="adaptive-execution" aria-label={'执行 · '+task.title} aria-busy={working}>
-    {!task.done&&<>
+    {checkpoint.status==='cancelled'&&<p>任务已取消，已有步骤进度已保留。</p>}
+    {!task.done&&checkpoint.status!=='cancelled'&&<>
       <p className="meta">{task.execution==='running'?'进行中':task.execution==='blocked'?'已暂停 / 受阻':'尚未开始'} · 无自动完成或催促</p>
+      {handwritten&&<p className="meta">你记录的下一步：{checkpoint.suggestedNextAction}</p>}
       {localHint&&!selected&&<div className="restart-navigation" role="region" aria-label="本机上次选择">
         {handwritten&&<p className="meta">你手写的恢复点优先。<Button variant="ghost" disabled={blocked} onClick={()=>setRecoveryOpen(true)}>先查看手写下一步</Button></p>}
         <details open={!handwritten}><summary>上次选择的步骤 · {localHint.stepIndex+1}</summary>
@@ -87,7 +91,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
       </div>}
       {restartSaving&&<p className="meta" role="status">本机位置提示正在校验，尚未保存；此时刷新可能需要手动重选。任务状态与此独立。</p>}
       {localHint&&selected&&localHint.stepIndex===selected.index&&!restartSaving&&<details><summary>本机位置提示 · 已保存（24 小时）</summary><p className="meta">只保存位置引用和摘要，不含正文；本机存储未加密，不进入 Vault 或训练，也不会跨设备同步。</p><Button variant="ghost" onClick={()=>onDismissNavigation?.(localHint)}>清除本机提示</Button></details>}
-      {restartUnavailable&&<p className="meta">本机位置提示不可用，任务功能照常；刷新后请手动重选。</p>}
+      {restartUnavailable&&!task.executionClock?.currentStepId&&<p className="meta">本机位置提示不可用，任务功能照常；刷新后请手动重选。</p>}
       {restored&&<><h4>本轮恢复行动 · 你保存的下一步</h4><p className="execution-next">{restored}</p><p className="meta">已按你的选择继续。不会据此猜测或完成某个子步骤；下方可选择对应行动。</p></>}
       {index>=0?<>
         <h4>{needsSelection?'请选择本轮行动':active?'当前步骤':'下一步'} · {index+1}</h4><p className="execution-next">{task.subtasks[index].title}</p>
@@ -114,8 +118,8 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
           {task.execution==='running'&&<Button variant="ghost" disabled={blocked} onClick={()=>void globalAction('block',true)}>暂停 / 保存恢复点</Button>}
         </div>
       </>}
-      {task.subtasks.length>0&&<details><summary>完整计划 · {task.subtasks.filter(s=>s.done).length}/{task.subtasks.length}</summary><ol className="execution-plan">{task.subtasks.map((step,i)=><li key={i}>
-        <label><input type="checkbox" checked={step.done} disabled={blocked} aria-label={'步骤完成状态 '+(i+1)} onChange={e=>{const done=e.target.checked;void write({...task,subtasks:task.subtasks.map((s,j)=>j===i?{...s,done}:{...s}),executionRevision:task.executionRevision+1},()=>{setCursor(null);setUndo(null);setNotice('已按你的明确操作更新这一步；未改变任务或积分。');});}}/>{step.title}</label>
+      {task.subtasks.length>0&&<details><summary>完整计划 · {task.subtasks.filter(s=>s.done).length}/{task.subtasks.length}</summary><ol className="execution-plan">{task.subtasks.map((step,i)=><li key={step.id}>
+        <label><input type="checkbox" checked={step.done} disabled={blocked||!step.id} aria-label={'步骤完成状态 '+(i+1)} onChange={e=>{const done=e.target.checked;void write(setStepDone(task,step.id!,done),()=>{setCursor(null);setUndo(null);setNotice('已按你的明确操作更新这一步；未改变任务或积分。');});}}/>{step.title}</label>
         {!step.done&&<Button variant="ghost" disabled={blocked||!!refining} onClick={()=>choose(i)}>选择第 {i+1} 步</Button>}
       </li>)}</ol></details>}
       {refining&&<div className="step-refinement" role="region" aria-label="当前行动细化">
@@ -135,6 +139,9 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
       </div>}
       {undo&&<Button variant="ghost" disabled={blocked||!!refining} onClick={()=>{try{const result=undoRefinement(task,scope,undo);void write(result,()=>{setUndo(null);setReference(null);setCursor(null);setNotice('已撤销局部细化。');});}catch(e){setError(e instanceof Error?e.message:'任务已变化');}}}>撤销局部细化</Button>}
       {reference&&<details><summary>局部调整的来源引用（仅内存）</summary><pre>{JSON.stringify(reference,null,2)}</pre></details>}
+      <details><summary>任务状态</summary><Button variant="ghost" disabled={blocked} onClick={()=>{
+        if(window.confirm('取消这项任务？已有步骤与恢复点会保留。'))void write(cancelTask(task),()=>setCursor(null));
+      }}>取消任务</Button></details>
     </>}
     {task.done&&task.subtasks.length>0&&<details><summary>已保存的完整计划</summary><ol>{task.subtasks.map((s,i)=><li key={i}>{s.done?'✓ ':''}{s.title}</li>)}</ol></details>}
     <details className="flow-recovery" open={recoveryOpen} onToggle={event=>setRecoveryOpen(event.currentTarget.open)}>

@@ -46,7 +46,7 @@ export async function fixture(t,overrides={}){
   }
   const session=async(subject=SUB_A)=>(await call('/api/session',{subject})).body;
   async function initialize(subject=SUB_A){const s=await session(subject);return call('/api/state/initialize',{subject,method:'POST',session:s,body:{accountId:s.accountId,revision:null,confirmed:true}});}
-  async function seed(subject=SUB_A){await initialize(subject);const s=await session(subject);return call('/api/state',{subject,method:'PUT',session:s,body:{accountId:s.accountId,revision:s.revision,taskWriteVersion:1,state:taskState('SYNTHETIC staging')}});}
+  async function seed(subject=SUB_A){await initialize(subject);const s=await session(subject);return call('/api/state',{subject,method:'PUT',session:s,body:{accountId:s.accountId,revision:s.revision,taskWriteVersion:2,state:taskState('SYNTHETIC staging')}});}
   t.after(()=>{db.close();rmSync(directory,{recursive:true,force:true});});
   return {config,db,directory,identities,clock,network,transport,auth,key,handle,call,session,initialize,seed};
 }

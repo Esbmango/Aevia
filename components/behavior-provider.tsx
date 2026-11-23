@@ -4,7 +4,7 @@ import {BehavioralSession,eraseCurrentBehavioralVault} from '@/lib/behavior/brow
 import {type Snapshot} from '@/lib/behavior/schema';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 import {type Result} from '@/lib/behavior/store';
-import {taskActionEvents, type ActionLease, type TaskReceipt} from '@/lib/behavior/lifecycle';
+import {committedActionId,taskActionEvents, type ActionLease, type TaskReceipt} from '@/lib/behavior/lifecycle';
 import {type RecoveryDecisionTrace, type RecoveryHistory} from '@/lib/behavior/decision-schema';
 import {recoveryHistoryAllowed, type RecoveryLease, type RecoverySource} from '@/lib/behavior/recovery-history';
 import {type RecoveryContext} from '@/lib/recovery-policy';
@@ -70,10 +70,11 @@ function useController(transport?:typeof fetch) {
     if (!snapshot || snapshot.userId !== userId || !snapshot.preferences.collectionEnabled) return null;
     return {session,lease:{userId,consentRevision:snapshot.consentRevision,dataEpoch:snapshot.dataEpoch}};
   }
-  async function record(receipt: TaskReceipt, ticket: Awaited<ReturnType<typeof capture>>) {
+  async function record(receipt: Omit<TaskReceipt,'actionId'>, ticket: Awaited<ReturnType<typeof capture>>, revision: number) {
     if (!ticket || active.current !== ticket.session || receipt.userId !== ticket.lease.userId || document.hidden) return;
     try {
-      const inputs = await taskActionEvents(receipt);
+      const actionId = await committedActionId(receipt.userId,revision,receipt.after.id);
+      const inputs = await taskActionEvents({...receipt,actionId});
       if (!inputs.length) return;
       unwrap(await ticket.session.run(store => store.recordAction(inputs,ticket.lease)));
       const next = unwrap(await ticket.session.run(store => store.read()));

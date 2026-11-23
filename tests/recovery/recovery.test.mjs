@@ -106,7 +106,7 @@ test('actual v15 state API rejects legacy writes and cross-account bodies; recov
   const f=await setup(t),r=await f.target.read(A),api=await f.target.stateAPI(f.identity,r.generation),body=await apiBody(f.target);
   const legacy=clone(body);delete legacy.taskWriteVersion;delete legacy.state.items[0].recoveryCheckpoint;
   assert.equal((await api.PUT(request(legacy))).status,409);
-  assert.equal((await api.PUT(request({...legacy,taskWriteVersion:1}))).status,400);
+  assert.equal((await api.PUT(request({...legacy,taskWriteVersion:2}))).status,400);
   assert.equal((await api.PUT(request(await apiBody(f.target,B)))).status,409);
   await assert.rejects(f.target.stateAPI(f.identity,undefined),/recovery_generation_required/);
   assert.deepEqual(await f.target.read(A),r);

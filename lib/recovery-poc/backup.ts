@@ -1,5 +1,6 @@
 /** Release-003.1 POC only. Not imported by application routes. No Vault payloads. */
 import {z} from 'zod';
+import {validExecutionState} from '../execution-loop';
 import {stateSchema,type State} from '../life';
 
 const limit=2_000_000;
@@ -20,18 +21,26 @@ export function exactState(raw:unknown):State {
   // Normal schemas insert defaults/strip unknown fields. A restore must never do that silently.
   if(encoder.encode(canonical(raw)).length>limit)throw Error('backup_too_large');
   const state=stateSchema.parse(raw);
+  if(!validExecutionState(state))throw Error('invalid_execution_checkpoint');
   if(canonical(state)!==canonical(raw))throw Error('unsupported_state_fields');
   if(new Set(state.items.map(t=>t.id)).size!==state.items.length||state.items.some(t=>t.recoveryCheckpoint&&(t.kind!=='todo'||t.recoveryCheckpoint.taskId!==t.id)))throw Error('invalid_task_reference');
   return state;
 }
 const payloadSchema=z.object({format:z.literal('aetiva-task-backup-poc'),version:z.literal(1),
-  contract:z.literal('v15-taskWriteVersion-1'),backupId:uuid,createdAt:z.string().datetime(),
+  contract:z.enum(['v15-taskWriteVersion-1','p1-taskWriteVersion-2']),backupId:uuid,createdAt:z.string().datetime(),
   source:sourceSchema,state:z.unknown()}).strict();
 const packageSchema=z.object({payload:payloadSchema,sha256:hex}).strict();
 export type TaskBackup={payload:Omit<z.infer<typeof payloadSchema>,'state'>&{state:State};sha256:string};
+/** Preserve historic import receipt digests for untouched v15 files. */
+export function backupContract(state: State) {
+  const hasExecution = (task:State['items'][number]) =>
+    !!task.executionClock || task.execution === 'cancelled' || task.subtasks.some(step=>step.id);
+  return state.items.some(hasExecution) || Object.values(state.days).some(day=>day.missions.some(hasExecution))
+    ? 'p1-taskWriteVersion-2' as const : 'v15-taskWriteVersion-1' as const;
+}
 export async function makeBackup(state:State,source:Source,consented:boolean,now:number):Promise<TaskBackup>{
   if(consented!==true)throw Error('export_consent_required');
-  const payload={format:'aetiva-task-backup-poc' as const,version:1 as const,contract:'v15-taskWriteVersion-1' as const,
+  const payload={format:'aetiva-task-backup-poc' as const,version:1 as const,contract:backupContract(state),
     backupId:crypto.randomUUID(),createdAt:new Date(now).toISOString(),source:sourceSchema.parse(source),state:exactState(state)};
   return {payload,sha256:await hash(payload)};
 }
@@ -41,7 +50,9 @@ export async function validateBackup(raw:unknown,owner:{site:string;account:stri
   if(b.payload.source.site!==owner.site||b.payload.source.account!==owner.account)throw Error('backup_owner_mismatch');
   if(Date.parse(b.payload.createdAt)>now)throw Error('future_backup');
   if(await hash(b.payload)!==b.sha256)throw Error('integrity_failed');
-  return {...b,payload:{...b.payload,state:exactState(b.payload.state)}};
+  const state = exactState(b.payload.state);
+  if (b.payload.contract === 'v15-taskWriteVersion-1' && backupContract(state) !== b.payload.contract) throw Error('unsupported_state_fields');
+  return {...b,payload:{...b.payload,state}};
 }
 const envelopeSchema=z.object({format:z.literal('aetiva-task-backup-encrypted-poc'),version:z.literal(1),
   algorithm:z.literal('AES-256-GCM'),kdf:z.literal('PBKDF2-SHA-256'),iterations:z.literal(600_000),
@@ -79,6 +90,11 @@ export function restoredState(before:State,backup:State):State {
     const prior=before.items.find(t=>t.id===task.id);
     const value=Math.max(task.executionRevision,prior?.executionRevision??0)+1;
     revision.parse(value);task.executionRevision=value;
+    // A restored session is historical. Preserve the chosen step and measured intervals.
+    if (task.executionClock?.activeSessionId) {
+      task.execution='blocked';
+      task.executionClock={...task.executionClock,activeSessionId:null,pauseReason:'pause'};
+    }
     // Checkpoint text/revision is preserved, not relabelled as fresh progress.
   }
   return exactState(next);

@@ -22,8 +22,8 @@ test('only explicit committed changes generate events; no duration or inactivity
  const task=ready(),running=transitionTask(task,'start')!,blocked=transitionTask(running,'block')!;
  assert.deepEqual(await taskActionEvents(receipt(task,{...task,title:'Edited'})),[]);
  assert.deepEqual((await taskActionEvents(receipt(task,running))).map(e=>e.type),['task_started']);
- assert.deepEqual((await taskActionEvents(receipt(running,blocked))).map(e=>e.type),['step_blocked']);
- assert.deepEqual((await taskActionEvents(receipt(blocked,transitionTask(blocked,'resume')!))).map(e=>e.type),['step_resumed']);
+ assert.deepEqual((await taskActionEvents(receipt(running,blocked))).map(e=>e.type),['task_paused']);
+ assert.deepEqual((await taskActionEvents(receipt(blocked,transitionTask(blocked,'resume')!))).map(e=>e.type),['task_resumed']);
  assert.deepEqual((await taskActionEvents(receipt(running,{...running,done:true}))).map(e=>e.type),['task_completed']);
  const events=await taskActionEvents(receipt(undefined,task));assert.equal(events[0].observation?.scope,'action_only');assert.equal(events[0].context?.actualMinutes,undefined);assert.ok(!JSON.stringify(events).includes('SYNTHETIC task'));
 });

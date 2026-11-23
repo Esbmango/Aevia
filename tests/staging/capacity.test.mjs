@@ -8,15 +8,16 @@ const {STAGING_STATE_BYTES}=require(path.join(process.env.AETIVA_STAGING_MODULES
 const {StagingConnection}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/staging-connection.js'));
 const {TaskAccountSession}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/task-session.js'));
 const migration=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/migration/package.js'));
+const {identifyLegacySteps}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/execution-loop.js'));
 const byteLength=s=>new TextEncoder().encode(s).length;
-const writeBody=(s,state)=>({accountId:s.accountId,revision:s.revision,taskWriteVersion:1,state});
+const writeBody=(s,state)=>({accountId:s.accountId,revision:s.revision,taskWriteVersion:2,state});
 const row=f=>f.db.sql.prepare('SELECT data,revision FROM life_states WHERE user_id=?').get(f.identities[SUB_A].subject);
-async function largeFixture(t){const f=await fixture(t);await f.initialize();const s=await f.session(),state=backup.exactState(capacityState());const result=await f.call('/api/state',{method:'PUT',session:s,body:writeBody(s,state)});assert.equal(result.status,200,result.body.code);return f;}
-async function rawCall(f,s,body){return f.handle(new Request(f.config.origin+'/api/state',{method:'PUT',duplex:'half',headers:{origin:f.config.origin,'content-type':'application/json','Cf-Access-Jwt-Assertion':await token(), 'X-Aetiva-Account':s.accountId,'X-Aetiva-Generation':s.generation,'X-Aetiva-Staging-Protocol':'aetiva-staging-1'},body}));}
+async function largeFixture(t){const f=await fixture(t);await f.initialize();const s=await f.session(),state=await identifyLegacySteps(backup.exactState(capacityState()),s.accountId);const result=await f.call('/api/state',{method:'PUT',session:s,body:writeBody(s,state)});assert.equal(result.status,200,result.body.code);return f;}
+async function rawCall(f,s,body){return f.handle(new Request(f.config.origin+'/api/state',{method:'PUT',duplex:'half',headers:{origin:f.config.origin,'content-type':'application/json','Cf-Access-Jwt-Assertion':await token(), 'X-Aetiva-Account':s.accountId,'X-Aetiva-Generation':s.generation,'X-Aetiva-Staging-Protocol':'aetiva-staging-2'},body}));}
 const records=[];
 async function measured(f,route,{subject=SUB_A,method='GET',body,session,headers={}}={}){
  const jwt=await token(subject,{aud:[f.config.access.audience]});
- const request=new Request(f.config.origin+route,{method,headers:{'Cf-Access-Jwt-Assertion':jwt,'content-type':'application/json',origin:f.config.origin,...(session?{'X-Aetiva-Account':session.accountId,'X-Aetiva-Generation':session.generation,'X-Aetiva-Staging-Protocol':'aetiva-staging-1'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
+ const request=new Request(f.config.origin+route,{method,headers:{'Cf-Access-Jwt-Assertion':jwt,'content-type':'application/json',origin:f.config.origin,...(session?{'X-Aetiva-Account':session.accountId,'X-Aetiva-Generation':session.generation,'X-Aetiva-Staging-Protocol':'aetiva-staging-2'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
  let queries=0;const prepare=f.db.prepare,batch=f.db.batch;
  f.db.prepare=function(sql){const statement=prepare.call(this,sql),first=statement.first,run=statement.run;statement.first=async function(){queries++;return first.call(this);};statement.run=async function(){queries++;return run.call(this);};return statement;};
  f.db.batch=async function(statements){queries++;return batch.call(this,statements);};
@@ -29,7 +30,7 @@ async function measured(f,route,{subject=SUB_A,method='GET',body,session,headers
 test('large SYNTHETIC full write and independent restore retain all fields with generation and receipts',async t=>{
  const f=await fixture(t),target=await fixture(t,{environment:'aetiva-recovery-drill',origin:'https://aetiva-recovery-drill.synthetic.workers.dev',namespace:f.config.namespace,access:{...f.config.access,audience:'b'.repeat(64)}});
  await f.initialize();await target.initialize();await target.initialize(SUB_B);
- const state=backup.exactState(capacityState()),s=await f.session(),body={accountId:s.accountId,revision:s.revision,taskWriteVersion:1,state};
+ const s=await f.session(),state=await identifyLegacySteps(backup.exactState(capacityState()),s.accountId),body={accountId:s.accountId,revision:s.revision,taskWriteVersion:2,state};
  // Fixture setup only: ordinary PUT intentionally preserves server timer history.
  // This is NOT an import endpoint or evidence that PUT can migrate timers.
  const seeded=JSON.parse(row(f).data);seeded.timeTracking=structuredClone(state.timeTracking);
@@ -45,7 +46,7 @@ test('large SYNTHETIC full write and independent restore retain all fields with 
  const normalized=structuredClone(read.body.state);for(const item of normalized.items)item.executionRevision=state.items.find(t=>t.id===item.id).executionRevision;
  assert.deepEqual(normalized,state,'Only documented execution revision fencing changes; every other field and count matches');
  assert.equal(after.generation===ts.generation,false);assert.deepEqual(await target.session(SUB_B),bBefore);assert.deepEqual(await f.session(),source);
- const old=await target.call('/api/state',{method:'PUT',session:ts,body:{accountId:ts.accountId,revision:after.revision,taskWriteVersion:1,state}});assert.equal(old.status,409);
+ const old=await target.call('/api/state',{method:'PUT',session:ts,body:{accountId:ts.accountId,revision:after.revision,taskWriteVersion:2,state}});assert.equal(old.status,409);
  const again=await target.call('/api/backup/restore',{method:'POST',session:after,body:{...restoreBody,revision:after.revision}});assert.equal(again.status,409);
  const status=await target.call('/api/backup/status',{method:'POST',session:after,body:{accountId:after.accountId,revision:after.revision,digest:exp.body.backup.sha256}});assert.equal(status.body.restored,true);
 });
@@ -126,7 +127,7 @@ test('state budget reserves restore envelope headroom and rejects over-capacity 
 test('capacity applies to retained server timers and post-restore revision fencing, not just incoming state',async t=>{
  const f=await largeFixture(t),s=await f.session(),stored=JSON.parse(row(f).data);stored.timeTracking=capacityState().timeTracking;
  f.db.sql.prepare('UPDATE life_states SET data=? WHERE user_id=?').run(JSON.stringify(stored),f.identities[SUB_A].subject);
- const before=row(f),timerBytes=byteLength(JSON.stringify(stored.timeTracking.sessions))-2,incoming=capacityState(STAGING_STATE_BYTES-1_000+timerBytes);incoming.timeTracking.sessions=[];
+ const before=row(f),timerBytes=byteLength(JSON.stringify(stored.timeTracking.sessions))-2,idBytes=byteLength(JSON.stringify(await identifyLegacySteps(capacityState(),s.accountId)))-byteLength(JSON.stringify(capacityState())),incoming=await identifyLegacySteps(capacityState(STAGING_STATE_BYTES-1_000+timerBytes-idBytes),s.accountId);incoming.timeTracking.sessions=[];
  assert.ok(byteLength(JSON.stringify(incoming))<STAGING_STATE_BYTES);
  assert.equal((await f.call('/api/state',{method:'PUT',session:s,body:writeBody(s,incoming)})).status,413);assert.deepEqual(row(f),before);
  const edge=capacityState(STAGING_STATE_BYTES-10);for(const item of edge.items)item.executionRevision=9;
@@ -140,7 +141,7 @@ test('original TaskAccountSession and staging transport accept a large confirmed
   const headers=new Headers(init.headers);headers.set('origin',f.config.origin);headers.set('Cf-Access-Jwt-Assertion',await token(actor));
   const response=await f.handle(new Request(String(url),{...init,headers}));if(lose&&init.method==='PUT'){lose=false;throw Error('SYNTHETIC lost response');}return response;
  });
- t.after(()=>connection.dispose());await connection.connect();const session=new TaskAccountSession(connection.fetch),snapshot=await session.read(0),lease=session.lease(snapshot.accountId,0),draft={...snapshot,state:capacityState()};
+ t.after(()=>connection.dispose());await connection.connect();const session=new TaskAccountSession(connection.fetch),snapshot=await session.read(0),lease=session.lease(snapshot.accountId,0),draft={...snapshot,state:await identifyLegacySteps(capacityState(),snapshot.accountId)};
  const saved=await session.write('/api/state',draft,lease);assert.equal(saved.state.items.length,112);assert.deepEqual(saved.state.items,draft.state.items);
  const retryDraft={...saved,state:structuredClone(saved.state)};retryDraft.state.identity.motto='SYNTHETIC keep draft';const untouched=structuredClone(retryDraft);
  lose=true;await assert.rejects(session.write('/api/state',retryDraft,lease));assert.deepEqual(retryDraft,untouched);
@@ -159,8 +160,8 @@ test('large v14-shaped SYNTHETIC conversion preserves 112 records and 617 explic
  const previewBody={accountId:s.accountId,revision:s.revision,backup:file};assert.ok(byteLength(JSON.stringify(previewBody))>504222);
  const preview=await f.call('/api/backup/preview',{method:'POST',session:s,body:previewBody});assert.equal(preview.status,200);
  assert.equal((await f.call('/api/backup/restore',{method:'POST',session:s,body:{...previewBody,intent:preview.body.intent,signature:preview.body.signature,confirmed:true}})).status,200);
- const after=(await f.call('/api/state',{session:await f.session()})).body.state;assert.deepEqual(after,preview.body.after);
- const normalized=structuredClone(after);for(let i=0;i<normalized.items.length;i++)normalized.items[i].executionRevision=state.items[i].executionRevision;
+ const after=(await f.call('/api/state',{session:await f.session()})).body.state;assert.deepEqual(after,await identifyLegacySteps(preview.body.after,s.accountId));
+ const normalized=JSON.parse(row(f).data);for(let i=0;i<normalized.items.length;i++)normalized.items[i].executionRevision=state.items[i].executionRevision;
  assert.deepEqual(normalized,state);const result=await migration.reconcile(prepared,normalized);assert.equal(result.exact,true);
  assert.deepEqual(result.counts,{items:112,completed:51,steps:89,completedSteps:45,checkpoints:0,days:55,growth:1,timers:93});
 });

@@ -1,9 +1,11 @@
+import {createRequire} from 'node:module';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fixture,recoveryPlan,token,createStagingHandler,StagingRepository,worker,backup,SUB_A,SUB_B} from './fixtures.mjs';
 const post=(f,path,s,body,extra={})=>f.call(path,{method:'POST',session:s,body:{accountId:s.accountId,revision:s.revision,...body},...extra});
-const taskWrite=(f,s,state,extra={})=>f.call('/api/state',{method:'PUT',session:s,body:{accountId:s.accountId,revision:s.revision,taskWriteVersion:1,state},...extra});
+const taskWrite=(f,s,state,extra={})=>f.call('/api/state',{method:'PUT',session:s,body:{accountId:s.accountId,revision:s.revision,taskWriteVersion:2,state},...extra});
 const row=f=>f.db.sql.prepare('SELECT * FROM life_states WHERE user_id=?').get(f.identities[SUB_A].subject);
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
 
@@ -57,13 +59,13 @@ test('actual v15 state API retains timer state, completed subtasks/rewards/check
 });
 test('timer start/stop/activity writers use the shared fence/CAS and never change checkpoint or rewards',async t=>{
   const f=await fixture(t);await f.seed();const saved=JSON.parse(row(f).data);
-  let s=await f.session();let r=await post(f,'/api/timer',s,{taskWriteVersion:1,action:'start',activityId:'study'});assert.equal(r.status,200);
+  let s=await f.session();let r=await post(f,'/api/timer',s,{taskWriteVersion:2,action:'start',activityId:'study'});assert.equal(r.status,200);
   const sessionId=r.body.state.timeTracking.sessions[0].id;
-  assert.equal((await post(f,'/api/timer',s,{taskWriteVersion:1,action:'stop',sessionId})).status,409);
+  assert.equal((await post(f,'/api/timer',s,{taskWriteVersion:2,action:'stop',sessionId})).status,409);
   s=await f.session();const data=JSON.parse(row(f).data);data.timeTracking.sessions=[];
   assert.equal((await taskWrite(f,s,data)).status,200);assert.equal(JSON.parse(row(f).data).timeTracking.sessions.length,1);
-  s=await f.session();r=await post(f,'/api/timer',s,{taskWriteVersion:1,action:'stop',sessionId});assert.equal(r.status,200);
-  s=await f.session();r=await post(f,'/api/timer',s,{taskWriteVersion:1,action:'activity',activity:{id:'SYNTHETIC-activity',name:'SYNTHETIC activity',color:'#205fdf',archived:false}});assert.equal(r.status,200);
+  s=await f.session();r=await post(f,'/api/timer',s,{taskWriteVersion:2,action:'stop',sessionId});assert.equal(r.status,200);
+  s=await f.session();r=await post(f,'/api/timer',s,{taskWriteVersion:2,action:'activity',activity:{id:'SYNTHETIC-activity',name:'SYNTHETIC activity',color:'#205fdf',archived:false}});assert.equal(r.status,200);
   const after=JSON.parse(row(f).data);assert.deepEqual(after.items,saved.items);assert.deepEqual(after.days,saved.days);
 });
 test('encrypted file workflow does PBKDF on caller device; worker export/preview/restore never accepts a passphrase',async t=>{
@@ -85,7 +87,7 @@ test('all old writer routes reject pre-restore generation, including initialize 
   const before=row(f),s=plan.session,old=JSON.parse(before.data);
   assert.equal((await taskWrite(f,s,old)).status,409);
   for(const body of [{action:'start',activityId:'study'},{action:'stop',sessionId:'SYNTHETIC-old'},{action:'activity',activity:{id:'SYNTHETIC-id',name:'SYNTHETIC',color:'#205fdf',archived:false}}]){
-    assert.equal((await post(f,'/api/timer',s,{...body,taskWriteVersion:1})).body.code,'recovery_generation_required');
+    assert.equal((await post(f,'/api/timer',s,{...body,taskWriteVersion:2})).body.code,'recovery_generation_required');
   }
   assert.equal((await post(f,'/api/state/initialize',s,{revision:null,confirmed:true})).body.code,'recovery_generation_required');
   assert.equal((await post(f,'/api/backup/restore',s,plan.body)).body.code,'recovery_generation_required');
@@ -99,7 +101,7 @@ for(const kind of ['state','timer'])test(`pending ${kind} SQL write loses to res
   const f=await fixture(t);await f.seed();const plan=await recoveryPlan(f),ready=deferred(),release=deferred(),original=f.db.prepare.bind(f.db);
   let paused=false;
   f.db.prepare=sql=>{const statement=original(sql),run=statement.run.bind(statement);if(sql.startsWith('UPDATE life_states'))statement.run=async()=>{if(!paused){paused=true;ready.resolve();await release.promise;}return run();};return statement;};
-  const pending=kind==='state'?taskWrite(f,plan.session,JSON.parse(row(f).data)):post(f,'/api/timer',plan.session,{taskWriteVersion:1,action:'start',activityId:'study'});
+  const pending=kind==='state'?taskWrite(f,plan.session,JSON.parse(row(f).data)):post(f,'/api/timer',plan.session,{taskWriteVersion:2,action:'start',activityId:'study'});
   await ready.promise;assert.equal((await post(f,'/api/backup/restore',plan.session,plan.body)).status,200);
   f.db.sql.prepare('UPDATE life_states SET revision=? WHERE user_id=?').run(plan.session.revision,f.identities[SUB_A].subject);
   const recovered=row(f);release.resolve();assert.equal((await pending).status,409);assert.deepEqual(row(f),recovered);
@@ -138,10 +140,10 @@ test('multi-isolate restart shares signed approval secret; rotation invalidates 
 });
 test('active Focus state blocks restore; timer failures and malformed/large inputs preserve state and hide raw errors',async t=>{
   const f=await fixture(t);await f.seed();const plan=await recoveryPlan(f);
-  assert.equal((await post(f,'/api/timer',plan.session,{taskWriteVersion:1,action:'start',activityId:'study'})).status,200);
+  assert.equal((await post(f,'/api/timer',plan.session,{taskWriteVersion:2,action:'start',activityId:'study'})).status,200);
   let s=await f.session();assert.equal((await post(f,'/api/backup/preview',s,{backup:plan.backup})).body.code,'active_timer_requires_resolution');
   const before=row(f);
-  assert.equal((await post(f,'/api/timer',s,{taskWriteVersion:1,action:'stop',sessionId:'SYNTHETIC-missing'})).status,409);
+  assert.equal((await post(f,'/api/timer',s,{taskWriteVersion:2,action:'stop',sessionId:'SYNTHETIC-missing'})).status,409);
   assert.equal((await post(f,'/api/backup/export',s,{consented:true,padding:'x'.repeat(1_048_576)})).status,413);
   const original=f.db.prepare.bind(f.db),logs=[],old=console.error;console.error=(...args)=>logs.push(args);
   try{f.db.prepare=()=>{throw Error('SYNTHETIC checkpoint prose must never escape');};const r=await f.call('/api/session');assert.equal(r.status,503);assert.ok(!JSON.stringify(r.body).includes('checkpoint prose'));assert.deepEqual(logs,[]);}finally{f.db.prepare=original;console.error=old;}
@@ -178,4 +180,40 @@ test('actual Worker fetch entry validates config, binds repository and verifies 
   const r=await worker.fetch(new Request(f.config.origin+'/api/session',{headers:{'Cf-Access-Jwt-Assertion':jwt}}),env);
   assert.equal(r.status,200);assert.equal((await r.json()).accountId,f.identities[SUB_A].accountId);
   assert.equal(row(f),undefined);assert.equal(f.network.calls.length,1);
+});
+
+
+test('P1 two authenticated sessions restore the exact step, reject stale writes and keep the other account isolated',async t=>{
+  const modules=createRequire(import.meta.url);
+  const {resumeTask,pauseTask,completeStep,getRecoveryCheckpoint}=modules(path.join(process.env.AETIVA_STAGING_MODULES,'lib/execution-loop.js'));
+  const f=await fixture(t);
+  await f.seed(SUB_A);await f.seed(SUB_B);
+  const a=await f.session(),b=await f.session(SUB_B);
+  const read=async(subject,session)=>(await f.call('/api/state',{subject,session})).body.state;
+  const initial=await read(SUB_A,a),privateB=await read(SUB_B,b);
+  const task=initial.items[0],id=task.subtasks[1].id;
+  assert.notEqual(id,privateB.items[0].subtasks[1].id);
+  const withTask=(state,updated)=>({...state,items:[updated,...state.items.slice(1)]});
+  const running=resumeTask(task,id,f.clock.time);
+  const start=await taskWrite(f,a,withTask(initial,running));assert.equal(start.status,200);
+  const fresh=await f.session(),restored=await read(SUB_A,fresh);
+  assert.deepEqual(getRecoveryCheckpoint(restored.items[0]),getRecoveryCheckpoint(running));
+  const done=completeStep(running,id,f.clock.time+3000),paused=pauseTask(running,f.clock.time+4000);
+  const attempts=await Promise.all([done,paused].map(item=>taskWrite(f,fresh,withTask(restored,item))));
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  const winner=attempts[0].status===200?done:paused;
+  const latest=await f.session(),final=await read(SUB_A,latest);
+  assert.deepEqual(final.items[0],winner);
+  assert.deepEqual(final.items[0].recoveryCheckpoint,task.recoveryCheckpoint);
+  assert.deepEqual(final.timeTracking,initial.timeTracking);assert.deepEqual(final.growth,initial.growth);
+  const stripped=structuredClone(final);delete stripped.items[0].executionClock;
+  assert.equal((await taskWrite(f,latest,stripped)).status,400);
+  // Even with the latest account revision, an older execution snapshot cannot replace the winner.
+  assert.equal((await taskWrite(f,latest,withTask(final,running))).status,409);
+  const forged={...running,executionRevision:winner.executionRevision};
+  assert.equal((await taskWrite(f,latest,withTask(final,forged))).status,409);
+  assert.equal((await taskWrite(f,fresh,final)).status,409);
+  assert.equal((await taskWrite(f,latest,final,{subject:SUB_B})).status,409);
+  assert.deepEqual(await read(SUB_B,b),privateB);
+  assert.deepEqual(await read(SUB_A,latest),final);
 });

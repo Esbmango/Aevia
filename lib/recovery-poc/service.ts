@@ -1,6 +1,7 @@
+import {identifyLegacySteps} from '../execution-loop';
 import {z} from 'zod';
 import {behavioralAccountId} from '../behavior/account';
-import {canonical,hash,exactState,makeBackup,validateBackup,restoredState,difference,sourceSchema,uuid,type TaskBackup} from './backup';
+import {canonical,hash,exactState,backupContract,makeBackup,validateBackup,restoredState,difference,sourceSchema,uuid,type TaskBackup} from './backup';
 import {RecoveryRepository,type PocIdentity} from './repository';
 import {importState,importCounts} from '../json-import';
 import {STAGING_STATE_BYTES} from '../staging-capacity';
@@ -24,7 +25,7 @@ export class RecoveryService {
     // Deterministic per-account content envelope: repeated selection cannot bypass replay receipts.
     // This is user-provided content, NOT a claim of verified source provenance.
     const id=digest.slice(0,8)+'-'+digest.slice(8,12)+'-4'+digest.slice(13,16)+'-a'+digest.slice(17,20)+'-'+digest.slice(20,32);
-    const payload={format:'aetiva-task-backup-poc' as const,version:1 as const,contract:'v15-taskWriteVersion-1' as const,
+    const payload={format:'aetiva-task-backup-poc' as const,version:1 as const,contract:backupContract(state),
       backupId:id,createdAt:'2000-01-01T00:00:00.000Z',
       source:{site:o.site,account:o.account,database:this.repository.databaseId,revision:0,generation:id},state};
     return {payload,sha256:await hash(payload)};
@@ -33,7 +34,7 @@ export class RecoveryService {
   async previewImport(raw:unknown){
     const b=await this.importPackage(raw),p=await this.preview(b),backup=await this.export(true);
     importState(backup.payload.state); // The downloaded preimage must itself be restorable by this flow.
-    if(encoder.encode(JSON.stringify(p.after)).length>STAGING_STATE_BYTES)throw Error('backup_too_large');
+    if(encoder.encode(JSON.stringify(await identifyLegacySteps(p.after,p.intent.target.account))).length>STAGING_STATE_BYTES)throw Error('backup_too_large');
     if(backup.payload.source.revision!==p.intent.target.revision||backup.payload.source.generation!==p.intent.target.generation||await hash(backup.payload.state)!==p.intent.beforeHash)throw Error('restore_conflict');
     const approval={kind:'aetiva-json-import-1' as const,intent:p.intent,savedBackupDigest:backup.sha256};
     return {approval,signature:await this.signImport(approval),backup,

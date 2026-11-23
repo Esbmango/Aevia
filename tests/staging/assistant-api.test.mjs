@@ -73,7 +73,7 @@ test('today uses owner zone, returns bounded todo fields, excludes unscheduled/o
   assert.equal(JSON.stringify(result).includes('SYNTHETIC progress'),false);
 });
 test('today result is capped at 50 and explicitly reports truncation',async t=>{
-  const f=await assistantFixture(t),c=await f.grant(['tasks:read_today']);seed(f,s=>{const template=s.items[0];for(let i=0;i<60;i++)s.items.push({...template,id:'SYNTHETIC-day-'+i,date:'2026-11-07',recoveryCheckpoint:null});});
+  const f=await assistantFixture(t),c=await f.grant(['tasks:read_today']);seed(f,s=>{const template=s.items[0];for(let i=0;i<60;i++)s.items.push({...template,subtasks:[],id:'SYNTHETIC-day-'+i,date:'2026-11-07',recoveryCheckpoint:null});});
   const result=await f.client(c).listToday();assert.equal(result.tasks.length,50);assert.equal(result.truncated,true);
 });
 test('create-only legacy capability never acquires read/update; advanced paths default closed',async t=>{

@@ -14,7 +14,7 @@ function harness(initialized=true) {
   const state=initialState();state.items=[itemSchema.parse({id:'SYNTHETIC-task',kind:'todo',title:'SYNTHETIC task',subtasks:[{title:'SYNTHETIC same',done:true},{title:'SYNTHETIC same',done:false}],points:9})];
   const h={accountId:A,generation:g1,namespace,initialized,revision:initialized?0:null as number|null,state,identityOffline:false,fail:false,lose:false,hold:null as ReturnType<typeof deferred>|null,before:null as null|(()=>void),corrupt:false,calls:[] as {path:string;init:RequestInit}[]};
   // Matches edac5de staging/handler.ts: repository.site, not config.namespace.
-  const meta=()=>({accountId:h.accountId,generation:h.generation,namespace:'STAGING-'+h.namespace,initialized:h.initialized,revision:h.revision,taskWriteVersion:1,stagingProtocol:STAGING_PROTOCOL});
+  const meta=()=>({accountId:h.accountId,generation:h.generation,namespace:'STAGING-'+h.namespace,initialized:h.initialized,revision:h.revision,taskWriteVersion:2,stagingProtocol:STAGING_PROTOCOL});
   const network:typeof fetch=async(input,init={})=>{
     const path=new URL(String(input)).pathname;h.calls.push({path,init});
     assert.equal(init.credentials,'same-origin');assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');
@@ -61,7 +61,7 @@ test('04C read and retry never initialize; only an explicit confirmation can cre
 });
 test('04C every state/timer writer uses a fresh account and recovery generation handshake',async()=>{
   const t=harness();for(const [path,method,extra] of [['/api/state','PUT',{state:t.h.state}],['/api/timer','POST',{action:'activity',activity:{}}]] as const){
-    const response=await t.connection.fetch(path,{method,body:JSON.stringify({accountId:A,revision:t.h.revision,taskWriteVersion:1,...extra})});assert.equal(response.status,200);
+    const response=await t.connection.fetch(path,{method,body:JSON.stringify({accountId:A,revision:t.h.revision,taskWriteVersion:2,...extra})});assert.equal(response.status,200);
   }
   for(const c of t.h.calls.filter(c=>c.path!=='/api/session')){const hd=new Headers(c.init.headers);assert.equal(hd.get('X-Aetiva-Account'),A);assert.equal(hd.get('X-Aetiva-Generation'),g1);}
 });
@@ -71,14 +71,14 @@ test('04C CAS conflicts preserve the candidate and never automatically replay th
   assert.deepEqual(candidate,snapshot);assert.equal(t.h.calls.filter(c=>c.init.method==='PUT').length,0);
 });
 test('04C UTF-8 byte limit catches multi-byte prose before any data transfer',async()=>{
-  const t=harness(),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state:{text:'界'.repeat(Math.floor(STAGING_BODY_BYTES/2))}});
+  const t=harness(),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:2,state:{text:'界'.repeat(Math.floor(STAGING_BODY_BYTES/2))}});
   assert.ok(body.length<STAGING_BODY_BYTES);assert.ok(new TextEncoder().encode(body).length>STAGING_BODY_BYTES);
   assert.equal((await t.connection.fetch('/api/state',{method:'PUT',body})).status,413);
   assert.ok(t.h.calls.every(c=>c.path==='/api/session'));
 });
 test('04C stale body identity and missing protocol version cannot authorize writes',async()=>{
   const t=harness();
-  for(const body of [{accountId:B,revision:0,taskWriteVersion:1},{accountId:A,revision:0}])assert.equal((await t.connection.fetch('/api/state',{method:'PUT',body:JSON.stringify(body)})).status,409);
+  for(const body of [{accountId:B,revision:0,taskWriteVersion:2},{accountId:A,revision:0}])assert.equal((await t.connection.fetch('/api/state',{method:'PUT',body:JSON.stringify(body)})).status,409);
   assert.ok(t.h.calls.every(c=>c.path==='/api/session'));
 });
 test('04C account switching and recovery generation changes invalidate the composition epoch',async()=>{
@@ -135,7 +135,7 @@ test('04C Vault identity uses the injected verified transport; no consent/format
 
 test('next gate refuses a schema-valid large SYNTHETIC account before sending state or changing the task',async()=>{
   const t=harness(),state=initialState();state.items=Array.from({length:16},(_,i)=>itemSchema.parse({id:'SYNTHETIC-capacity-'+i,kind:'todo',title:'SYNTHETIC capacity',notes:'SYNTHETIC '+'界'.repeat(25000)}));
-  const before=structuredClone(state),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:1,state});
+  const before=structuredClone(state),body=JSON.stringify({accountId:A,revision:0,taskWriteVersion:2,state});
   const response=await t.connection.fetch('/api/state',{method:'PUT',body});
   assert.equal(response.status,413);assert.deepEqual(state,before);assert.ok(t.h.calls.every(c=>c.path==='/api/session'));
 });

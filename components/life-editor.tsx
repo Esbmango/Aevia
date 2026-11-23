@@ -1,5 +1,6 @@
 "use client";
-import {editorSubtasks} from '@/lib/task-editor';
+
+import {newStep,reconcilePlan} from '@/lib/execution-loop';
 import {useState} from 'react';
 import {Item,State,itemSchema,todayKey} from '@/lib/life';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -7,8 +8,24 @@ import {Input} from '@/components/ui/input';import {Textarea} from '@/components
 const labels:Record<string,string>={mission:'每日任务',todo:'待办',event:'日程',goal:'季度目标',book:'书籍',plan:'训练计划',workout:'训练记录',transaction:'收支',note:'笔记',project:'项目'};
 export function Field({label,children}:{label:string,children:React.ReactNode}){return <label className="field"><span>{label}</span>{children}</label>}
 export function Select({value,onChange,options}:{value:string,onChange:(s:string)=>void,options:string[]|[string,string][]}){return <NativeSelect value={value} onChange={e=>onChange(e.target.value)}>{options.map(o=><NativeSelectOption key={typeof o==='string'?o:o[0]} value={typeof o==='string'?o:o[0]}>{typeof o==='string'?o:o[1]}</NativeSelectOption>)}</NativeSelect>}
+function StepFields({steps,onChange}:{steps:Item['subtasks'];onChange:(steps:Item['subtasks'])=>void}) {
+  function move(index:number,delta:number){
+    const next=[...steps]; [next[index],next[index+delta]]=[next[index+delta],next[index]];
+    onChange(next);
+  }
+  return <fieldset className="wide"><legend>步骤</legend>
+    {steps.map((step,i)=><div className="toolbar" key={step.id}>
+      <Input aria-label={'步骤 '+(i+1)} value={step.title} readOnly={step.done} maxLength={300}
+        onChange={e=>onChange(steps.map(s=>s.id===step.id?{...s,title:e.target.value}:s))}/>
+      <Button type="button" variant="ghost" disabled={i===0} onClick={()=>move(i,-1)}>上移</Button>
+      <Button type="button" variant="ghost" disabled={i===steps.length-1} onClick={()=>move(i,1)}>下移</Button>
+      <Button type="button" variant="ghost" disabled={step.done} onClick={()=>onChange(steps.filter(s=>s.id!==step.id))}>移除</Button>
+    </div>)}
+    <Button type="button" variant="outline" disabled={steps.length>=100} onClick={()=>onChange([...steps,newStep('')])}>添加步骤</Button>
+  </fieldset>;
+}
 export function Editor({item,state,busy,onClose,onSave}:{item:Partial<Item>,state:State,busy:boolean,onClose:()=>void,onSave:(item:Item)=>Promise<boolean>}){const [draft,setDraft]=useState<Item>(()=>itemSchema.parse({id:crypto.randomUUID(),date:todayKey(),...item,title:item.title||'新'+labels[item.kind||'todo'],points:item.points??(item.kind==='mission'?1:0)}));const [error,setError]=useState('');const kind=draft.kind;function set(k:keyof Item,v:unknown){setDraft(d=>({...d,[k]:v}))}const text=(key:keyof Item,label:string,type='text')=><Field label={label}><Input type={type} value={String(draft[key]??'')} onChange={e=>set(key,e.target.value)}/></Field>;const num=(key:keyof Item,label:string,min=0,max=1000000,step='any')=><Field label={label}><Input type="number" min={min} max={max} step={step} value={Number(draft[key])} onChange={e=>set(key,Number(e.target.value))}/></Field>;const subtasks=['todo','goal','project'].includes(kind);
-return <Dialog open onOpenChange={v=>{if(!v&&!busy)onClose()}}><DialogContent className="editor"><DialogHeader><DialogTitle>{item.id?'编辑':'新增'}{labels[kind]}</DialogTitle><DialogDescription>按自己的计划填写，保存后随时可以修改。</DialogDescription></DialogHeader><form onSubmit={async e=>{e.preventDefault();const parsed=itemSchema.safeParse({...draft,subtasks:draft.subtasks.filter(s=>s.title.trim())});if(!parsed.success){setError('请检查标题、数值和必填项目。');return}if(kind==='event'&&!draft.date){setError('请选择日程日期。');return}if(kind==='book'&&draft.pages>0&&draft.page>draft.pages){setError('当前页数不能大于总页数。');return}if(draft.endDate&&draft.date&&draft.endDate<draft.date){setError('结束日期不能早于开始日期。');return}if(await onSave(parsed.data))onClose();else setError('保存未成功。请检查页面提示后重试，输入仍已保留。');}}><div className="form-grid"><div className="wide">{text('title',kind==='book'?'书名':'标题')}</div>
+return <Dialog open onOpenChange={v=>{if(!v&&!busy)onClose()}}><DialogContent className="editor"><DialogHeader><DialogTitle>{item.id?'编辑':'新增'}{labels[kind]}</DialogTitle><DialogDescription>按自己的计划填写，保存后随时可以修改。</DialogDescription></DialogHeader><form onSubmit={async e=>{e.preventDefault();if(draft.subtasks.some(s=>!s.title.trim())){setError('请填写步骤名称，或移除空白步骤。');return}const parsed=itemSchema.safeParse(reconcilePlan(draft));if(!parsed.success){setError('请检查标题、数值和必填项目。');return}if(kind==='event'&&!draft.date){setError('请选择日程日期。');return}if(kind==='book'&&draft.pages>0&&draft.page>draft.pages){setError('当前页数不能大于总页数。');return}if(draft.endDate&&draft.date&&draft.endDate<draft.date){setError('结束日期不能早于开始日期。');return}if(await onSave(parsed.data))onClose();else setError('保存未成功。请检查页面提示后重试，输入仍已保留。');}}><div className="form-grid"><div className="wide">{text('title',kind==='book'?'书名':'标题')}</div>
 {kind!=='mission'&&text('date',kind==='todo'?'截止日期（可留空）':kind==='book'?'开始日期':'日期','date')}
 {['todo','event'].includes(kind)&&text('time',kind==='todo'?'截止时间（可留空）':'开始时间（留空为全天）','time')}
 {kind==='event'&&text('endTime','结束时间','time')}
@@ -26,7 +43,7 @@ return <Dialog open onOpenChange={v=>{if(!v&&!busy)onClose()}}><DialogContent cl
 {kind==='transaction'&&<><Field label="类型"><Select value={draft.direction} onChange={v=>set('direction',v)} options={[["expense","支出"],["income","收入"]]}/></Field>{num('amount','金额',.01,1000000000,'.01')}<Field label="币种"><Select value={draft.currency} onChange={v=>set('currency',v)} options={['USD','CNY']}/></Field></>}
 {kind==='plan'&&<Field label="运动类型"><Select value={draft.status||'Strength'} onChange={v=>set('status',v)} options={['Strength','Running','Swimming','Abs','Stretching','Other']}/></Field>}
 {kind==='plan'&&<div className="wide exercise-editor"><h3>训练动作</h3>{draft.exercises.map((ex,i)=><div className="exercise-form" key={i}><Field label="动作名称"><Input value={ex.name} onChange={e=>set('exercises',draft.exercises.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></Field>{(['weight','reps','sets','minutes','distance'] as const).map((k,j)=><Field key={k} label={['重量 lb','次数','组数','分钟','距离 km'][j]}><Input type="number" min={k==='sets'?1:0} max={k==='sets'?50:10000} step={k==='sets'||k==='reps'?1:'any'} value={ex[k]} onChange={e=>set('exercises',draft.exercises.map((x,n)=>n===i?{...x,[k]:Number(e.target.value)}:x))}/></Field>)}<Button type="button" variant="ghost" onClick={()=>set('exercises',draft.exercises.filter((_,j)=>j!==i))}>移除动作</Button></div>)}<Button type="button" variant="outline" onClick={()=>set('exercises',[...draft.exercises,{name:'新动作',weight:0,reps:8,sets:3,minutes:0,distance:0,checks:[]}])}>＋ 添加动作</Button></div>}
-{subtasks&&<div className="wide"><Field label={kind==='goal'?'子目标（每行一项）':'子任务（每行一项）'}><Textarea readOnly={draft.subtasks.some(s=>s.done)} value={draft.subtasks.map(s=>s.title).join('\n')} onChange={e=>{try{set('subtasks',editorSubtasks(draft.subtasks,e.target.value));}catch{setError('已完成步骤必须保留，不能通过文本改写或重排。');}}}/></Field>{draft.subtasks.some(s=>s.done)&&<p className="meta">已有完成记录，文本列表只读；不会按行号转移完成状态。未完成部分可在任务的拆解预览中调整。</p>}</div>}
+{subtasks&&<StepFields steps={draft.subtasks} onChange={steps=>set('subtasks',steps)}/>}
 {['todo','note','goal','project','book'].includes(kind)&&text('tags','标签（逗号分隔）')}
 {kind==='note'&&<Field label="关联对象"><Select value={draft.link} onChange={v=>set('link',v)} options={[["","独立笔记"],...state.items.filter(i=>['mission','goal','project','book','todo','event'].includes(i.kind)).map(i=>[i.id,i.title] as [string,string])]}/></Field>}
 {['mission','todo','book','plan','workout','project','event','transaction'].includes(kind)&&<><Field label="关联目标 / 项目"><Select value={draft.link} onChange={v=>set('link',v)} options={[["","暂不关联"],...state.items.filter(i=>i.id!==draft.id&&(kind==='project'?i.kind==='goal':['goal','project'].includes(i.kind))).map(i=>[i.id,i.title] as [string,string])]}/></Field>{draft.link&&['mission','todo','book','plan','workout','project'].includes(kind)&&num('contribution','每次完成贡献的进度 %',0,100,'.1')}<p className="meta wide">关联行动完成后推进目标；撤销完成会撤回对应贡献。仅关联的事件与财务记录不自动改变进度。</p></>}

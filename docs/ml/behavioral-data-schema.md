@@ -109,3 +109,17 @@ Outputs are observed counts: unique created/started task instances, unique compl
 ## Decision evidence and derived-data deletion
 
 See [DecisionTrace](decision-traces.md) for the strict machine-readable record. Decisions remain in the same encrypted account snapshot, capped at 50 and seven days (or shorter event retention). Consent changes invalidate all traces. Removing any events increments `dataEpoch` and clears derived traces; full deletion removes the entire encrypted snapshot and resets consent. Features are computed in memory and not independently cached. No trained artifacts exist. Future training datasets/caches/models must declare deletion lineage and cannot bypass these gates.
+
+## P1 execution observations for future ML-005
+
+The production event envelope remains at version 1. The prospective `executionObservationSchema` in `lib/behavior/schema.ts` narrows the existing taxonomy for execution-loop consumers. Each observation carries an event UUID, pseudonymous account, task ID, UTC event/recording timestamps, source, action ID, execution cycle, task revision and allowlisted context. A rule-driven intervention also requires its decision UUID; downstream evaluation must resolve it to audited evidence. A reference passing schema validation alone does not prove a decision valid.
+
+| Event | Eligible evidence |
+|---|---|
+| `task_started`, `task_paused`, `task_resumed`, `task_completed` | Explicit transitions acknowledged by the task writer. An ordinary pause produces no step-blocked or failure label. |
+| `step_completed` | One known step UUID transitioned from unfinished to finished. Bulk imports, regeneration and inactivity do not establish a completion. |
+| `intervention_shown`, `intervention_accepted`, `intervention_dismissed` | One actual presentation or explicit choice, with the same decision reference, policy version and intervention type. This is a contract for future instrumentation. Mere display of a suggested next step does not establish acceptance. |
+
+A validated plan amendment can attach its DecisionTrace UUID to `task_breakdown_modified`. Direct user actions have no decision reference unless a decision actually produced them. The operational checkpoint stays in ordinary task sync. Titles, notes, handwritten next actions and raw checkpoints never enter execution observations. Clock intervals are not copied into actual-work features.
+
+The browser emits lifecycle observations after a successful save while the same account and vault consent lease remain current. A stable action UUID derives from account, committed account revision and task ID; event type further scopes the event ID. A repeated identical receipt is deduplicated. A lost acknowledgement, locked Vault, revoked consent or failed write may leave an observation gap. The system does not backfill outcomes from later task state. Historical events remain readable but a missing stable step or trace reference makes an event ineligible for the new contract. No real training or external transfer is activated.

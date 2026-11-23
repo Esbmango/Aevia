@@ -18,7 +18,7 @@ import {NOW,USER_A,USER_B,uuid,iso} from './fixtures';
 // SYNTHETIC fixtures only, including notes, identity, password, repository and generator failures.
 const scope={userId:USER_A,accountEpoch:1};
 const task=()=>saveRecoveryPoint(itemSchema.parse({id:'synthetic-plan',kind:'todo',title:'SYNTHETIC 编程作业',execution:'blocked',points:9,
-  subtasks:[{title:'SYNTHETIC 已完成的阅读',done:true},{title:'SYNTHETIC 原有未完成步骤',done:false}]}),
+  subtasks:[{id:uuid(1),title:'SYNTHETIC 已完成的阅读',done:true},{id:uuid(2),title:'SYNTHETIC 原有未完成步骤',done:false}]}),
   {doneSummary:'SYNTHETIC private progress',blockingReason:'SYNTHETIC private blocker',nextPhysicalAction:'SYNTHETIC private next'},uuid(910),iso());
 async function fixture() {const before=task(),preview=await generateBreakdownPreview(before,scope),plan=preview.candidates[1];
   const trace=await createDecompositionTrace(preview,plan,before,scope,uuid(911),iso());return {before,preview,plan,trace};}
@@ -58,7 +58,9 @@ test('004.1 explicit approval required; edits/reordering/add/delete change only 
   const trace=await createDecompositionTrace(f.preview,edited,f.before,scope,uuid(912),iso());
   const result=await applyApprovedPlan(f.before,scope,f.preview,edited,trace,true,NOW);
   assert.equal(result.undo.granularity,'micro');
-  assert.deepEqual(result.task.subtasks,[copy.subtasks[0],...edited.steps.map(title=>({title,done:false}))]);
+  assert.deepEqual(result.task.subtasks[0],copy.subtasks[0]);
+  assert.deepEqual(result.task.subtasks.slice(1).map(({title,done})=>({title,done})),edited.steps.map(title=>({title,done:false})));
+  assert.ok(result.task.subtasks.every(s=>s.id));
   assert.deepEqual({...result.task,subtasks:copy.subtasks,executionRevision:copy.executionRevision},copy);
   assert.deepEqual(f.before,copy);assert.equal(result.task.done,false);assert.equal(result.task.points,9);
   assert.equal(recoveryStatus(result.task),'stale');assert.deepEqual(result.task.recoveryCheckpoint,copy.recoveryCheckpoint);
