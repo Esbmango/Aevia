@@ -22,3 +22,7 @@ For a live drill, obtain separate approval for a disposable source and restore t
 - Samsung Chrome, then installed PWA: A reads the same task, pauses and resumes. Verify handwritten action, step ID and accrued time. Compare the independent activity timer. B must see no A state.
 - iPhone Safari, then installed PWA: A completes step 3. Induce a lost acknowledgment, reread, and confirm exactly one change. Stale Samsung save must conflict. Explicitly complete the parent; compare all devices after reopen.
 - Restore the active-session backup into the independent target; verify suspended elapsed time, identifiers, state/points and generation fencing. Compare source again; erase disposable resources only with approval.
+
+## Pre-start revision defect
+
+On the original candidate, a protocol-2 request carrying the latest account CAS could change an identified, never-started step with an unchanged execution revision. The regression observed HTTP 200 where 409 was required. The writer now checks the execution revision for existing todos even before their first clock exists. A same-revision wire representation may materialize deterministic legacy IDs without changing progress; the comparison uses step ID, title, done and order. Random replacement IDs, decreased revisions and stale progress fail before CAS. The exact reviewed writer hash is recorded separately from the six original P1 changes. Neither the D1 schema nor the writer version changed in this repair.

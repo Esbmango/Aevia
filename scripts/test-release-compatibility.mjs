@@ -1,17 +1,19 @@
 // Compile the actual pinned v14 implementation and current code. Use synthetic data only.
 import {execFileSync, spawnSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {symlinkSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {V14} from './check-release-compatibility.mjs';
 const root = fileURLToPath(new URL('../',import.meta.url));
-mkdirSync(path.join(root,'work'),{recursive:true});
-const temp = mkdtempSync(path.join(root,'work/release-compat-'));
+const temp = mkdtempSync(path.join(tmpdir(),'aetiva-release-compat-'));
 function run(args, env = process.env) {
   const result = spawnSync(process.execPath,args,{cwd:root,stdio:'inherit',env});
   if (result.error || result.status !== 0) throw new Error(`Release test subprocess failed (${result.status})`);
 }
 try {
+  symlinkSync(path.join(root,'node_modules'),path.join(temp,'node_modules'),'dir');
   const files = execFileSync('git',['ls-tree','-r','--name-only',V14,'--','lib/behavior'],{cwd:root,encoding:'utf8'}).trim().split('\n');
   for (const file of ['lib/life.ts','lib/time.ts',...files.filter(f=>f.endsWith('.ts'))]) {
     const output = path.join(temp,'source',file);

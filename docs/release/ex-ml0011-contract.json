@@ -12,5 +12,18 @@
     "lib/behavior/schema.ts": "Read the historic envelope and add pause/resume plus optional scoped decision references.",
     "lib/behavior/decision-schema.ts": "Accept the explicit cancelled execution state in the recovery trace."
   },
-  "additionalPins": ["lib/execution-loop.ts", "lib/staging-connection.ts", "staging/config.ts", "staging/handler.ts", "lib/recovery-poc/backup.ts", "lib/recovery-poc/service.ts"]
+  "additionalPins": [
+    "lib/execution-loop.ts",
+    "lib/staging-connection.ts",
+    "staging/config.ts",
+    "staging/handler.ts",
+    "lib/recovery-poc/backup.ts",
+    "lib/recovery-poc/service.ts"
+  ],
+  "reviewedFollowup": {
+    "lib/task-state-api.ts": {
+      "sha256": "ddd49ee8a680db7999e31f7ae81fdb50897bd0a782b5dc03b0c47887bf295ddd",
+      "reason": "Fence stale execution revisions before the first clock exists; permit unchanged deterministic legacy ID materialization."
+    }
+  }
 }

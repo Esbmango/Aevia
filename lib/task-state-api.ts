@@ -60,16 +60,31 @@ export function createTaskStateAPI(identity: () => Promise<string | null>, repos
         // Old stored JSON may pass unchanged through a trusted integration. A v2 plan edit
         // must send IDs: never infer identity after a rearrangement or from a title.
         const oldItems = new Map(stored.items.map(t => [t.id,t]));
+        let materialized: Map<string, typeof stored.items[number]> | undefined;
         for (const item of state.items) {
           const old = oldItems.get(item.id);
           const reopened = old?.done && !item.done && item.execution === 'ready' && item.executionCycle && item.executionCycle !== old.executionCycle;
           if (old?.executionClock && !item.executionClock && !reopened) return json({code:'execution_checkpoint_required'},400);
-          if (old?.executionClock) {
-            const changed = old.done !== item.done || old.execution !== item.execution ||
-              old.executionCycle !== item.executionCycle || JSON.stringify(old.executionClock) !== JSON.stringify(item.executionClock) ||
-              JSON.stringify(old.subtasks) !== JSON.stringify(item.subtasks);
-            if (item.executionRevision < old.executionRevision || (changed && item.executionRevision === old.executionRevision))
-              return conflict();
+          if (old?.kind === 'todo') {
+            if (item.executionRevision < old.executionRevision) return conflict();
+            if (item.executionRevision === old.executionRevision) {
+              let priorSteps = old.subtasks;
+              if (priorSteps.some(step => !step.id) && item.subtasks.every(step => step.id)) {
+                // A read materializes deterministic IDs even when no work has been performed.
+                if (!materialized) {
+                  const upgraded = await identifyLegacySteps(stored, accountId);
+                  materialized = new Map(upgraded.items.map(task => [task.id, task]));
+                }
+                priorSteps = materialized.get(item.id)!.subtasks;
+              }
+              const sameSteps = priorSteps.length === item.subtasks.length && priorSteps.every((step, index) => {
+                const next = item.subtasks[index];
+                return step.id === next.id && step.title === next.title && step.done === next.done;
+              });
+              if (old.done !== item.done || old.execution !== item.execution || old.executionCycle !== item.executionCycle ||
+                  JSON.stringify(old.executionClock) !== JSON.stringify(item.executionClock) ||
+                  !sameSteps) return conflict();
+            }
           }
           if (!item.subtasks.some(s => !s.id)) continue;
           if (old && JSON.stringify(old.subtasks) !== JSON.stringify(item.subtasks))

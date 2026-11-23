@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import ts from 'typescript';
 
@@ -9,7 +10,7 @@ test('Personal Beta production import graph excludes model adapters, QA provider
   const seen=new Set<string>(),todo=['app/page.tsx'];
   while(todo.length){
     const file=todo.pop()!;if(seen.has(file))continue;seen.add(file);
-    assert.ok(!/semantic-decomposition|model-provider|local-model-proxy|tests\/|benchmark|dev-local-ai/.test(file),file);
+    assert.ok(!/semantic-decomposition|model-provider|lib\/learning\/execution-|local-model-proxy|tests\/|benchmark|dev-local-ai/.test(file),file);
     const source=ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
     function visit(node:ts.Node){
       if((ts.isImportDeclaration(node)||ts.isExportDeclaration(node))&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier)){
@@ -34,12 +35,19 @@ const contract=JSON.parse(readFileSync('docs/release/ex-ml0011-contract.json','u
 const blob=(commit:string,file:string)=>execFileSync('git',['show',commit+':'+file]);
 
 test('Sprint01 protocol 1 integrity: the final pre-P1 beta preserved every v15 protected file',()=>{
+  assert.equal(contract.v15,'1d0c8d8540b1d432d5ce359f689974ef5408279a');
+  assert.equal(contract.lastProtocol1Beta,'7fb61708aceddeeed809459c77bad6253ca4904c');
   for(const file of protectedFiles) assert.deepEqual(blob(contract.lastProtocol1Beta,file),blob(contract.v15,file),file);
 });
 test('protocol 2 review pins exactly the six authorized deltas and preserves all other v15 protections',()=>{
   const changed=protectedFiles.filter(file=>!blob(contract.protocol2Candidate,file).equals(blob(contract.v15,file)));
   assert.deepEqual(changed.sort(),Object.keys(contract.reviewedDelta).sort());
+  assert.deepEqual(Object.keys(contract.reviewedFollowup),['lib/task-state-api.ts']);
   for(const file of protectedFiles){
+    if(contract.reviewedFollowup[file]){
+      assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),contract.reviewedFollowup[file].sha256,file);
+      continue;
+    }
     const pinned=changed.includes(file)?contract.protocol2Candidate:contract.v15;
     assert.ok(readFileSync(file).equals(blob(pinned,file)),file+' requires a new compatibility review');
   }

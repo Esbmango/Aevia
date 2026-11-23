@@ -154,3 +154,33 @@ test('prospective intervention contract requires task scope, validated-decision 
   for(const change of [{decisionTraceId:undefined},{decisionTraceId:uuid(610)},{taskId:undefined},{context:{title:'SYNTHETIC private'}}])
     assert.equal(executionObservationSchema.safeParse({...base,...change}).success,false);
 });
+
+test('a current account CAS cannot legitimize stale step progress on a task without an execution clock',async()=>{
+  const {createTaskStateAPI}=await import('../../lib/task-state-api');
+  const {behavioralAccountId}=await import('../../lib/behavior/account');
+  const accountId=await behavioralAccountId('SYNTHETIC pre-start'),source=task();source.executionRevision=4;
+  let row={data:JSON.stringify(stateWith(source)),revision:9};
+  const api=createTaskStateAPI(async()=>'SYNTHETIC pre-start',{initialize:async()=>{},read:async()=>row,
+    compareAndSwap:async(_s,r,data)=>{if(r!==row.revision)return false;row={revision:r+1,data};return true;}});
+  const put=(item:typeof source)=>api.PUT(new Request('https://synthetic.invalid/api/state',{method:'PUT',
+    body:JSON.stringify({accountId,revision:row.revision,taskWriteVersion:2,state:stateWith(item)})}));
+  const edited=structuredClone(source);edited.subtasks[0].done=true;
+  assert.equal((await put(edited)).status,409);assert.equal(row.revision,9);
+  assert.equal((await put({...source,executionRevision:3})).status,409);assert.equal(row.revision,9);
+  assert.equal((await put({...edited,executionRevision:5})).status,200);
+  assert.equal(JSON.parse(row.data).items[0].subtasks[0].done,true);
+});
+
+test('clockless revision check permits deterministic legacy materialization but rejects fresh IDs at the same revision',async()=>{
+  const {createTaskStateAPI}=await import('../../lib/task-state-api');
+  const raw=task();for(const step of raw.subtasks)delete step.id;
+  let row={revision:0,data:JSON.stringify(stateWith(raw))};
+  const api=createTaskStateAPI(async()=>'SYNTHETIC legacy',{initialize:async()=>{},read:async()=>row,
+    compareAndSwap:async(_s,r,data)=>{if(r!==row.revision)return false;row={revision:r+1,data};return true;}});
+  const snapshot=await (await api.GET()).json() as {state:ReturnType<typeof initialState>;accountId:string;revision:number;taskWriteVersion:number};
+  const put=(state:unknown)=>api.PUT(new Request('https://synthetic.invalid/api/state',{method:'PUT',
+    body:JSON.stringify({...snapshot,state})}));
+  const changed=structuredClone(snapshot.state);changed.items[0].subtasks[0].id=crypto.randomUUID();
+  assert.equal((await put(changed)).status,409);assert.equal(row.revision,0);
+  assert.equal((await put(snapshot.state)).status,200);assert.deepEqual(JSON.parse(row.data),snapshot.state);
+});
