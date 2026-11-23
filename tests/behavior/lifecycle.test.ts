@@ -47,3 +47,47 @@ test('batch conflicts cannot leave partial lifecycle events behind',async()=>{
  await store.recordAction([events[1]],lease);
  const changed=[events[0],{...events[1],context:{localHour:1}}];assert.equal((await store.recordAction(changed,lease)).ok,false);assert.equal(value(await store.read()).events.length,1);
 });
+
+test('acknowledged protocol-2 session writes are the boundary for encrypted learning observations',async()=>{
+  const {createTaskStateAPI}=await import('../../lib/task-state-api');
+  const {TaskAccountSession}=await import('../../lib/task-session');
+  const {behavioralAccountId,behavioralIdentityResponse}=await import('../../lib/behavior/account');
+  const {committedActionId}=await import('../../lib/behavior/lifecycle');
+  const subject='SYNTHETIC-ack',userId=await behavioralAccountId(subject);
+  const state=initialState();state.items=[ready()];
+  let row={revision:0,data:JSON.stringify(state)},fail=true,lose=false;
+  const api=createTaskStateAPI(async()=>subject,{initialize:async()=>{},read:async()=>row,compareAndSwap:async(_account,rev,data)=>{
+    if(fail)throw Error('SYNTHETIC unavailable');
+    if(rev!==row.revision)return false;
+    row={revision:rev+1,data};return true;
+  }});
+  const session=new TaskAccountSession(async(path,init={})=>{
+    if(path==='/api/behavior-identity')return behavioralIdentityResponse(subject);
+    if(init.method!=='PUT')return api.GET();
+    const response=await api.PUT(new Request('https://synthetic.invalid/api/state',init));
+    if(lose&&response.ok)throw Error('SYNTHETIC lost ack');
+    return response;
+  });
+  const storage=syntheticStorage(),vault=await EncryptedVault.unlock(storage.storage,storage.locks,userId,'synthetic-only-password');
+  const store=new BehavioralEventStore(userId,vault,()=>NOW);await store.configure(ENABLED);
+  const initial=value(await store.read()),ticket={userId,consentRevision:initial.consentRevision,dataEpoch:initial.dataEpoch};
+  const snapshot=await session.read(0),active=transitionTask(snapshot.state.items[0],'start')!,lease=session.lease(userId,0)!;
+  const save=async(before:typeof snapshot,after:typeof active)=>{
+    const ack=await session.write('/api/state',{...before,state:{...before.state,items:[after]}},lease);
+    assert.ok(session.live(lease));
+    const actionId=await committedActionId(ack.accountId,ack.revision,after.id);
+    const events=await taskActionEvents({actionId,userId,timestamp:iso(),before:before.state.items[0],after:ack.state.items[0]});
+    return {ack,events,receipt:value(await store.recordAction(events,ticket))};
+  };
+  try{
+    await assert.rejects(save(snapshot,active));assert.equal(value(await store.read()).events.length,0);
+    fail=false;const result=await save(snapshot,active);
+    assert.equal(result.receipt[0].status,'recorded');
+    assert.equal(value(await store.recordAction(result.events,ticket))[0].status,'duplicate');
+    await assert.rejects(save(snapshot,active));
+    lose=true;await assert.rejects(save(result.ack,transitionTask(active,'block')!));
+    const refreshed=await session.read(0);assert.equal(refreshed.state.items[0].execution,'blocked');
+    assert.deepEqual(value(await store.read()).events.map(e=>e.type),['task_started']);
+    // A committed change with a lost response is missing telemetry. A reread is not a confirmed pause receipt.
+  }finally{session.dispose();vault.lock();}
+});

@@ -8,10 +8,12 @@ export function probability(model:LogisticModel,features:number[],calibrated=tru
  const score=model.intercept+features.reduce((s,x,i)=>s+(x-model.mean[i])/model.scale[i]*model.weights[i],0);
  return sigmoid(calibrated?score*model.calibration.slope+model.calibration.intercept:score);
 }
-function requireClasses(rows:OutcomeRow[],minimum:number){if(rows.length<minimum||[0,1].some(y=>rows.filter(r=>r.label===y).length<5))throw new Error('Insufficient mature data / both classes required');}
-function fit(rows:OutcomeRow[]):LogisticModel {
+function requireClasses(rows:Pick<OutcomeRow,"label">[],minimum:number){if(rows.length<minimum||rows.some(r=>r.label!==0&&r.label!==1)||[0,1].some(y=>rows.filter(r=>r.label===y).length<5))throw new Error('Insufficient mature data / both classes required');}
+export function fitLogistic(rows:Pick<OutcomeRow,"features"|"label">[]):LogisticModel {
  requireClasses(rows,40);
- const k=FEATURE_NAMES.length,n=rows.length,mean=Array.from({length:k},(_,j)=>rows.reduce((s,r)=>s+r.features[j],0)/n);
+ const k=rows[0].features.length;
+ if(!k||rows.some(r=>r.features.length!==k||r.features.some(v=>!Number.isFinite(v))))throw Error("Invalid training row");
+ const n=rows.length,mean=Array.from({length:k},(_,j)=>rows.reduce((s,r)=>s+r.features[j],0)/n);
  const scale=mean.map((m,j)=>Math.sqrt(rows.reduce((s,r)=>s+(r.features[j]-m)**2,0)/n)||1);
  const m:LogisticModel={mean,scale,weights:Array(k).fill(0),intercept:0,calibration:{slope:1,intercept:0}};
  for(let epoch=0;epoch<600;epoch++){
@@ -22,7 +24,7 @@ function fit(rows:OutcomeRow[]):LogisticModel {
  }
  return m;
 }
-function calibrate(m:LogisticModel,rows:OutcomeRow[]){
+export function calibrateLogistic(m:LogisticModel,rows:Pick<OutcomeRow,"features"|"label">[]){
  requireClasses(rows,20);
  const logits=rows.map(r=>{const p=probability(m,r.features,false);return Math.log(p/(1-p))});
  let a=1,b=0;
@@ -48,7 +50,7 @@ export async function trainSynthetic(input:unknown,target:Target) {
  const dataset=datasetSchema.parse(input);
  // This release has no route to authorize real-data training. A caller cannot opt in with a boolean.
  if(dataset.kind!=='synthetic')throw new Error('Real-data training is release-disabled');
- const rows=buildOutcomeRows(dataset,target),split=temporalSplit(rows),model=fit(split.train);calibrate(model,split.calibration);
+ const rows=buildOutcomeRows(dataset,target),split=temporalSplit(rows),model=fitLogistic(split.train);calibrateLogistic(model,split.calibration);
  const labels=split.test.map(r=>r.label!),baseline=(split.train.filter(r=>r.label===1).length+1)/(split.train.length+2);
  const metrics=evaluate(labels,split.test.map(r=>probability(model,r.features))),uncalibrated=evaluate(labels,split.test.map(r=>probability(model,r.features,false))),reference=evaluate(labels,labels.map(()=>baseline));
  return {version:1 as const,trainerVersion:TRAINER_VERSION,featureSchemaVersion:FEATURE_SCHEMA,labelSchemaVersion:LABEL_SCHEMA,target,datasetKind:'synthetic' as const,productionEligible:false as const,
