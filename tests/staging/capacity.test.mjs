@@ -166,3 +166,62 @@ test('large v14-shaped SYNTHETIC conversion preserves 112 records and 617 explic
  assert.deepEqual(result.counts,{items:112,completed:51,steps:89,completedSteps:45,checkpoints:0,days:55,growth:1,timers:93});
 });
 test.after(()=>{console.log('SYNTHETIC_NODE_CAPACITY_METRICS '+JSON.stringify({interpretation:'Node process CPU and wall time; NOT Cloudflare Workers CPU',records}));});
+
+test('three independent client sessions skip step 2, resume by ID, recover a lost response and finish only on explicit command',async t=>{
+ const {startTask,pauseTask,resumeTask,completeStep,completeTask,newStep}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/execution-loop.js'));
+ const {itemSchema}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/life.js'));
+ const f=await fixture(t);await f.initialize();
+ function device(){
+   let loseAck=false;
+   const connection=new StagingConnection({origin:f.config.origin,namespace:f.config.namespace},async(url,init={})=>{
+     const headers=new Headers(init.headers);headers.set('origin',f.config.origin);headers.set('Cf-Access-Jwt-Assertion',await token());
+     const r=await f.handle(new Request(String(url),{...init,headers}));
+     if(loseAck&&init.method==='PUT'){loseAck=false;throw Error('SYNTHETIC lost acknowledgement');}return r;
+   });
+   const session=new TaskAccountSession(connection.fetch);t.after(()=>{session.dispose();connection.dispose();});
+   return {read:()=>session.read(0),lose:()=>{loseAck=true;},write:(snapshot,task)=>{
+     const others=snapshot.state.items.filter(i=>i.id!==task.id);
+     return session.write('/api/state',{...snapshot,state:{...snapshot.state,items:[...others,task]}},session.lease(snapshot.accountId,0));
+   }};
+ }
+ const mac=device(),android=device(),ios=device(),now=f.clock.time;
+ const task=itemSchema.parse({id:'SYNTHETIC-handoff',kind:'todo',title:'SYNTHETIC goal',subtasks:[{...newStep('same'),done:true},newStep('same'),newStep('same')]});
+ const id=task.subtasks[2].id,get=s=>s.state.items.find(i=>i.id===task.id);
+ let a=await mac.write(await mac.read(),task);
+ a=await mac.write(a,startTask(get(a),id,now));
+ assert.equal(get(await device().read()).executionClock.currentStepId,id);
+ const paused=await mac.write(a,pauseTask(get(a),now+2000));
+ const b=await android.read();assert.deepEqual(get(b),get(paused));
+ const running=await android.write(b,resumeTask(get(b),id,now+8000));
+ await assert.rejects(mac.write(paused,resumeTask(get(paused),task.subtasks[1].id,now+9000)));
+ let c=await ios.read();assert.deepEqual(get(c),get(running));
+ const finished=completeStep(get(c),id,now+9000);
+ ios.lose();await assert.rejects(ios.write(c,finished));await assert.rejects(ios.write(c,finished));
+ c=await ios.read();
+ assert.deepEqual(get(c).subtasks.map(x=>x.done),[true,false,true]);assert.equal(get(c).done,false);
+ assert.equal(get(c).executionClock.accumulatedDuration,3000);
+ const final=await ios.write(c,completeTask(get(c),'2026-11-07',now+10000));
+ assert.equal(get(final).done,true);assert.equal(get(final).executionClock.accumulatedDuration,4000);
+ assert.deepEqual(get(await mac.read()),get(final));assert.deepEqual(get(await android.read()),get(final));
+ assert.deepEqual(final.state.timeTracking,a.state.timeTracking);
+});
+
+test('restoring an enriched running task into an independent resource fences old writers and freezes elapsed time',async t=>{
+ const f=await largeFixture(t),s=await f.session(),state=JSON.parse(row(f).data);
+ const {resumeTask,startTask}=require(path.join(process.env.AETIVA_STAGING_MODULES,'lib/execution-loop.js'));
+ const i=state.items.findIndex(task=>task.execution==='blocked'&&task.subtasks.some(step=>!step.done));
+ // Capacity data can contain a blocked task with no unfinished steps. It still supports a task-level interval.
+ const pos=i>=0?i:state.items.findIndex(task=>task.execution==='blocked'),task=state.items[pos],id=task.subtasks.find(s=>!s.done)?.id??null;
+ state.items[pos]=resumeTask(task,id,f.clock.time);assert.equal((await f.call('/api/state',{method:'PUT',session:s,body:writeBody(s,state)})).status,200);
+ const source=await f.session(),exp=await f.call('/api/backup/export',{method:'POST',session:source,body:{accountId:source.accountId,revision:source.revision,consented:true}});
+ assert.equal(exp.status,200);const drill=await fixture(t,{environment:'aetiva-recovery-drill',origin:'https://aetiva-recovery-drill.synthetic.workers.dev',namespace:f.config.namespace});
+ await drill.initialize();const old=await drill.session(),body={accountId:old.accountId,revision:old.revision,backup:exp.body.backup};
+ const preview=await drill.call('/api/backup/preview',{method:'POST',session:old,body});assert.equal(preview.status,200);
+ const expected=preview.body.after.items[pos];assert.equal(expected.execution,'blocked');assert.equal(expected.executionClock.activeSessionId,null);
+ assert.equal(expected.executionClock.currentStepId,id);assert.equal(expected.executionClock.accumulatedDuration,state.items[pos].executionClock.accumulatedDuration);
+ const result=await drill.call('/api/backup/restore',{method:'POST',session:old,body:{...body,intent:preview.body.intent,signature:preview.body.signature,confirmed:true}});
+ assert.equal(result.status,200);const fresh=await drill.session();assert.notEqual(fresh.generation,old.generation);
+ assert.deepEqual((await drill.call('/api/state',{session:fresh})).body.state,preview.body.after);
+ assert.equal((await drill.call('/api/state',{method:'PUT',session:old,body:writeBody(fresh,state)})).status,409);
+ assert.deepEqual(JSON.parse(row(f).data),state);
+});

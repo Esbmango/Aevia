@@ -127,3 +127,21 @@ test('release: default-disabled consent stays disabled across v14 → v15 and no
     assert.equal(result.status,'disabled');assert.equal(take(await store.read()).events.length,0);
   } finally {globalThis.fetch=original;}
 });
+test('protocol-2 pause/resume observations survive a v15 Vault reader and an explicitly reopened current Vault',async()=>{
+  const p=syntheticStorage(),vault=await Vault.unlock(p.storage,p.locks,user,password);
+  const store=new Store(user,vault,()=>now);
+  take(await store.configure(schema.preferencesSchema.parse({collectionEnabled:true})));
+  const s=take(await store.read()),lease={userId:user,consentRevision:s.consentRevision,dataEpoch:s.dataEpoch};
+  for(const [i,type] of ['task_paused','task_resumed'].entries()){
+    const event={type,eventId:uuid(30+i),timestamp:iso,source:'user_action',taskId:'SYNTHETIC-loop',context:{},
+      observation:{cycleId:'SYNTHETIC-cycle',scope:'action_only',taskRevision:5+i,actionId:uuid(50+i)}};
+    assert.equal(take(await store.recordAction([event],lease))[0].status,'recorded');
+  }
+  vault.lock();const encrypted=p.storage.getItem(vaultKey(user));
+  const v15=load('v15','behavior/vault'),v15Store=load('v15','behavior/store').BehavioralEventStore;
+  const prior=await v15.EncryptedVault.unlock(p.storage,p.locks,user,password);
+  assert.deepEqual(await new v15Store(user,prior,()=>now).read(),{ok:false,code:'corrupt_or_unsupported'});
+  assert.equal(p.storage.getItem(vaultKey(user)),encrypted);prior.lock();
+  const reopened=await Vault.unlock(p.storage,p.locks,user,password);
+  assert.deepEqual(take(await new Store(user,reopened,()=>now).read()).events.map(e=>e.type),['task_paused','task_resumed']);
+});

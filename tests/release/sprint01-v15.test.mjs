@@ -39,5 +39,12 @@ test('P1 upgrades actual v15 state; incompatible writers fail closed and history
   assert.deepEqual(final.state.days,state.days);assert.deepEqual(completed.recoveryCheckpoint,task.recoveryCheckpoint);
   assert.equal(completed.done,false);assert.equal(completed.points,9);
   assert.equal((await put(next,state,0)).status,409);
+  // Reproduce the destructive old-writer + old-server pairing on this disposable row.
+  const preimage=structuredClone(row);
+  const legacy=await (await old.GET()).json();
+  assert.equal((await put(old,legacy.state,legacy.revision,1)).status,200);
+  assert.equal(JSON.parse(row.data).items[0].executionClock,undefined);
+  assert.ok(JSON.parse(preimage.data).items[0].executionClock);
+  assert.notDeepEqual(JSON.parse(row.data),final.state);
   assert.equal(final.taskWriteVersion,2);assert.equal(final.state.modelVersion,2);
 });

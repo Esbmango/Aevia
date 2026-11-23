@@ -39,3 +39,16 @@ test('actual restore changes generation; prior UI lease cannot write or expose t
   await assert.rejects(h.session.write('/api/state',a,lease));assert.ok(current.epoch>0);
   const reread=await h.session.read(0);assert.deepEqual(reread.state,plan.preview.after);assert.ok(reread.revision>a.revision);
 });
+test('protocol 2 refuses the actual edac5de handshake before initialization or a state write',async t=>{
+ const f=await fixture(t),requests=[];
+ const {StagingConnection:Current}=require(path.join(process.env.AETIVA_PROTOCOL2_CLIENT,'lib/staging-connection.js'));
+ const connection=new Current({origin:f.config.origin,namespace:f.config.namespace},async(input,init={})=>{
+   requests.push([init.method??'GET',new URL(input).pathname]);
+   const headers=new Headers(init.headers);headers.set('Cf-Access-Jwt-Assertion',await token(SUB_A));
+   return f.handle(new Request(String(input),{...init,headers}));
+ });
+ t.after(()=>connection.dispose());
+ await assert.rejects(connection.connect(),e=>e.code==='invalid_session');
+ assert.deepEqual(requests,[['GET','/api/session']]);
+ assert.equal((await f.session()).initialized,false);
+});

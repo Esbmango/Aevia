@@ -31,7 +31,7 @@ try {
     const output=path.join(temp,'v15-source',file);mkdirSync(path.dirname(output),{recursive:true});
     writeFileSync(output,execFileSync('git',['show',`1d0c8d8:${file}`],{cwd:root}));
   }
-  compile(path.join(temp,'v15-source'),path.join(temp,'v15'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/vault.ts']);
+  compile(path.join(temp,'v15-source'),path.join(temp,'v15'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/vault.ts','lib/behavior/store.ts']);
   run(['--test','tests/release/compatibility.test.mjs','tests/release/gate.test.mjs','tests/release/sprint01-v15.test.mjs'],
     {...process.env,AETIVA_COMPAT_MODULES:temp});
 } finally {

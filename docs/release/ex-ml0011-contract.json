@@ -1,0 +1,16 @@
+{
+  "v15": "1d0c8d8540b1d432d5ce359f689974ef5408279a",
+  "lastProtocol1Beta": "7fb61708aceddeeed809459c77bad6253ca4904c",
+  "protocol2Candidate": "3dfdd9fc5d892ac8b2dd62cdfd4bf8e8e669801d",
+  "writer": 2,
+  "handshake": "aetiva-staging-2",
+  "reviewedDelta": {
+    "app/api/timer/route.ts": "Reject a protocol-1 timer writer before it can reserialize enriched state.",
+    "lib/life.ts": "Preserve stable step identity and the clock through parent completion and recurrence.",
+    "lib/task-session.ts": "Require writer 2 and recheck identity scope and revision after ID materialization.",
+    "lib/task-state-api.ts": "Reject old writers, dropped clocks and stale execution revisions before the atomic account CAS.",
+    "lib/behavior/schema.ts": "Read the historic envelope and add pause/resume plus optional scoped decision references.",
+    "lib/behavior/decision-schema.ts": "Accept the explicit cancelled execution state in the recovery trace."
+  },
+  "additionalPins": ["lib/execution-loop.ts", "lib/staging-connection.ts", "staging/config.ts", "staging/handler.ts", "lib/recovery-poc/backup.ts", "lib/recovery-poc/service.ts"]
+}

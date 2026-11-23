@@ -27,11 +27,23 @@ test('Personal Beta production import graph excludes model adapters, QA provider
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon/.test(readFileSync(file,'utf8')),file);
   }
 });
-test('Sprint01 retains reviewed task, storage, identity, Vault, dependency and release contracts',()=>{
-  for(const file of ['app/api/state/route.ts','app/api/timer/route.ts','lib/life.ts','lib/time.ts','lib/task-session.ts','lib/task-state-api.ts','lib/task-recovery.ts',
+const protectedFiles = ['app/api/state/route.ts','app/api/timer/route.ts','lib/life.ts','lib/time.ts','lib/task-session.ts','lib/task-state-api.ts','lib/task-recovery.ts',
     'lib/behavior/vault.ts','lib/behavior/schema.ts','lib/behavior/decision-schema.ts','scripts/check-release-compatibility.mjs',
-    'package.json','package-lock.json','.openai/hosting.json']){
-    const baseline=execFileSync('git',['show','1d0c8d8:'+file],{encoding:'utf8'});
-    assert.equal(readFileSync(file,'utf8'),baseline,file+' changed');
+    'package.json','package-lock.json','.openai/hosting.json'];
+const contract=JSON.parse(readFileSync('docs/release/ex-ml0011-contract.json','utf8'));
+const blob=(commit:string,file:string)=>execFileSync('git',['show',commit+':'+file]);
+
+test('Sprint01 protocol 1 integrity: the final pre-P1 beta preserved every v15 protected file',()=>{
+  for(const file of protectedFiles) assert.deepEqual(blob(contract.lastProtocol1Beta,file),blob(contract.v15,file),file);
+});
+test('protocol 2 review pins exactly the six authorized deltas and preserves all other v15 protections',()=>{
+  const changed=protectedFiles.filter(file=>!blob(contract.protocol2Candidate,file).equals(blob(contract.v15,file)));
+  assert.deepEqual(changed.sort(),Object.keys(contract.reviewedDelta).sort());
+  for(const file of protectedFiles){
+    const pinned=changed.includes(file)?contract.protocol2Candidate:contract.v15;
+    assert.ok(readFileSync(file).equals(blob(pinned,file)),file+' requires a new compatibility review');
   }
+  for(const file of contract.additionalPins)assert.ok(readFileSync(file).equals(blob(contract.protocol2Candidate,file)),file);
+  assert.equal(require('../../lib/life').TASK_WRITE_VERSION,contract.writer);
+  assert.equal(require('../../lib/staging-connection').STAGING_PROTOCOL,contract.handshake);
 });
