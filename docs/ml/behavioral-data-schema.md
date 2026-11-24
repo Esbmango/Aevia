@@ -125,3 +125,7 @@ A validated plan amendment can attach its DecisionTrace UUID to `task_breakdown_
 The browser emits lifecycle observations after a successful save while the same account and vault consent lease remain current. A stable action UUID derives from account, committed account revision and task ID; event type further scopes the event ID. A repeated identical receipt is deduplicated. A lost acknowledgement, locked Vault, revoked consent or failed write may leave an observation gap. The system does not backfill outcomes from later task state. Historical events remain readable but a missing stable step or trace reference makes an event ineligible for the new contract. No real training or external transfer is activated.
 
 The synthetic execution-choice experiment joins this existing event envelope to separate, validated decision/exposure records. Its features, action-specific outcome windows, missing and censored labels, consent constraints and source digests are defined in [ML-005B execution learning](ml005b-execution-learning.md).
+
+## FINAL-001 prospective additions
+
+New acknowledged step-start observations, optional lineage, visible offer and response fields, per-device eligibility and the bounded handwritten history extension are specified in [the ML-005C contract](ml005c-behavior.md). Persisted v1 records without the evidence remain readable by the candidate and are excluded from prospective counts.
