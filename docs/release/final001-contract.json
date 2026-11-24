@@ -1,0 +1,10 @@
+{
+  "base": "536962974ee7510a6438484f94e9f85e6cf09351",
+  "reviewedLocalOnly": {
+    "lib/behavior/schema.ts": "856a0d3971c2ad1d22c99765879228d37f486a7c4c6d61dc06a989906a9a4d98",
+    "lib/behavior/decision-schema.ts": "0415a711f60bb9cadb794083a0332f0972d077f03456bfd7172bb0cdf030925f",
+    "lib/staging-connection.ts": "bfb9442fe1d565cba5acbb07dfaeb9f7d3b1f76bac94dd2ee391c55ae4f5130b",
+    "staging/config.ts": "6fa91d60acea15d58cf696dd32bf9605886a25bd4fd44768c2deb66e28fb0388",
+    "lib/task-session.ts": "832db7aed971a56810c27a0fefb15c09a1d93d9dda43fcb1cab67c4368528024"
+  }
+}

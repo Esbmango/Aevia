@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from 'react';
+import {useChoiceExposure} from './use-visible-decision';
 import {Button} from './ui/button';
 import {useBehavior,unwrap} from './behavior-provider';
 import {DecisionTransparency} from './behavior-privacy';
@@ -16,6 +17,9 @@ export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {
  useEffect(()=>{setTrace(null);setMessage('')},[snapshot?.userId,snapshot?.consentRevision,snapshot?.dataEpoch,task.id,task.executionRevision]);
  // Locking/removal of the live session removes private text immediately, even before effect cleanup.
  const visible=allowed&&trace?.userId===snapshot?.userId&&trace?.provenance.dataEpoch===snapshot?.dataEpoch&&trace?.provenance.consentRevision===snapshot?.consentRevision;
+ const exposure=useChoiceExposure(visible&&trace&&!trace.userOverride&&task.execution==='blocked'&&trace.audit.status==='passed'&&trace.output.action==='smaller_step'&&trace.scope?.taskId===task.id&&trace.scope.cycleId===scope.cycleId
+   ?{...scope,userId:trace.userId,taskRevision:task.executionRevision,stepId:task.executionClock?.currentStepId??undefined,decisionId:trace.decisionId,
+     policyVersion:trace.version,offer:{area:'recovery',offered:'smaller_step',candidates:['smaller_step'],decidedAt:trace.timestamp}}:null);
  async function request(correction?:NonNullable<DecisionTrace['userOverride']>['correction']) {
   const session=behavior.active.current;if(!session||!allowed||busy)return;
   setBusy(true);setMessage('');
@@ -26,6 +30,7 @@ export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {
    if(behavior.active.current!==session)return;
    behavior.setSnapshot(latest);
    const validated=result&&latest.decisions.find(d=>d.decisionId===result.decisionId);
+   if(correction && validated?.userOverride)exposure.respond({kind:correction==='not_relevant'?'dismissed':'overridden'});
    if(validated && (validated.audit.status==='fallback'||validated.scope?.taskId===task.id&&validated.scope?.cycleId===scope.cycleId))setTrace(validated);
    else {setTrace(null);setMessage('建议不可用。你可以照常选择下一步。')}
   } catch {behavior.lock();setTrace(null);setMessage('本地数据已锁定；任务仍可照常操作。')}
@@ -34,7 +39,7 @@ export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {
  if(task.done)return null;
  return <div className="task-guidance">
   <div className="toolbar"><Button variant="ghost" disabled={busy} onClick={()=>allowed?void request():onPrivacy()}>{busy?'正在检查…':allowed?'查看这项任务的规则建议':'本地建议 · 默认关闭'}</Button></div>
-  {visible&&trace&&<DecisionTransparency trace={trace} busy={busy} onOverride={correction=>void request(correction)} onPrivacy={onPrivacy}/>}
+  {visible&&trace&&<div ref={exposure.element}><DecisionTransparency trace={trace} busy={busy} onOverride={correction=>void request(correction)} onPrivacy={onPrivacy}/></div>}
   {message&&<p className="meta" role="status">{message}</p>}
  </div>;
 }

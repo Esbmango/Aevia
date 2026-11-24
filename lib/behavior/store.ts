@@ -5,6 +5,9 @@ import {browserStorage, type AtomicStorage} from './storage';
 import {createRuleCandidate, enforceDecisionGate, safeFallback} from './audit';
 import {decisionTraceSchema, type DecisionTrace} from './decision-schema';
 import {recoveryHistorySchema, recoveryHistoryActionSchema, type RecoveryHistory} from './decision-schema';
+import {type ChoiceScope,type ChoiceResponse} from './choice-contract';
+import {DECOMPOSITION_VERSION} from '../task-decomposition-context';
+import {TASK_RULE_VERSION} from './audit';
 import {EncryptedVault} from './vault';
 import {validateRecoveryDecision, type RecoveryContext} from '../recovery-policy';
 import {boundDecisionHistory, recoveryLeaseValid, validRecoveryHistory, type RecoveryLease, type RecoverySource} from './recovery-history';
@@ -129,7 +132,7 @@ export class BehavioralEventStore {
       const receipts = events.map(input => {
         const previous = state.events.find(event => event.eventId === input.eventId);
         if (previous) return {status:'duplicate' as const,event:structuredClone(previous)};
-        const event = eventSchema.parse({...input,schemaVersion:1,userId:this.userId,recordedAt:new Date(now).toISOString()});
+        const event = eventSchema.parse({...input,lineage:{version:1,consentRevision:lease.consentRevision,dataEpoch:lease.dataEpoch},schemaVersion:1,userId:this.userId,recordedAt:new Date(now).toISOString()});
         state.events.push(event);
         return {status:'recorded' as const,event:structuredClone(event)};
       });
@@ -137,17 +140,56 @@ export class BehavioralEventStore {
     });
     return result.ok ? result.value : result;
   }
+  /** Device-only observations. Recheck consent and the originating generation inside the vault lock. */
+  async observeChoice(scope: ChoiceScope, lease: ActionLease, at: string, response?: ChoiceResponse): Promise<Result<boolean>> {
+    if (!(this.backend instanceof EncryptedVault)) return {ok:false,code:'unavailable'};
+    return this.transact((state, now) => {
+      const p=state.preferences;
+      if (!p.collectionEnabled || !p.personalizationEnabled || !p.interventionsEnabled || scope.userId!==state.userId ||
+          lease.userId!==state.userId || lease.dataEpoch!==state.dataEpoch || lease.consentRevision!==state.consentRevision) return false;
+      const decisionTime=Date.parse(scope.offer.decidedAt), time=Date.parse(at);
+      if (!(decisionTime<=time && time<=now) || time<now-p.retentionDays*DAY) return false;
+      const related=state.events.filter(e=>e.decisionTraceId===scope.decisionId);
+      const original=related.find(e=>e.offer);
+      if (response) {
+        if (!original || original.taskId!==scope.taskId || original.stepId!==scope.stepId ||
+            original.observation?.cycleId!==scope.cycleId || original.observation?.taskRevision!==scope.taskRevision ||
+            original.policyVersion!==scope.policyVersion || original.lineage?.consentRevision!==lease.consentRevision ||
+            original.lineage.dataEpoch!==lease.dataEpoch || Date.parse(original.timestamp)>time ||
+            JSON.stringify(original.offer)!==JSON.stringify(scope.offer) || related.some(e=>e.response)) return false;
+        if(response.kind==='applied' && scope.offer.area!=='granularity')return false;
+      } else {
+        if(original || time-decisionTime>15*60_000)return false;
+        if(scope.offer.area==='granularity' && (scope.policyVersion!==DECOMPOSITION_VERSION || scope.offer.offered!=='balanced'))return false;
+        if(scope.offer.area==='recovery' && (scope.policyVersion!==TASK_RULE_VERSION || !state.decisions.some(d=>
+          d.decisionId===scope.decisionId && d.audit.status==='passed' && !d.userOverride && d.output.action==='smaller_step' &&
+          d.timestamp===scope.offer.decidedAt && d.scope?.taskId===scope.taskId && d.scope.cycleId===scope.cycleId)))return false;
+      }
+      const eventId=crypto.randomUUID();
+      const event=eventSchema.safeParse({schemaVersion:1,userId:state.userId,eventId,timestamp:at,recordedAt:new Date(now).toISOString(),
+        type:response?(response.kind==='applied'?'intervention_accepted':'intervention_dismissed'):'intervention_shown',
+        observation:{scope:'action_only',actionId:eventId,cycleId:scope.cycleId,taskRevision:scope.taskRevision},
+        lineage:{version:1,consentRevision:lease.consentRevision,dataEpoch:lease.dataEpoch},
+        ...(response?{response}:{offer:scope.offer}),taskId:scope.taskId,stepId:scope.stepId,
+        interventionId:scope.decisionId,decisionTraceId:scope.decisionId,policyVersion:scope.policyVersion,
+        interventionType:scope.offer.area==='recovery'?'smaller_step':'replanning',source:response?'user_action':'system',context:{}});
+      if(!event.success)return false;
+      state.events.push(event.data);
+      return true;
+    });
+  }
   deleteTask(taskId: string): Promise<Result<number>> {
     return this.transact(state => {
       state.recoveryHistory = state.recoveryHistory.filter(r => r.scope.taskId !== taskId);
       state.recoveryHistoryEpoch++; // Also cancels a record still in flight, even when nothing was retained yet.
       const count = state.events.length;
       state.events = state.events.filter(event => event.taskId !== taskId);
-      if (count !== state.events.length) {state.historyTruncated = true; state.dataEpoch++; state.decisions = [];}
+      state.dataEpoch++; state.decisions = [];
+      if (count !== state.events.length) state.historyTruncated = true;
       return count - state.events.length;
     });
   }
-  async recordRecovery(candidate: unknown, context: RecoveryContext, lease: RecoveryLease): Promise<Result<boolean>> {
+  async recordRecovery(candidate: unknown, context: RecoveryContext, lease: RecoveryLease, visible?: {at:string;lease:ActionLease}): Promise<Result<boolean>> {
     // No plaintext adapter is permitted for this optional history.
     if (!(this.backend instanceof EncryptedVault)) return {ok: false, code: 'unavailable'};
     return this.transact((state, now) => {
@@ -156,7 +198,12 @@ export class BehavioralEventStore {
       if (!checked || checked.userOverride) return false;
       const {authorization, audit, userOverride, ...evidence} = checked;
       void authorization; void audit; void userOverride;
-      const record = recoveryHistorySchema.parse({...evidence, historyVersion: 1, storage: 'encrypted_vault', capturedAt: new Date(now).toISOString(),
+      const learning=visible && checked.output.action==='use_saved_next_action' && state.preferences.collectionEnabled && state.preferences.interventionsEnabled &&
+        visible.lease.userId===state.userId && visible.lease.dataEpoch===state.dataEpoch && visible.lease.consentRevision===state.consentRevision &&
+        Date.parse(visible.at)>=Date.parse(checked.timestamp) && Date.parse(visible.at)<=now;
+      const exposure=learning?{lineage:{version:1,consentRevision:state.consentRevision,dataEpoch:state.dataEpoch},shownAt:visible!.at,offered:'direct_resume',
+        candidates:['direct_resume'],stepId:context.task.executionClock?.currentStepId??undefined}:undefined;
+      const record = recoveryHistorySchema.parse({...evidence, exposure, historyVersion: 1, storage: 'encrypted_vault', capturedAt: new Date(now).toISOString(),
         consentRevision: state.consentRevision, validation: 'validated_at_capture', userAction: {choice: 'viewed', timestamp: checked.timestamp}});
       const previous = state.recoveryHistory.find(r => r.decisionId === record.decisionId);
       if (previous || state.decisions.some(r => r.decisionId === record.decisionId)) return false;
@@ -192,10 +239,16 @@ export class BehavioralEventStore {
     });
   }
   /** Run before exposing history after unlock; locked task deletion cannot erase encrypted bytes directly. */
-  reconcileRecovery(sources: RecoverySource[]): Promise<Result<number>> {
+  reconcileRecovery(sources: RecoverySource[], inventory?: {account:string;taskIds:readonly string[];asOf:number}): Promise<Result<number>> {
     return this.transact(state => {
       const before = state.recoveryHistory.length;
-      state.recoveryHistory = state.recoveryHistory.filter(r => sources.some(s => s.taskId === r.scope.taskId && s.checkpointId === r.provenance.checkpoint?.id));
+      if(inventory) {
+        if(inventory.account!==state.userId || !Number.isFinite(inventory.asOf))throw new InvalidSnapshot();
+        const existing=new Set(inventory.taskIds), previous=state.events.length;
+        state.events=state.events.filter(e=>!e.lineage || !e.taskId || existing.has(e.taskId) || Date.parse(e.recordedAt)>=inventory.asOf);
+        if(previous!==state.events.length){state.historyTruncated=true;state.dataEpoch++;state.decisions=[];}
+      }
+      state.recoveryHistory = state.recoveryHistory.filter(r => (inventory && Date.parse(r.capturedAt)>=inventory.asOf) || sources.some(s => s.taskId === r.scope.taskId && s.checkpointId === r.provenance.checkpoint?.id));
       if (before !== state.recoveryHistory.length) state.recoveryHistoryEpoch++;
       return before - state.recoveryHistory.length;
     });
@@ -249,7 +302,7 @@ export class BehavioralEventStore {
   }
 }
 function existingInput(event: BehavioralEvent) {
-  const {schemaVersion, userId, recordedAt, ...input} = event;
+  const {schemaVersion, userId, recordedAt, lineage, offer, response, ...input} = event;
   void schemaVersion; void userId; void recordedAt;
   return input;
 }

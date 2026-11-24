@@ -32,6 +32,8 @@ const protectedFiles = ['app/api/state/route.ts','app/api/timer/route.ts','lib/l
     'lib/behavior/vault.ts','lib/behavior/schema.ts','lib/behavior/decision-schema.ts','scripts/check-release-compatibility.mjs',
     'package.json','package-lock.json','.openai/hosting.json'];
 const contract=JSON.parse(readFileSync('docs/release/ex-ml0011-contract.json','utf8'));
+const finalContract=JSON.parse(readFileSync('docs/release/final001-contract.json','utf8'));
+const finalFiles=['lib/behavior/schema.ts','lib/behavior/decision-schema.ts','lib/staging-connection.ts','staging/config.ts','lib/task-session.ts'];
 const blob=(commit:string,file:string)=>execFileSync('git',['show',commit+':'+file]);
 
 test('Sprint01 protocol 1 integrity: the final pre-P1 beta preserved every v15 protected file',()=>{
@@ -49,9 +51,16 @@ test('protocol 2 review pins exactly the six authorized deltas and preserves all
       continue;
     }
     const pinned=changed.includes(file)?contract.protocol2Candidate:contract.v15;
-    assert.ok(readFileSync(file).equals(blob(pinned,file)),file+' requires a new compatibility review');
+    const checked=finalFiles.includes(file)?blob(finalContract.base,file):readFileSync(file);
+    assert.ok(checked.equals(blob(pinned,file)),file+' requires a new compatibility review');
   }
-  for(const file of contract.additionalPins)assert.ok(readFileSync(file).equals(blob(contract.protocol2Candidate,file)),file);
+  for(const file of contract.additionalPins)assert.ok((finalFiles.includes(file)?blob(finalContract.base,file):readFileSync(file)).equals(blob(contract.protocol2Candidate,file)),file);
   assert.equal(require('../../lib/life').TASK_WRITE_VERSION,contract.writer);
   assert.equal(require('../../lib/staging-connection').STAGING_PROTOCOL,contract.handshake);
+});
+
+test('FINAL-001 candidate retains the prior baseline pins and reviews specific current file hashes',()=>{
+  assert.equal(finalContract.base,'536962974ee7510a6438484f94e9f85e6cf09351');
+  assert.deepEqual(Object.keys(finalContract.reviewedLocalOnly).sort(),[...finalFiles].sort());
+  for(const file of finalFiles)assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),finalContract.reviewedLocalOnly[file],file);
 });

@@ -34,6 +34,12 @@ try {
     writeFileSync(output,execFileSync('git',['show',`1d0c8d8:${file}`],{cwd:root}));
   }
   compile(path.join(temp,'v15-source'),path.join(temp,'v15'),['lib/life.ts','lib/task-state-api.ts','lib/behavior/vault.ts','lib/behavior/store.ts']);
+  const prior='536962974ee7510a6438484f94e9f85e6cf09351';
+  for(const file of execFileSync('git',['ls-tree','-r','--name-only',prior,'--','lib'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(f=>f.endsWith('.ts'))){
+    const dest=path.join(temp,'pre-final-source',file);mkdirSync(path.dirname(dest),{recursive:true});
+    writeFileSync(dest,execFileSync('git',['show',prior+':'+file],{cwd:root}));
+  }
+  compile(path.join(temp,'pre-final-source'),path.join(temp,'pre-final'),['lib/behavior/store.ts','lib/behavior/vault.ts']);
   run(['--test','tests/release/compatibility.test.mjs','tests/release/gate.test.mjs','tests/release/sprint01-v15.test.mjs'],
     {...process.env,AETIVA_COMPAT_MODULES:temp});
 } finally {

@@ -83,3 +83,16 @@ test('UX-001 staging bundles the existing SVG brand resources and removes the pe
   assert.ok(shell.includes('startupAnimation={false}'));
   assert.ok(!readFileSync('app/page.tsx','utf8').includes('<div className="brand"><Brand tagline/>'));
 });
+
+test('FINAL-001 Vault inventory reads keep the active account lease and reject a switched identity',async()=>{
+  const t=await setup();
+  try {
+    const lease=t.session.lease(A,0)!;
+    const fresh=await t.session.inspect(lease);
+    assert.equal(fresh.accountId,A);
+    assert.equal(t.session.live(lease),true);
+    t.account(B);
+    await assert.rejects(t.session.inspect(lease));
+    assert.equal(t.session.live(lease),false);
+  }finally{t.stop();t.session.dispose();}
+});

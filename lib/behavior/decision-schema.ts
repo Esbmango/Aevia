@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {lineageSchema} from './choice-contract';
 
 export const AUDIT_CODES = ['consent_missing', 'cross_account', 'temporal_leakage', 'insufficient_evidence',
   'unknown_model', 'outdated_model', 'evaluation_regression', 'calibration_regression', 'malformed_trace',
@@ -93,5 +94,7 @@ export const recoveryHistorySchema = recoveryDecisionTraceSchema.omit({authoriza
   historyVersion: z.literal(1), storage: z.literal('encrypted_vault'), capturedAt: z.string().datetime(),
   consentRevision: z.number().int().nonnegative(), validation: z.literal('validated_at_capture'),
   userAction: recoveryHistoryActionSchema,
+  exposure:z.object({lineage:lineageSchema,shownAt:z.string().datetime(),offered:z.literal('direct_resume'),
+    candidates:z.tuple([z.literal('direct_resume')]),stepId:z.string().uuid().optional()}).strict().optional(),
 }).strict();
 export type RecoveryHistory = z.infer<typeof recoveryHistorySchema>;

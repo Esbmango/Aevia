@@ -145,3 +145,21 @@ test('protocol-2 pause/resume observations survive a v15 Vault reader and an exp
   const reopened=await Vault.unlock(p.storage,p.locks,user,password);
   assert.deepEqual(take(await new Store(user,reopened,()=>now).read()).events.map(e=>e.type),['task_paused','task_resumed']);
 });
+test('FINAL-001 reads actual pre-final Vault; pre-final reader refuses enriched choices without damaging ciphertext',async()=>{
+  const earlier=load('pre-final','behavior/store').BehavioralEventStore, prior=load('pre-final','behavior/vault').EncryptedVault;
+  const p=syntheticStorage(),oldVault=await prior.unlock(p.storage,p.locks,user,password),oldStore=new earlier(user,oldVault,()=>now);
+  const preferences=schema.preferencesSchema.parse({collectionEnabled:true,personalizationEnabled:true,interventionsEnabled:true});
+  take(await oldStore.configure(preferences));take(await oldStore.record({eventId:uuid(90),timestamp:iso,type:'task_created',taskId:'synthetic',source:'synthetic',context:{}}));
+  oldVault.lock();
+  const v=await Vault.unlock(p.storage,p.locks,user,password),st=new Store(user,v,()=>now),s=take(await st.read());
+  assert.equal(s.events[0].eventId,uuid(90));assert.equal(s.events[0].lineage,undefined);
+  const choice={decisionId:uuid(91),userId:user,taskId:'synthetic',cycleId:'cycle',taskRevision:0,policyVersion:'local-decomposition-v2.4',
+    offer:{area:'granularity',offered:'balanced',candidates:['micro','balanced','coarse'],decidedAt:iso}};
+  assert.equal(take(await st.observeChoice(choice,{userId:user,dataEpoch:s.dataEpoch,consentRevision:s.consentRevision},iso)),true);
+  v.lock();const bytes=p.storage.getItem(vaultKey(user)),v0=await prior.unlock(p.storage,p.locks,user,password);
+  const rollback=new earlier(user,v0,()=>now);
+  for(const result of [await rollback.read(),await rollback.configure(preferences)])assert.deepEqual(result,{ok:false,code:'corrupt_or_unsupported'});
+  assert.equal(p.storage.getItem(vaultKey(user)),bytes);v0.lock();
+  const forward=new Store(user,await Vault.unlock(p.storage,p.locks,user,password),()=>now);
+  assert.deepEqual(take(await forward.read()).events.find(e=>e.offer)?.offer,choice.offer);
+});

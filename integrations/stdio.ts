@@ -1,3 +1,4 @@
+import {FINAL_SOURCE} from '../lib/final-validation';
 import {createAssistantClient} from '../lib/integrations/assistant-client';
 import {createAssistantAdapter} from '../lib/integrations/assistant-adapter';
 import {createMcpHandler} from '../lib/integrations/mcp';
@@ -13,11 +14,13 @@ const args=process.argv.slice(2),option=(name:string)=>{const i=args.indexOf(nam
 async function main(){
   const label=option('--credential-name'),metadata=option('--metadata');
   if(!label||!metadata)throw Error('credential_and_metadata_configuration_required');
+  const finalValidation=args.includes('--final-validation');
+  if(finalValidation!==(label==='aetiva-final001-validation'))throw Error('validation_profile_mismatch');
   const selected=scopeList.parse((option('--scopes')??'tasks:create').split(',')),secrets=readKeychain(label);
   if(!secrets.token)throw Error('owner_credential_not_configured');
   const directory=process.env.AETIVA_ASSISTANT_RUNTIME_DIR??path.dirname(process.argv[1]);
   const db=new LocalGatewayStore(path.resolve(metadata),path.join(directory,'schema.sql')),audit=new OAuthRepository(db),profile='stdio:'+label;
-  const client=createAssistantClient({...secrets,token:secrets.token});
+  const client=createAssistantClient({...secrets,token:secrets.token,...(finalValidation?{origin:FINAL_SOURCE,finalValidation}: {})});
   const adapter=createAssistantAdapter(client,{scopes:selected,authorize:async()=>{},before:async(tool,id)=>audit.audit(profile,tool,id,'prepared',Date.now()),after:async(tool,id,status)=>audit.audit(profile,tool,id,status,Date.now())});
   const handler=createMcpHandler({origin:'http://127.0.0.1',resource:'http://127.0.0.1/stdio',authenticate:async()=>({grantId:profile,accountBinding:label,scopes:selected}),adapter:async()=>adapter});
   let input=Buffer.alloc(0),pending=Promise.resolve();

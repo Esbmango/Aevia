@@ -99,7 +99,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
         <div className="flow-actions">
           {needsSelection?<Button id={'task-start-'+task.id} className="flow-primary" disabled={blocked||!!refining} onClick={()=>choose(index)}>选择这一步继续</Button>:
             active?<Button className="flow-primary" disabled={blocked||!!refining} onClick={()=>void action('complete')}>完成当前步骤并继续</Button>:
-              <Button id={'task-start-'+task.id} className="flow-primary" disabled={blocked||!!refining} onClick={()=>void action('start')}>开始这一步</Button>}
+              <Button id={'task-start-'+task.id} className="flow-primary" disabled={blocked||!!refining} onClick={()=>void action('start')}>{task.execution==='blocked'&&task.subtasks[index].id===checkpoint.currentStepId?'继续这一步':'开始这一步'}</Button>}
           <div className="flow-secondary">
             {active?<><Button variant="ghost" disabled={blocked||!!refining} onClick={()=>void action('stuck')}>我卡住了</Button><Button variant="ghost" disabled={blocked||!!refining} onClick={()=>void action('pause')}>暂停 / 保存恢复点</Button></>:<>
               <Button variant="ghost" disabled={blocked||!!refining} onClick={()=>{setRefining({cursor:selected??stepCursor(task,scope,index),kind:'step'});setNotice('只预览这一步；不会打断任务或自动写入。');}}>把这一步变小</Button>
@@ -139,7 +139,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
       </div>}
       {undo&&<Button variant="ghost" disabled={blocked||!!refining} onClick={()=>{try{const result=undoRefinement(task,scope,undo);void write(result,()=>{setUndo(null);setReference(null);setCursor(null);setNotice('已撤销局部细化。');});}catch(e){setError(e instanceof Error?e.message:'任务已变化');}}}>撤销局部细化</Button>}
       {reference&&<details><summary>局部调整的来源引用（仅内存）</summary><pre>{JSON.stringify(reference,null,2)}</pre></details>}
-      <details><summary>任务状态</summary><Button variant="ghost" disabled={blocked} onClick={()=>{
+      <details><summary>任务状态</summary>{task.executionClock&&<p className="meta">已结束的执行区间合计 {Math.floor(checkpoint.accumulatedDuration/60000)} 分钟。离开页面的时间可能也在区间内；专注时长请查看独立活动计时。</p>}<Button variant="ghost" disabled={blocked} onClick={()=>{
         if(window.confirm('取消这项任务？已有步骤与恢复点会保留。'))void write(cancelTask(task),()=>setCursor(null));
       }}>取消任务</Button></details>
     </>}

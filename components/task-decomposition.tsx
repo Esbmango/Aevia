@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import type {Item} from '@/lib/life';
+import {useChoiceExposure} from './use-visible-decision';
+import type {ChoiceScope} from '@/lib/behavior/choice-contract';
 import {Button} from './ui/button';
 import {Input} from './ui/input';
 import {TASK_TYPES,TASK_TYPE_LABELS,taskContextSchema,type TaskContext} from '@/lib/task-decomposition-context';
@@ -17,6 +19,8 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
   onSave:(opened:Item,updated:Item,revision:Revision,evidence?:{preview:BreakdownPreview;candidate:BreakdownCandidate;trace:DecompositionTrace})=>Promise<boolean>}) {
   const scope:DecompositionScope={userId:accountId,accountEpoch};
   const [preview,setPreview]=useState<BreakdownPreview|null>(null),[plan,setPlan]=useState<BreakdownCandidate|null>(null);
+  const [offer,setOffer]=useState<ChoiceScope|null>(null);
+  const offeredPreview=useRef<BreakdownPreview|null>(null);
   const [traced,setTraced]=useState<{trace:DecompositionTrace;input:string}|null>(null);
   const [undo,setUndo]=useState<PlanUndo|null>(null),[working,setWorking]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [contextDraft,setContextDraft]=useState<ContextDraft>(emptyContext);
@@ -32,12 +36,20 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
   const contextValue=parseContext(contextDraft,scopedAction);
   const contextChanged=!!preview&&(!contextValue.success||JSON.stringify(contextValue.data)!==JSON.stringify(preview.context.input));
   const trace=visible&&!stale&&!contextChanged&&traced?.input===input?traced.trace:null;
+  const eligibleOffer=visible&&!stale&&!contextChanged&&offer?.userId===accountId?offer:null;
+  const exposure=useChoiceExposure(eligibleOffer,plan?.granularity===eligibleOffer?.offer.offered && !trace?.featureInputs.edited);
   const undoVisible=undo?.scope.userId===accountId&&undo.scope.accountEpoch===accountEpoch&&undo.applied.id===task.id;
   useEffect(()=>{
     let current=true;setTraced(null);
     if(!preview||!plan||!visible||stale)return;
     void createDecompositionTrace(preview,plan,task,{userId:accountId,accountEpoch},crypto.randomUUID(),new Date().toISOString())
-      .then(trace=>{if(current){setTraced({trace,input});setError('');}})
+      .then(trace=>{if(current){setTraced({trace,input});setError('');
+        if(offeredPreview.current===preview && !scopedAction && !initialGranularity && !trace.featureInputs.edited && plan.granularity===preview.selected){
+          offeredPreview.current=null;
+          setOffer({decisionId:trace.decisionId,userId:trace.userId,taskId:task.id,cycleId:trace.scope.cycleId,
+            taskRevision:task.executionRevision,policyVersion:trace.version,offer:{area:'granularity',offered:preview.selected,
+              candidates:['micro','balanced','coarse'],decidedAt:trace.timestamp}});
+        }}})
       .catch(()=>{if(current)setError('请使用 1–12 个不重复的纯文本步骤；已完成步骤无需再次加入。');});
     return()=>{current=false;};
   },[preview,plan,task,accountId,accountEpoch,visible,stale,input]);
@@ -51,6 +63,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
       const result=await generateBreakdownPreview(task,scope,undefined,undefined,parsed.data);
       if(!active(at,task))return;
       const selected=plan?.granularity??initialGranularity??result.selected;
+      offeredPreview.current=!plan?result:null;setOffer(null);
       setPreview(result);setPlan(structuredClone(result.candidates.find(c=>c.granularity===selected)!));setNotice('');setReplace(null);
     } catch {if(active(at,task))setError('暂时无法生成预览。原任务未修改，可以稍后重试。');}
     finally {pending.current=false;setWorking(false);}
@@ -82,6 +95,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
         const result=await applyApprovedPlan(task,scope,preview,plan,trace,true);
         if(!active(at,opened))return;
         if(!await onSave(opened,result.task,{id:trace.decisionId,granularity:plan.granularity,policyVersion:trace.version},{preview,candidate:plan,trace}))throw Error('确认未保存，编辑内容仍保留，请检查连接后重试。');
+        exposure.respond({kind:'applied',selected:plan.granularity,approvalId:trace.decisionId});
         if(generation.current!==at)return;setUndo(result.undo);setPreview(null);setTraced(null);setNotice('步骤已保存；任务状态、恢复点原文和积分均保留。');
       }
     } catch(e) {if(generation.current===at)setError(e instanceof Error?e.message:'未保存，原任务保留');}
@@ -110,6 +124,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
       {replace&&<div role="group" aria-label="更换方案确认" className="decomposition-replace"><p>当前步骤有未保存编辑。{replace==='context'?'按新上下文生成':'切换粒度'}会替换这些编辑，原任务仍不变。</p><Button variant="ghost" disabled={blocked||stale} onClick={()=>{if(replace==='context')void generate();else select(replace,true);}}>放弃步骤编辑并{replace==='context'?'更新预览':'切换粒度'}</Button><Button variant="ghost" disabled={blocked} onClick={()=>setReplace(null)}>保留当前编辑</Button></div>}
       <fieldset disabled={blocked||stale}>
         <legend className="sr-only">选择步骤粒度</legend>
+        {eligibleOffer&&<div ref={exposure.element} className="meta">本地规则建议 · {labels[preview.selected]}。可选其他粒度。</div>}
         <div className="decomposition-options" role="group" aria-label="步骤粒度">{GRANULARITIES.map(g=><Button key={g} variant="ghost" aria-pressed={g===plan.granularity} onClick={()=>select(g)}>{labels[g]}</Button>)}</div>
         <p className="meta">Micro 的首个动作旨在约 2 分钟内开始；不承诺完成时间，也不要求本轮完成全部步骤。</p>
         <ol className="decomposition-steps">{plan.steps.map((step,i)=><li key={i}>
@@ -126,7 +141,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
       {trace&&<details><summary>为什么是这份方案？</summary><p>{trace.explanation.text}</p><p>使用当前任务、主动提供的上下文、粒度与编辑，不读取行为历史。本次审计只在页面内存，技术记录不含补充描述或步骤正文。</p><p>确认步骤会走普通任务同步；只有原有行为采集授权开启且 Vault 解锁时，才可能记录不含步骤正文或新增上下文的变更事件。</p><details><summary>技术审计（无任务正文）</summary><pre>{JSON.stringify(trace,null,2)}</pre></details></details>}
       {preview.generator==='rules_fallback'&&<p className="meta">生成器不可用，已使用本地保底模板。</p>}
       {stale&&<p role="status">任务已变化，这份预览不能直接覆盖新内容。输入仍在这里；请保留编辑内容后重新预览。</p>}
-      <div className="toolbar"><Button variant="ghost" disabled={blocked||!trace||stale||!!replace} onClick={()=>void commit()}>{working?'正在保存…':'确认使用这些步骤'}</Button><Button variant="ghost" disabled={blocked} onClick={()=>{generation.current++;setPreview(null);setPlan(null);setTraced(null);setError('');setReplace(null);setContextDraft(emptyContext);setNotice('已保留原任务，没有记录失败或扣分。');}}>保留原任务</Button></div>
+      <div className="toolbar"><Button variant="ghost" disabled={blocked||!trace||stale||!!replace} onClick={()=>void commit()}>{working?'正在保存…':'确认使用这些步骤'}</Button><Button variant="ghost" disabled={blocked} onClick={()=>{exposure.respond({kind:'dismissed'});generation.current++;setPreview(null);setPlan(null);setTraced(null);setError('');setReplace(null);setContextDraft(emptyContext);setNotice('已保留原任务，没有记录失败或扣分。');}}>保留原任务</Button></div>
     </div>}
     {undoVisible&&<div className="decomposition-undo"><Button variant="ghost" disabled={blocked||!!visible} onClick={()=>void commit(true)}>撤销本次拆解</Button><p className="meta">只在任务与版本完全未变化时撤销。后续执行或修改后不可撤销。撤销入口仅保留在当前页面；刷新或离开后可手动编辑步骤。</p></div>}
     {notice&&<p className="meta" role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}

@@ -69,7 +69,7 @@ test('three frozen synthetic sizes execute separate phases, with no invented Wor
  }
  assert.equal((await h.call()).status,409); // repeated sample does not run again
 });
-test('replay, concurrent requests and byte-pass exhaustion are refused; quotas are isolate-local',async()=>{
+test('replay, concurrent requests and byte-pass exhaustion are refused; quotas are isolate-local',async t=>{
  const full=catalog[2],h=harness(contract.CASES.map(id=>({...full,id})));
  const first=h.call();assert.equal((await first).status,200);assert.equal((await h.call()).status,409);
  let exhausted=false;
@@ -78,8 +78,21 @@ test('replay, concurrent requests and byte-pass exhaustion are refused; quotas a
  }
  assert.equal(exhausted,true);
  const clean=harness(catalog);await clean.call({scenario:'small',phase:'baseline',sample:0});
- const results=await Promise.all([clean.call({scenario:'large',phase:'exact',sample:0}),clean.call({scenario:'large',phase:'exact',sample:1})]);
- assert.deepEqual(results.map(r=>r.status).sort(),[200,429]);
+ // Parallel request construction/signature verification may finish serially. Hold the first
+ // reserved workload at its real digest boundary, then issue the second authenticated request.
+ let enter,release;
+ const entered=new Promise(resolve=>{enter=resolve;}),held=new Promise(resolve=>{release=resolve;});
+ const digest=crypto.subtle.digest.bind(crypto.subtle);
+ t.mock.method(crypto.subtle,'digest',async(algorithm,bytes)=>{
+   if(bytes.byteLength>100000){enter();await held;}
+   return digest(algorithm,bytes);
+ });
+ const running=clean.call({scenario:'large',phase:'exact',sample:0});
+ try{
+   await Promise.race([entered,running.then(()=>assert.fail('expected reserved large workload'))]);
+   assert.equal((await clean.call({scenario:'large',phase:'exact',sample:1})).status,429);
+ }finally{release();}
+ assert.equal((await running).status,200);
  const another=harness(catalog);assert.equal((await another.call()).status,200); // no claim of a global/shared counter
 });
 test('internal failure consumes the sample, hides exception and never logs body, identity or credentials',async()=>{

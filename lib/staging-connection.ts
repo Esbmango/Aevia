@@ -1,3 +1,4 @@
+import {FINAL_SOURCE,FINAL_NAMESPACE} from './final-validation';
 import {z} from 'zod';
 import {userIdSchema} from './behavior/schema';
 import {TASK_WRITE_VERSION} from './life';
@@ -33,9 +34,9 @@ export class StagingConnection {
   private closed=false;
   constructor(target:StagingTarget,private network:typeof fetch=(...args)=>fetch(...args)) {
     const url=new URL(target.origin);
-    const testHost=/^aetiva-(staging|recovery-drill)\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname);
+    const testHost=url.origin===FINAL_SOURCE || /^aetiva-(staging|recovery-drill)\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname);
     const loopback=target.development===true && ['localhost','127.0.0.1'].includes(url.hostname) && url.protocol==='http:';
-    if(url.origin!==target.origin || url.username || url.password || !(url.protocol==='https:'&&testHost || loopback)) throw new StagingError('invalid_test_origin');
+    if((url.origin===FINAL_SOURCE)!==(target.namespace===FINAL_NAMESPACE) || url.origin!==target.origin || url.username || url.password || !(url.protocol==='https:'&&testHost || loopback)) throw new StagingError('invalid_test_origin');
     this.origin=url.origin;this.namespace=z.string().uuid().parse(target.namespace);
   }
   subscribe(listener:(v:StagingView)=>void) {this.listeners.add(listener);listener({...this.view});return()=>{this.listeners.delete(listener);};}

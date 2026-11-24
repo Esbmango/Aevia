@@ -1,6 +1,7 @@
 "use client";
 import {createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {BehavioralSession,eraseCurrentBehavioralVault} from '@/lib/behavior/browser-session';
+import type {ChoiceResponse,ChoiceScope} from '@/lib/behavior/choice-contract';
 import {type Snapshot} from '@/lib/behavior/schema';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 import {type Result} from '@/lib/behavior/store';
@@ -8,6 +9,7 @@ import {committedActionId,taskActionEvents, type ActionLease, type TaskReceipt} 
 import {type RecoveryDecisionTrace, type RecoveryHistory} from '@/lib/behavior/decision-schema';
 import {recoveryHistoryAllowed, type RecoveryLease, type RecoverySource} from '@/lib/behavior/recovery-history';
 import {type RecoveryContext} from '@/lib/recovery-policy';
+export type ReadTaskInventory=()=>Promise<{account:string;asOf:number;taskIds:string[];sources:RecoverySource[]}>;
 export type RecoveryHistoryTicket = {session: BehavioralSession; generation: number; lease: RecoveryLease; decisionId: string; pending: Promise<boolean>};
 export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error('本地行为记录不可用；任务功能不受影响。'); return result.value;}
 function useController(transport?:typeof fetch) {
@@ -47,15 +49,18 @@ function useController(transport?:typeof fetch) {
       window.removeEventListener('storage', changed); window.removeEventListener('pointerdown', reset); window.removeEventListener('keydown', reset);
     };
   }, [lock, dispose]);
-  async function unlock(sources: RecoverySource[]) {
+  async function unlock(readInventory: ReadTaskInventory, expectedAccount:string) {
     const attempt = ++generation.current;
     setBusy(true); setMessage('');
     const password = passphrase; setPassphrase('');
     try {
       const session = await BehavioralSession.unlock(password,transport);
       if (attempt !== generation.current || document.hidden) {session.lock(); return;}
+      if(session.userId!==expectedAccount){session.lock();throw Error('account_changed');}
       active.current = session;
-      unwrap(await session.run(store => store.reconcileRecovery(sources)));
+      const inventory=await readInventory();
+      if(inventory.account!==expectedAccount || active.current!==session || generation.current!==attempt)throw Error('scope_changed');
+      unwrap(await session.run(store => store.reconcileRecovery(inventory.sources,inventory)));
       const state = unwrap(await session.run(store => store.read()));
       if (attempt !== generation.current) return;
       setSnapshot(state); setTrace(state.decisions.at(-1) ?? null);
@@ -81,20 +86,42 @@ function useController(transport?:typeof fetch) {
       if (active.current === ticket.session) setSnapshot(next);
     } catch {lock(); setMessage('任务已保存；本地行为记录未保存。没有补录或推断遗漏行为。');}
   }
-  async function forgetTask(taskId: string) {
+  async function forgetTask(taskId: string, expectedAccount:string) {
     const session=active.current;
-    if (!session) return;
+    if (session?.userId!==expectedAccount || !session) return;
     try {unwrap(await session.run(store=>store.deleteTask(taskId))); const next=unwrap(await session.run(store=>store.read())); if(active.current===session)setSnapshot(next);}
     catch {lock();}
   }
-  function beginRecovery(trace: RecoveryDecisionTrace, context: RecoveryContext): RecoveryHistoryTicket | null {
+  function beginChoice(scope:ChoiceScope,at:string) {
+    const session=active.current, p=snapshot?.preferences;
+    if(!session || session.userId!==scope.userId || snapshot?.userId!==scope.userId || document.hidden ||
+       !p?.collectionEnabled || !p.personalizationEnabled || !p.interventionsEnabled)return null;
+    const lease={userId:scope.userId,consentRevision:snapshot.consentRevision,dataEpoch:snapshot.dataEpoch};
+    const pending=session.run(s=>s.observeChoice(scope,lease,at)).then(unwrap).catch(()=>false);
+    const ticket={session,scope,lease,pending};
+    void pending.then(async saved=>{if(saved && active.current===session){
+      const next=await session.run(s=>s.read());if(next.ok && active.current===session)setSnapshot(next.value);
+    }}).catch(()=>{});
+    return ticket;
+  }
+  function answerChoice(ticket:NonNullable<ReturnType<typeof beginChoice>>,response:ChoiceResponse) {
+    const at=new Date().toISOString();
+    void ticket.pending.then(async saved=>{
+      if(!saved || active.current!==ticket.session || document.hidden)return;
+      const answer=await ticket.session.run(s=>s.observeChoice(ticket.scope,ticket.lease,at,response));
+      if(answer.ok && answer.value && active.current===ticket.session){
+        const next=await ticket.session.run(s=>s.read());if(next.ok && active.current===ticket.session)setSnapshot(next.value);
+      }
+    }).catch(()=>{});
+  }
+  function beginRecovery(trace: RecoveryDecisionTrace, context: RecoveryContext, at:string): RecoveryHistoryTicket | null {
     const session = active.current;
     if (!session || session.userId !== context.userId || !snapshot || !recoveryHistoryAllowed(snapshot) || document.hidden) return null;
     const ticket: RecoveryHistoryTicket = {session, generation: generation.current, decisionId: trace.decisionId,
       lease: {userId: session.userId, consentRevision: snapshot.consentRevision, recoveryHistoryEpoch: snapshot.recoveryHistoryEpoch}, pending: Promise.resolve(false)};
     ticket.pending = (async () => {
       try {
-        const saved = unwrap(await session.run(store => store.recordRecovery(trace, context, ticket.lease)));
+        const saved = unwrap(await session.run(store => store.recordRecovery(trace, context, ticket.lease,{at,lease:{userId:session.userId,consentRevision:snapshot.consentRevision,dataEpoch:snapshot.dataEpoch}})));
         if (active.current !== session || generation.current !== ticket.generation) return false;
         const next = unwrap(await session.run(store => store.read()));
         if (active.current === session) setSnapshot(next);
@@ -116,14 +143,14 @@ function useController(transport?:typeof fetch) {
       } catch {if (active.current === ticket.session) {lock(); setMessage('任务操作不受影响；本次恢复选择未保存到历史。');} return false;}
     })();
   }
-  async function forgetRecovery(taskId: string) {
+  async function forgetRecovery(taskId: string, expectedAccount:string) {
     const session = active.current;
-    if (!session) return; // Deleted source references are reconciled before history is shown on next unlock.
+    if (!session || session.userId!==expectedAccount) return; // Deleted source references are reconciled before history is shown on next unlock.
     try {unwrap(await session.run(store => store.clearRecoveryHistory(taskId))); const next = unwrap(await session.run(store => store.read())); if (active.current === session) setSnapshot(next);}
     catch {lock();}
   }
   const eraseVault=()=>eraseCurrentBehavioralVault(transport);
-  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask,beginRecovery,recoveryChoice,forgetRecovery,eraseVault};
+  return {active,generation,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,capture,record,forgetTask,beginChoice,answerChoice,beginRecovery,recoveryChoice,forgetRecovery,eraseVault};
 }
 type Controller = ReturnType<typeof useController>;
 const BehaviorContext=createContext<Controller|null>(null);

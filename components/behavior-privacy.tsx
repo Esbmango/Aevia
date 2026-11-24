@@ -8,7 +8,8 @@ import {BehavioralSession} from '@/lib/behavior/browser-session';
 import {type Preferences} from '@/lib/behavior/schema';
 import {type Result} from '@/lib/behavior/store';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
-import {type RecoverySource} from '@/lib/behavior/recovery-history';
+import {localReadiness} from '@/lib/behavior/readiness';
+import {type ReadTaskInventory} from './behavior-provider';
 
 function unwrap<T>(result: Result<T>): T {
   if (!result.ok) throw new Error('本地数据无法读取或保存。未生成个性化建议，任务功能仍可照常使用。');
@@ -19,10 +20,12 @@ function download(value: unknown, filename: string) {
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySource[]}) {
+export function BehaviorPrivacy({readInventory,accountId}: {readInventory: ReadTaskInventory;accountId:string}) {
   const {active,snapshot,setSnapshot,trace,setTrace,passphrase,setPassphrase,busy,setBusy,message,setMessage,lock,unlock,eraseVault} = useBehavior();
   const [confirmErase,setConfirmErase]=useState(false);
   const [confirmHistoryErase,setConfirmHistoryErase]=useState(false);
+  const [showReadiness,setShowReadiness]=useState(false);
+  const readiness=showReadiness?localReadiness(snapshot,active.current?.userId,Date.now()):null;
   async function operate(action: (session: BehavioralSession) => Promise<void>) {
     const session = active.current;
     if (!session || busy) return;
@@ -64,7 +67,7 @@ export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySou
     <div className="section-heading"><h2 id="behavior-privacy-title"><ShieldCheck size={20}/> 隐私与个性化</h2><span className="meta">{snapshot ? '本地已解锁' : '本地已锁定'}</span></div>
     <p className="muted">你的行为数据由你决定。学习模型、训练和对外传输尚未开放；仅在解锁并授权后，记录你明确执行的任务动作。</p>
     <p className="meta">关闭或锁定这里，不影响任务、时间线和积分。日常任务仍按现有方式同步到 AETIVA；此处的行为历史单独留在本设备。</p>
-    {!snapshot ? <form className="privacy-unlock" onSubmit={event => {event.preventDefault(); void unlock(recoverySources);}}>
+    {!snapshot ? <form className="privacy-unlock" onSubmit={event => {event.preventDefault(); void unlock(readInventory,accountId);}}>
       <label htmlFor="behavior-passphrase">本地数据口令</label>
       <Input id="behavior-passphrase" type="password" autoComplete="current-password" minLength={12} maxLength={1024} required value={passphrase} onChange={event => setPassphrase(event.target.value)} placeholder="至少 12 个字符，建议使用较长的独立口令" disabled={busy}/>
       <p className="meta">首次使用会创建加密数据区。口令无法找回；忘记后只能删除此设备的行为数据。关闭页面、切到后台或闲置 5 分钟会锁定；在应用内切换栏目不锁定。</p>
@@ -74,7 +77,7 @@ export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySou
         {([
           ['collectionEnabled', '事件收集', '记录新建、开始、完成、受阻、继续和重新打开任务；不收集标题，不把闲置算作失败。'],
           ['personalizationEnabled', '使用本地历史提供建议', '行为规则建议需要同时开启事件收集和规则提示；恢复建议历史只需另行授权，无需事件收集。'],
-          ['interventionsEnabled', '规则提示', '仅在你请求建议时检查已有规则；任务旁也可查看，不会主动通知。'],
+          ['interventionsEnabled', '规则提示', '仅在你请求建议时检查已有规则；任务旁也可查看，不会主动通知。与另外两项授权同时开启时，本设备可记录实际展示的策略和你的选择。'],
           ['recoveryHistoryEnabled', '恢复建议历史（本机）', '额外允许保存恢复规则、来源引用与选择，需要同时开启本地个性化。最多 50 条／7 天；不复制备注正文，不要求开启事件收集。'],
         ] as const).map(([key, title, description]) => <label className="privacy-consent" key={key}><input type="checkbox" checked={snapshot.preferences[key]} disabled={busy} onChange={event => configure({[key]: event.target.checked})}/><span><b>{title}</b><small>{description}</small></span></label>)}
         <label className="privacy-consent"><input type="checkbox" checked={false} disabled/><span><b>模型训练 · 尚未开放</b><small>独立授权，默认关闭。不会因开启事件收集而启用。</small></span></label>
@@ -85,6 +88,13 @@ export function BehaviorPrivacy({recoverySources}: {recoverySources: RecoverySou
         <Button variant="ghost" disabled={busy} onClick={lock}><LockKeyhole size={15}/>立即锁定</Button>
       </div>
       <p className="meta">保留期限在下次访问时执行。删除历史也会移除依赖它的建议记录；没有单独保存的特征缓存或训练模型。</p>
+      <details className="privacy-details" onToggle={e=>setShowReadiness(e.currentTarget.open)}><summary>本机观察准备度</summary>
+        {readiness?.status==='available'?<>
+          <p>仅统计当前授权期间在本设备实际展示的建议和已确认的执行记录。其他设备、锁定期间或离线未确认的动作可能缺失。</p>
+          {(['start','granularity','recovery'] as const).map(area=>{const r=readiness.rows[area];return <p key={area}><b>{{start:'开始方式',granularity:'步骤粒度',recovery:'恢复方式'}[area]}</b> · 展示 {r.eligible}（{Object.entries(r.coverage).map(([k,v])=>k+' × '+v).join('，')||'无'}），采用 {r.accepted}，改选 {r.overridden}，不采纳 {r.dismissed}。成熟窗口内观察到达成 {r.matureSuccess}、明确受阻 {r.matureUnsuccessful}，缺失 {r.missing}，窗口未结束或无法归因 {r.censored}。{area==='start'?'直接开始没有策略建议，暂无可用样本。':'缺少独立验证，当前证据不足以启用个性化模型。'}</p>;})}
+          <p className="meta">排除记录 · 旧格式 {readiness.excluded.legacy}，合成 {readiness.excluded.synthetic}，失效或过期 {readiness.excluded.stale}，缺少范围 {readiness.excluded.unscoped}，无法匹配 {readiness.excluded.unmatched}。沉默和拒绝均不计为失败。</p>
+        </>:<p>需要在本设备解锁，并分别授权事件收集、本地个性化和规则提示。</p>}
+      </details>
       <details className="privacy-details"><summary>检查本地记录 · {snapshot.events.length} 个事件 / {snapshot.decisions.length} 条建议</summary>
         <p className="meta">仅保存必要的时间、事件类型和允许的结构化信息，不包含任务标题或笔记。</p>
         {snapshot.events.length ? <pre>{JSON.stringify(snapshot.events.slice(-20), null, 2)}</pre> : <p>暂无行为记录。这里不会从现有任务反推过去的行为。</p>}

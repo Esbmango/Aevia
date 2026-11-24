@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {lineageSchema,offerSchema,responseSchema} from './choice-contract';
 import {decisionTraceSchema, recoveryHistorySchema} from './decision-schema';
 
 export const EVENT_VERSION = 1 as const;
@@ -47,19 +48,21 @@ function relationships(value:z.infer<z.ZodObject<typeof fields>>,ctx:z.Refinemen
  if(value.context.actualMinutes!==undefined&&!['task_completed','task_abandoned','step_completed','step_blocked'].includes(value.type))ctx.addIssue({code:'custom',message:'Actual duration requires an observed outcome'});
 }
 export const eventInputSchema=z.object(fields).strict().superRefine(relationships);
-export const eventSchema=z.object({...fields,schemaVersion:z.literal(EVENT_VERSION),userId:userIdSchema,recordedAt:timestamp}).strict().superRefine((value,ctx)=>{
+export const eventSchema=z.object({...fields,schemaVersion:z.literal(EVENT_VERSION),userId:userIdSchema,recordedAt:timestamp,lineage:lineageSchema.optional(),offer:offerSchema.optional(),response:responseSchema.optional()}).strict().superRefine((value,ctx)=>{
  relationships(value,ctx);
+ if (value.offer && (value.type!=='intervention_shown' || !value.lineage || !value.observation || !value.taskId || value.decisionTraceId!==value.interventionId || Date.parse(value.offer.decidedAt)>Date.parse(value.timestamp))) ctx.addIssue({code:'custom',message:'Invalid exposure'});
+ if (value.response && (!value.lineage || !value.observation || !value.taskId || value.decisionTraceId!==value.interventionId || value.type!==(value.response.kind==='applied'?'intervention_accepted':'intervention_dismissed'))) ctx.addIssue({code:'custom',message:'Invalid response'});
  if(Date.parse(value.timestamp)>Date.parse(value.recordedAt))ctx.addIssue({code:'custom',message:'Event cannot occur after ingestion'});
 });
 /** Stricter contract for prospective execution-loop observations. Historical events stay readable. */
 const executionObservationTypes = new Set<EventInput['type']>([
- 'task_started','task_paused','task_resumed','step_completed','task_completed',
+ 'task_started','task_paused','task_resumed','step_started','step_blocked','step_resumed','step_completed','task_completed',
  'intervention_shown','intervention_accepted','intervention_dismissed',
 ]);
 export const executionObservationSchema = eventSchema.superRefine((event,ctx)=>{
  if (!executionObservationTypes.has(event.type) || !event.taskId || !event.observation)
    ctx.addIssue({code:'custom',message:'Scoped execution observation required'});
- if (event.type==='step_completed' && !z.string().uuid().safeParse(event.stepId).success)
+ if (event.type.startsWith('step_') && !z.string().uuid().safeParse(event.stepId).success)
    ctx.addIssue({code:'custom',message:'Persistent step identity required'});
  if (event.type.startsWith('intervention_') && (!event.decisionTraceId || event.decisionTraceId!==event.interventionId))
    ctx.addIssue({code:'custom',message:'Validated intervention decision reference required'});

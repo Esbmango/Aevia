@@ -161,10 +161,12 @@ test('003.4 no unauthorized transport; UI saves acceptance/correction only after
   globalThis.fetch=async()=>{transfers++;throw Error('forbidden');};
   try {take(await f.store.recordRecovery(candidate(),context(),await f.lease()));take(await f.store.read());assert.equal(transfers,0);}finally{globalThis.fetch=oldFetch;}
   const ui=readFileSync('components/task-recovery.tsx','utf8'), provider=readFileSync('components/behavior-provider.tsx','utf8');
-  assert.ok(ui.indexOf('if (!await onResume(task))')<ui.indexOf("behavior.recoveryChoice(decision.history, 'accepted')"));
-  assert.ok(ui.indexOf('!await onSave(base, updated)')<ui.indexOf("behavior.recoveryChoice(decision.history, 'corrected')"));
+  assert.ok(ui.includes('if (!await onResume(task))') && ui.includes('!await onSave(base, updated)'));
+  assert.ok(ui.indexOf('if (!await onResume(task))')<ui.indexOf("behavior.recoveryChoice(ticket(), 'accepted')"));
+  assert.ok(ui.indexOf('!await onSave(base, updated)')<ui.indexOf("behavior.recoveryChoice(ticket(), 'corrected')"));
   assert.ok(provider.includes('generation.current !== ticket.generation'));
-  assert.ok(provider.indexOf('store.reconcileRecovery(sources)')<provider.indexOf('setSnapshot(state)'));
+  assert.ok(provider.includes('store.reconcileRecovery(inventory.sources,inventory)'));
+  assert.ok(provider.indexOf('store.reconcileRecovery(inventory.sources,inventory)')<provider.indexOf('setSnapshot(state)'));
 });
 
 test('003.4 concurrent histories serialize; clearing and locking win over queued writes',async()=>{

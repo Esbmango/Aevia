@@ -78,6 +78,12 @@ export class TaskAccountSession {
     this.assert(generation, epoch);
     this.hasData = true; this.status('ready'); return data;
   }
+  /** Authenticated read for Vault reconciliation. A read must not cancel the active UI writer. */
+  async inspect(lease: TaskLease): Promise<TaskSnapshot> {
+    if (!this.live(lease)) throw new TaskRequestError('账号已变化，请重新读取。', 'stale_request');
+    await this.identity(lease.generation, lease.epoch);
+    return this.request('/api/state', {method: 'GET'}, lease.generation, lease.epoch, lease.accountId);
+  }
   async write(path: '/api/state' | '/api/timer', body: Record<string, unknown>, lease: TaskLease): Promise<TaskSnapshot> {
     if (!this.live(lease) || body.accountId !== lease.accountId) throw new TaskRequestError('旧账号操作已取消。', 'stale_request');
     await this.identity(lease.generation, lease.epoch);

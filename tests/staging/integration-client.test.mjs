@@ -52,3 +52,14 @@ test('credential transport identifies an Access HTML denial without disclosing i
   await assert.rejects(f.connection.manageIntegration(credentials,{confirmed:true}),e=>e.code==='auth_required'&&e.httpStatus===401&&!e.message.includes('SYNTHETIC'));
   assert.equal(f.calls.length,1);
 });
+
+test('FINAL-001 machine validation credentials require explicit selection of the one disposable origin',()=>{
+  const require=createRequire(import.meta.url),root=process.env.AETIVA_STAGING_MODULES;
+  const {createAssistantClient}=require(path.join(root,'lib/integrations/assistant-client.js'));
+  const {FINAL_SOURCE,FINAL_RESTORE}=require(path.join(root,'lib/final-validation.js'));
+  const options={token:'SYNTHETIC',transport:()=>assert.fail('no setup request')};
+  assert.throws(()=>createAssistantClient({...options,origin:FINAL_SOURCE}));
+  assert.throws(()=>createAssistantClient({...options,finalValidation:true}));
+  assert.throws(()=>createAssistantClient({...options,origin:FINAL_RESTORE,finalValidation:true}));
+  assert.doesNotThrow(()=>createAssistantClient({...options,origin:FINAL_SOURCE,finalValidation:true}));
+});

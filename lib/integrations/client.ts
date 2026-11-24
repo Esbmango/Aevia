@@ -1,12 +1,14 @@
+import {FINAL_SOURCE} from '../final-validation';
 import {INTEGRATION_TASKS,INTEGRATION_VERSION,createTaskRequest,idempotencyKey,taskCreatedView,type IntegrationTask} from './contracts';
 import {z} from 'zod';
 
 const resultSchema=z.object({apiVersion:z.literal(INTEGRATION_VERSION),replayed:z.boolean(),task:taskCreatedView}).strict();
 /** External assistants only. No cookies, arbitrary URL, logging, redirect following or LLM calls. */
-export function createIntegrationClient(options:{origin?:string;token:string;serviceAuth?:{clientId:string;clientSecret:string};development?:boolean;transport?:typeof fetch}){
+export function createIntegrationClient(options:{origin?:string;token:string;serviceAuth?:{clientId:string;clientSecret:string};finalValidation?:boolean;development?:boolean;transport?:typeof fetch}){
   const origin=options.origin??'https://aetiva-staging.esbmango.workers.dev',url=new URL(origin);
   const local=options.development===true&&['127.0.0.1','localhost'].includes(url.hostname)&&url.protocol==='http:';
-  if(url.origin!==origin||url.username||url.password||!(origin==='https://aetiva-staging.esbmango.workers.dev'||local))throw Error('integration_origin_not_approved');
+  if((origin===FINAL_SOURCE)!==(options.finalValidation===true))throw Error('validation_target_mismatch');
+  if(url.origin!==origin||url.username||url.password||!(origin==='https://aetiva-staging.esbmango.workers.dev'||origin===FINAL_SOURCE||local))throw Error('integration_origin_not_approved');
   const transport=options.transport??fetch;
   return {async createTask(task:IntegrationTask,key:string,signal?:AbortSignal){
     const body=createTaskRequest.parse({apiVersion:INTEGRATION_VERSION,task});idempotencyKey.parse(key);

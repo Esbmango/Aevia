@@ -6,6 +6,7 @@ import {Button} from './ui/button';
 import {Textarea} from './ui/textarea';
 import {createRecoveryCandidate, overrideRecoveryDecision, recoveryPresentation, validateRecoveryDecision} from '@/lib/recovery-policy';
 import type {RecoveryDecisionTrace} from '@/lib/behavior/decision-schema';
+import {useVisibleDecision} from './use-visible-decision';
 import {useBehavior, type RecoveryHistoryTicket} from './behavior-provider';
 
 const fields = [
@@ -24,13 +25,19 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
   const [saving, setSaving] = useState(false), [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const pending = useRef(false);
-  const [decision, setDecision] = useState<{task: Item; trace: RecoveryDecisionTrace; history: RecoveryHistoryTicket | null} | null>(null);
+  const [decision, setDecision] = useState<{task: Item; trace: RecoveryDecisionTrace} | null>(null);
   const point = task.recoveryCheckpoint, status = recoveryStatus(task);
   const editable = task.kind === 'todo' && !task.done && task.execution === 'blocked';
   const changed = !!opened && !sameRecoveryRevision(task, opened);
   const context = {task, userId: accountId, accountEpoch, requested: true};
   // No cached prose: recompute the gate and resolve the current field only when rendering.
   const recommendation = decision && sameRecoveryRevision(task, decision.task) ? recoveryPresentation(decision.trace, context, Date.now()) : null;
+  const history=useRef<RecoveryHistoryTicket|null>(null);
+  const presented=editable&&!opened&&!deleting&&recommendation&&!recommendation.trace.userOverride?recommendation.trace:undefined;
+  const exposure=useVisibleDecision(presented?.decisionId,at=>{
+    if(presented)history.current=behavior.beginRecovery(presented,context,at);
+  });
+  const ticket=()=>decision&&history.current?.decisionId===decision.trace.decisionId?history.current:null;
   function requestRecommendation() {
     if (!editable || busy || saving) return;
     setError('');
@@ -38,7 +45,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
       const now = Date.now();
       const checked = validateRecoveryDecision(createRecoveryCandidate(context, {decisionId: crypto.randomUUID(), timestamp: new Date(now).toISOString()}), context, now);
       if (!checked.trace) throw new Error('unavailable');
-      setDecision({task, trace: checked.trace, history: behavior.beginRecovery(checked.trace, context)});
+      history.current=null;setDecision({task, trace: checked.trace});
     } catch {setDecision(null); setError('这条建议暂时无法验证。你仍可编辑恢复点或直接继续任务。');}
   }
   async function choose(choice: 'accepted' | 'dismissed' | 'correction_requested') {
@@ -50,12 +57,12 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
       try {
         // Explicit button action only; the ordinary task core decides whether resume can commit.
         if (!await onResume(task)) throw new Error('任务未确认恢复，建议仍保留。请检查连接或页面提示。');
-        behavior.recoveryChoice(decision.history, 'accepted');
+        behavior.recoveryChoice(ticket(), 'accepted');
         setDecision({...decision, task, trace});
       } catch (e) {setError(e instanceof Error ? e.message : '暂时无法继续任务，请重试。');}
       finally {pending.current = false; setSaving(false);}
     } else {
-      behavior.recoveryChoice(decision.history, choice);
+      behavior.recoveryChoice(ticket(), choice);
       setDecision({...decision, task, trace});
       if (choice === 'correction_requested') edit();
     }
@@ -73,7 +80,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
     try {
       const updated = remove ? {...task, recoveryCheckpoint: null} : saveRecoveryPoint(task, draft, crypto.randomUUID(), new Date().toISOString());
       if (updated !== task && !await onSave(base, updated)) throw new Error('保存未成功。输入仍保留，请检查连接或页面提示后重试。');
-      if (!remove && decision?.trace.userOverride?.choice === 'correction_requested') behavior.recoveryChoice(decision.history, 'corrected');
+      if (!remove && decision?.trace.userOverride?.choice === 'correction_requested') behavior.recoveryChoice(ticket(), 'corrected');
       setOpened(null); setDeleting(false); setDecision(null);
     } catch (e) {setError(e instanceof Error ? e.message : '保存未成功，输入仍保留。');}
     finally {pending.current = false; setSaving(false);}
@@ -91,7 +98,7 @@ export function TaskRecovery({task, busy, onSave, onResume, accountId, accountEp
       {recommendation && !recommendation.trace.userOverride ? <>
         <p className="meta">本地固定规则 · 由你主动查看</p>
         {recommendation.suggestedAction && <><h4>{recommendation.trace.output.action === 'review_history' ? '建议先核对历史信息' : '建议的下一步'}</h4><p className="recovery-next">{recommendation.suggestedAction}</p></>}
-        <p className="recovery-reason"><b>为什么这样建议？</b> {recommendation.trace.explanation.text}</p>
+        <div ref={exposure}><p className="recovery-reason"><b>为什么这样建议？</b> {recommendation.trace.explanation.text}</p></div>
         {recommendation.suggestedAction && <div className="toolbar">
           <Button variant="ghost" disabled={busy || saving} onClick={() => void choose('accepted')}>{saving ? '正在继续…' : '采用并继续任务'}</Button>
           <Button variant="ghost" disabled={busy || saving} onClick={() => void choose('correction_requested')}>更正下一步</Button>

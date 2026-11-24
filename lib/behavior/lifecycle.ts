@@ -48,9 +48,17 @@ export async function taskActionEvents(receipt: TaskReceipt): Promise<EventInput
     if (before.execution === 'blocked' && after.execution === 'running') {
       types.push('task_resumed');
       const step = after.executionClock?.currentStepId;
+      if(step)stepIds.set('task_resumed',step);
       if (step && before.executionClock?.pauseReason === 'stuck' && step === before.executionClock.currentStepId) {
         types.push('step_resumed'); stepIds.set('step_resumed',step);
       }
+    }
+    const pointer = after.executionClock?.currentStepId;
+    if (!receipt.planChange && before.id===after.id && before.executionCycle===after.executionCycle &&
+        after.executionRevision===before.executionRevision+1 && after.execution==='running' &&
+        pointer && pointer!==before.executionClock?.currentStepId && after.executionClock?.activeSessionId &&
+        before.subtasks.some(s=>s.id===pointer&&!s.done) && after.subtasks.some(s=>s.id===pointer&&!s.done)) {
+      types.push('step_started'); stepIds.set('step_started',pointer);
     }
     const completed = after.subtasks.filter(s => s.id && s.done && before.subtasks.some(old=>old.id===s.id && !old.done));
     // A single explicit completion. Bulk restoration/import is not an observed work action.
@@ -64,7 +72,11 @@ export async function taskActionEvents(receipt: TaskReceipt): Promise<EventInput
     after.executionRevision===before.executionRevision+1&&
     JSON.stringify(before.subtasks)!==JSON.stringify(after.subtasks)&&
     JSON.stringify(unchangedPlanFields(before))===JSON.stringify(unchangedPlanFields(after));
-  if(planChanged)types.push('task_breakdown_modified');
+  if(planChanged) {
+    types.push('task_breakdown_modified');
+    const first = after.subtasks.find(s=>s.id&&!s.done&&!before!.subtasks.some(old=>old.id===s.id));
+    if(first?.id && !receipt.planChange!.id.endsWith(':undo'))stepIds.set('task_breakdown_modified',first.id);
+  }
   const at = new Date(timestamp);
   return Promise.all(types.map(async type => ({eventId:await receiptId(['aetiva.task-action.v1',actionId,type]), type, taskId:after.id,
     ...(stepIds.has(type) ? {stepId:stepIds.get(type)} : {}), timestamp, source:'user_action' as const,
