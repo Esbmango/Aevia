@@ -1,6 +1,6 @@
 # FINAL-001 compatibility review
 
-**Status: technical review complete; owner release approval pending.** Reviewed by Claude Code, which did not implement the candidate (implementation: Codex). This record does not move the preflight floor, authorize a deployment or replace the owner's decision.
+**Status: approved by the owner on 2026-11-25. Preflight floor moved to 04857a1.** Reviewed by Claude Code, which did not implement the candidate (implementation: Codex). This approval does not authorize a deployment (Approval 2).
 
 ## Versions
 
@@ -29,7 +29,9 @@
 
 ## Evidence used
 
-Local gates on 04857a1 (2026-11-25): 448 passed, 0 failed, 1 optional skip. The earlier 506-execution run is in [final001.md](final001.md). The live drill edge returned an Access login redirect for every probed path on both hosts. Pending before the floor moves: the daily-use D1 backup, an isolated restore, and a read-only parse of every stored account state by the candidate reader.
+Local gates on 04857a1 (2026-11-25): 448 passed, 0 failed, 1 optional skip. The earlier 506-execution run is in [final001.md](final001.md). The live drill edge returned an Access login redirect for every probed path on both hosts. 
+
+The owner authorized a daily-use backup on 2026-11-25. D1 Time Travel bookmark 00000ae0-00000000-0000512e-2c4e00ae5f9e71c9093ba1136c7caa95 was recorded and matched the export. The SQL export is 586,059 bytes, SHA-256 bcd5db02…f50f8, stored at mode 600 in the owner's private folder outside the repo. It was restored into a new local SQLite file. Results: integrity ok, 8 tables, resource row 6d84ee25…5096, 1 account state, 4 integration credentials and 4 grants. The candidate reader accepted the state (revision 30, 578,690 bytes, 116 items, 59 todos, 94 steps) with an exact round-trip and valid execution data, and it assigned an ID to every step on read (+4,136 bytes). The local CPU p50 for the staging GET path was 14.6 ms on 864883e and 14.5 ms on the candidate, so the change adds no regression. That cost already applies to the daily-use state today and grows with its size.
 
 ## Floor change on approval
 
