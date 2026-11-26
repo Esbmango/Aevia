@@ -224,7 +224,7 @@ const measureNavigation = (page: Page, name: string, heading: string) => page.ev
     return target instanceof Element && workspace.contains(target) && a.playState === 'running';
   });
   const maxEnd = Math.max(0, ...running.map(a => Number(a.effect?.getComputedTiming().endTime)));
-  await Promise.all(running.filter(a => Number.isFinite(maxEnd)).map(a => a.finished.catch(() => undefined)));
+  if (Number.isFinite(maxEnd)) await Promise.all(running.map(a => a.finished.catch(() => undefined)));
   return {synchronous, maxEndMs: Math.round(maxEnd), settledMs: Math.round(performance.now() - t0), animations: running.length};
 }, {name, heading});
 
