@@ -3,7 +3,7 @@ import {tr} from '@/lib/i18n';
 import {useLocale} from '@/components/i18n';
 import {completeTask, reconcilePlan} from '@/lib/execution-loop';
 import {BackupActions} from '@/components/backup-actions-context';
-import {accentForTheme} from '@/lib/appearance';
+import {THEME_COLOR} from '@/lib/theme';
 import {PageReveal, CompletionMotion} from '@/components/motion';
 import {useRestartNavigation} from '@/components/use-restart-navigation';
 import {validateRestartHint, type RestartHint} from '@/lib/restart-navigation';
@@ -184,8 +184,7 @@ function HomeContent({
     document.documentElement.style.colorScheme = theme.theme;
     document
       .querySelectorAll('meta[name="theme-color"]')
-      .forEach(meta => meta.setAttribute('content', theme.theme === 'light' ? '#F3F0E9' : '#1D1C1A'));
-    document.documentElement.style.setProperty('--primary', accentForTheme(theme.theme));
+      .forEach(meta => meta.setAttribute('content', THEME_COLOR[theme.theme]));
     document.documentElement.style.setProperty('--module-accent', theme.accent);
     try {
       localStorage.setItem('aevia-appearance', JSON.stringify({theme: theme.theme, accent: theme.accent}));

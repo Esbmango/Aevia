@@ -7,6 +7,7 @@ import "./styles/interface.css";
 import {PwaProvider} from "@/components/pwa";
 import {LocaleActivator} from "@/components/i18n";
 import {LOCALE_PREPAINT_SCRIPT} from "@/lib/i18n";
+import {THEME_COLOR} from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "AETIVA",
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:[{media:"(prefers-color-scheme: light)",color:"#F3F0E9"},{media:"(prefers-color-scheme: dark)",color:"#1D1C1A"}]};
+export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:[{media:"(prefers-color-scheme: light)",color:THEME_COLOR.light},{media:"(prefers-color-scheme: dark)",color:THEME_COLOR.dark}]};
 
 export default function RootLayout({
   children,
@@ -32,10 +33,10 @@ export default function RootLayout({
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/>
-        <link rel="preload" href="/fonts/instrument-sans-400.ttf" as="font" type="font/ttf" crossOrigin="anonymous"/>
+        <link rel="preload" href="/fonts/instrument-sans-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
 
         <script dangerouslySetInnerHTML={{__html: LOCALE_PREPAINT_SCRIPT}} />
-        <script dangerouslySetInnerHTML={{__html: `(function(){try{var appearance=JSON.parse(localStorage.getItem('aevia-appearance')||'null');if(!appearance||!['dark','light'].includes(appearance.theme))return;var root=document.documentElement;root.dataset.theme=appearance.theme;root.classList.toggle('dark',appearance.theme==='dark');root.style.colorScheme=appearance.theme;root.style.setProperty('--primary',appearance.theme==='light'?'#205FDF':'#6A8CFF');if(/^#[a-fA-F0-9]{6}$/.test(appearance.accent))root.style.setProperty('--module-accent',appearance.accent);}catch(e){}})();`}} />
+        <script dangerouslySetInnerHTML={{__html: `(function(){try{var appearance=JSON.parse(localStorage.getItem('aevia-appearance')||'null');if(!appearance||!['dark','light'].includes(appearance.theme))return;var root=document.documentElement;root.dataset.theme=appearance.theme;root.classList.toggle('dark',appearance.theme==='dark');root.style.colorScheme=appearance.theme;if(/^#[a-fA-F0-9]{6}$/.test(appearance.accent))root.style.setProperty('--module-accent',appearance.accent);}catch(e){}})();`}} />
       </head>
       <body className="antialiased"><PwaProvider><LocaleActivator/>{children}</PwaProvider></body>
     </html>

@@ -26,7 +26,9 @@ export default defineConfig({
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     deviceScaleFactor: 1,
-    launchOptions: {executablePath, args: ['--font-render-hinting=none', '--disable-lcd-text']},
+    launchOptions: {executablePath, args: ['--font-render-hinting=none', '--disable-lcd-text',
+      // No browser-level background traffic (sync, component updates, pings) during QA.
+      '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-pings', '--disable-domain-reliability', '--no-first-run']},
     trace: 'retain-on-failure',
   },
   projects: [

@@ -1,13 +1,5 @@
 [
   {
-    "id": "color-contrast",
-    "impact": "serious",
-    "help": "Elements must meet minimum color contrast ratio thresholds",
-    "targets": [
-      ".medium"
-    ]
-  },
-  {
     "id": "select-name",
     "impact": "critical",
     "help": "Select element must have an accessible name",

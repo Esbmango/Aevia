@@ -4,7 +4,6 @@
     "impact": "serious",
     "help": "Elements must meet minimum color contrast ratio thresholds",
     "targets": [
-      ".bg-primary",
       ".side-note > .px-4.has-\\[\\>svg\\]\\:px-3.dark\\:hover\\:bg-accent\\/50"
     ]
   },

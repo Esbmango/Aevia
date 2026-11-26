@@ -1,16 +1,48 @@
-/* AETIVA — warm environment, cool direction. Shared theme and geometry. */
+/* AETIVA design tokens — the single source of colour, geometry and motion for every stylesheet.
+   Brand: Oxford Navy × Warm Ivory (two colours); Mineral Blue is functional only (focus, selection).
+   Dark mode is Midnight Navy, never black. Moss / Ochre / Brick are functional; Brick is for destructive actions only.
+   JS keeps no colour copies: theme-color values live in lib/theme.ts and are checked against this file by tests. */
 :root,:root[data-theme=light]{
- --aetiva-bg:#F3F0E9;--aetiva-surface-1:#F8F6F1;--aetiva-surface-2:#E8E3DA;
- --aetiva-text-1:#1D1C1A;--aetiva-text-2:#6F6A63;--aetiva-text-3:#9A948B;
- --aetiva-line-soft:#E3DED5;--aetiva-line-strong:#B9B2A7;--aetiva-cobalt:#205FDF;--aetiva-blueprint:#7F8FAE;--aetiva-ink:#24324A;
- --aetiva-success:#39734E;--aetiva-warning:#8A641E;--aetiva-error:#AE4039;
+ /* palette — light */
+ --aetiva-bg:#F9F7F2;--aetiva-surface-1:#FDFBF7;--aetiva-ivory:#F5F1E8;--aetiva-surface-2:#ECE7DD;
+ --aetiva-text-1:#1B2A44;--aetiva-text-2:#526278;--aetiva-text-3:#526278;
+ --aetiva-line-soft:#E3DED3;--aetiva-line-strong:#8E8678;
+ --aetiva-navy:#233D62;--aetiva-on-navy:#F9F7F2;--aetiva-mineral:#344E9A;--aetiva-select:#E4E9F0;--aetiva-select-line:#D6DDE6;
+ --aetiva-cobalt:var(--aetiva-navy);--aetiva-blueprint:#8A97AB;--aetiva-ink:var(--aetiva-text-1);
+ --aetiva-success:#3D7656;--aetiva-warning:#8A6418;--aetiva-error:#A8433C;
+ --aetiva-shadow:0 1px 2px rgba(27,42,68,.05),0 10px 28px -14px rgba(27,42,68,.22);
+ /* geometry */
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;
- --radius-technical:4px;--radius-button:10px;--radius-surface-sm:14px;--radius-surface-lg:24px;
+ --radius-technical:6px;--radius-button:10px;--radius-surface-sm:14px;--radius-surface-lg:20px;
  --stroke-construction:1px;--stroke-divider:1px;--stroke-path-secondary:1.5px;--stroke-path-primary:2px;--stroke-active:2.5px;
+ --hit-target:44px;--focus-ring-width:2px;--focus-ring-offset:2px;
+ /* motion: micro 120 / control 200 / page 280 / brand 560 */
  --motion-micro:120ms;--motion-fast:var(--motion-micro);--motion-control:200ms;--motion-page:280ms;--motion-brand:560ms;
  --ease-precise:cubic-bezier(.22,1,.36,1);--ease-flow:cubic-bezier(.16,1,.30,1);--ease-exit:cubic-bezier(.40,0,1,1);
  --motion-ease:var(--ease-precise);--motion-press:var(--motion-fast);--motion-reveal:var(--motion-page);--motion-progress:var(--motion-brand);
 }
-:root[data-theme=dark]{--aetiva-bg:#1D1C1A;--aetiva-surface-1:#25231F;--aetiva-surface-2:#302D29;--aetiva-text-1:#F2EFE9;--aetiva-text-2:#AAA49B;--aetiva-text-3:#777168;--aetiva-line-soft:#33302C;--aetiva-line-strong:#565149;--aetiva-cobalt:#6A8CFF;--aetiva-blueprint:#66728B;--aetiva-success:#8ABA98;--aetiva-warning:#D0B175;--aetiva-error:#E79A91}
-:root,:root[data-theme]{--background:var(--aetiva-bg);--foreground:var(--aetiva-text-1);--card:var(--aetiva-surface-1);--card-foreground:var(--foreground);--popover:var(--aetiva-surface-1);--popover-foreground:var(--foreground);--secondary:var(--aetiva-surface-2);--secondary-foreground:var(--foreground);--muted:var(--secondary);--muted-foreground:var(--aetiva-text-2);--border:var(--aetiva-line-soft);--input:var(--aetiva-line-strong);--primary:var(--aetiva-cobalt);--primary-foreground:#fff;--accent:var(--secondary);--accent-foreground:var(--foreground);--ring:var(--primary);--destructive:var(--aetiva-error);--sidebar:var(--background);--sidebar-foreground:var(--muted-foreground);--sidebar-primary:var(--primary);--sidebar-accent:transparent;--sidebar-accent-foreground:var(--foreground);--sidebar-border:var(--border);--control-surface:var(--secondary);--depth:none;--radius:var(--radius-button)}
-:root[data-theme=dark]{--primary-foreground:#1D1C1A}
+:root[data-theme=dark]{
+ /* palette — Midnight */
+ --aetiva-bg:#0E1624;--aetiva-surface-1:#152033;--aetiva-ivory:#111B2B;--aetiva-surface-2:#1F2C42;
+ --aetiva-text-1:#F2EEE6;--aetiva-text-2:#A9B3C2;--aetiva-text-3:#A9B3C2;
+ --aetiva-line-soft:#24324A;--aetiva-line-strong:#6F7E96;
+ --aetiva-navy:#F2EEE6;--aetiva-on-navy:#16243A;--aetiva-mineral:#8EA3D6;--aetiva-select:#1F2F4A;--aetiva-select-line:#34476A;
+ --aetiva-blueprint:#4D5D78;
+ --aetiva-success:#8CC0A0;--aetiva-warning:#D8B26E;--aetiva-error:#E59A8F;
+ --aetiva-shadow:0 0 0 1px var(--aetiva-line-soft);
+}
+/* semantic roles (shadcn names + AETIVA roles used by the stylesheets) */
+:root,:root[data-theme]{
+ --background:var(--aetiva-bg);--foreground:var(--aetiva-text-1);
+ --card:var(--aetiva-surface-1);--card-foreground:var(--foreground);--popover:var(--aetiva-surface-1);--popover-foreground:var(--foreground);
+ --primary:var(--aetiva-navy);--primary-foreground:var(--aetiva-on-navy);
+ --secondary:var(--aetiva-surface-2);--secondary-foreground:var(--foreground);--muted:var(--secondary);--muted-foreground:var(--aetiva-text-2);
+ --accent:var(--aetiva-select);--accent-foreground:var(--foreground);
+ --destructive:var(--aetiva-error);--border:var(--aetiva-line-soft);--input:var(--aetiva-line-strong);--ring:var(--aetiva-mineral);
+ --sidebar:var(--aetiva-ivory);--sidebar-foreground:var(--aetiva-text-2);--sidebar-primary:var(--primary);--sidebar-primary-foreground:var(--primary-foreground);
+ --sidebar-accent:var(--aetiva-select);--sidebar-accent-foreground:var(--foreground);--sidebar-border:var(--border);--sidebar-ring:var(--ring);
+ --surface-highlight:var(--aetiva-surface-2);--panel-edge:var(--aetiva-line-soft);--grid-line:var(--aetiva-line-soft);--color-border:var(--border);
+ --control-surface:var(--aetiva-surface-1);--depth:var(--aetiva-shadow);--radius:var(--radius-button);
+ --chart-1:var(--aetiva-navy);--chart-2:var(--aetiva-mineral);--chart-3:var(--aetiva-success);--chart-4:var(--aetiva-warning);--chart-5:var(--aetiva-blueprint);
+ --success:var(--aetiva-success);--warning:var(--aetiva-warning);--boot-accent:var(--foreground);
+}
