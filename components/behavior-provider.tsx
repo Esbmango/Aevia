@@ -1,4 +1,5 @@
 "use client";
+import {tr} from '@/lib/i18n';
 import {createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {BehavioralSession,eraseCurrentBehavioralVault} from '@/lib/behavior/browser-session';
 import type {ChoiceResponse,ChoiceScope} from '@/lib/behavior/choice-contract';
@@ -11,7 +12,7 @@ import {recoveryHistoryAllowed, type RecoveryLease, type RecoverySource} from '@
 import {type RecoveryContext} from '@/lib/recovery-policy';
 export type ReadTaskInventory=()=>Promise<{account:string;asOf:number;taskIds:string[];sources:RecoverySource[]}>;
 export type RecoveryHistoryTicket = {session: BehavioralSession; generation: number; lease: RecoveryLease; decisionId: string; pending: Promise<boolean>};
-export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error('本地行为记录不可用；任务功能不受影响。'); return result.value;}
+export function unwrap<T>(result: Result<T>): T {if (!result.ok) throw new Error(tr("本地行为记录不可用；任务功能不受影响。")); return result.value;}
 function useController(transport?:typeof fetch) {
   const active = useRef<BehavioralSession | null>(null);
   const generation = useRef(0);
@@ -64,8 +65,8 @@ function useController(transport?:typeof fetch) {
       const state = unwrap(await session.run(store => store.read()));
       if (attempt !== generation.current) return;
       setSnapshot(state); setTrace(state.decisions.at(-1) ?? null);
-      setMessage('已在本设备解锁。口令不会上传，也没有保存在浏览器存储中。');
-    } catch {if (attempt === generation.current) {lock(); setMessage('无法解锁：请检查口令、登录状态或浏览器存储。原有内容未被覆盖。');}}
+      setMessage(tr("已在本设备解锁。口令不会上传，也没有保存在浏览器存储中。"));
+    } catch {if (attempt === generation.current) {lock(); setMessage(tr("无法解锁：请检查口令、登录状态或浏览器存储。原有内容未被覆盖。"));}}
     finally {setBusy(false);}
   }
 
@@ -84,7 +85,7 @@ function useController(transport?:typeof fetch) {
       unwrap(await ticket.session.run(store => store.recordAction(inputs,ticket.lease)));
       const next = unwrap(await ticket.session.run(store => store.read()));
       if (active.current === ticket.session) setSnapshot(next);
-    } catch {lock(); setMessage('任务已保存；本地行为记录未保存。没有补录或推断遗漏行为。');}
+    } catch {lock(); setMessage(tr("任务已保存；本地行为记录未保存。没有补录或推断遗漏行为。"));}
   }
   async function forgetTask(taskId: string, expectedAccount:string) {
     const session=active.current;
@@ -126,7 +127,7 @@ function useController(transport?:typeof fetch) {
         const next = unwrap(await session.run(store => store.read()));
         if (active.current === session) setSnapshot(next);
         return saved;
-      } catch {if (active.current === session) {lock(); setMessage('恢复建议仍可使用；这次历史未能保存，没有补录。');} return false;}
+      } catch {if (active.current === session) {lock(); setMessage(tr("恢复建议仍可使用；这次历史未能保存，没有补录。"));} return false;}
     })();
     return ticket;
   }
@@ -140,7 +141,7 @@ function useController(transport?:typeof fetch) {
         const next = unwrap(await ticket.session.run(store => store.read()));
         if (active.current === ticket.session) setSnapshot(next);
         return saved;
-      } catch {if (active.current === ticket.session) {lock(); setMessage('任务操作不受影响；本次恢复选择未保存到历史。');} return false;}
+      } catch {if (active.current === ticket.session) {lock(); setMessage(tr("任务操作不受影响；本次恢复选择未保存到历史。"));} return false;}
     })();
   }
   async function forgetRecovery(taskId: string, expectedAccount:string) {

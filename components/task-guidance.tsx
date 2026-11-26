@@ -1,4 +1,6 @@
 "use client";
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {useEffect,useState} from 'react';
 import {useChoiceExposure} from './use-visible-decision';
 import {Button} from './ui/button';
@@ -8,7 +10,7 @@ import {type Item} from '@/lib/life';
 import {type DecisionTrace} from '@/lib/behavior/decision-schema';
 
 /** Only validated store outputs reach this component. No provider text or asserted confidence. */
-export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {
+export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {useLocale();
  const behavior=useBehavior();
  const [trace,setTrace]=useState<DecisionTrace|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const snapshot=behavior.snapshot;
@@ -32,13 +34,13 @@ export function TaskGuidance({task,onPrivacy}:{task:Item;onPrivacy:()=>void}) {
    const validated=result&&latest.decisions.find(d=>d.decisionId===result.decisionId);
    if(correction && validated?.userOverride)exposure.respond({kind:correction==='not_relevant'?'dismissed':'overridden'});
    if(validated && (validated.audit.status==='fallback'||validated.scope?.taskId===task.id&&validated.scope?.cycleId===scope.cycleId))setTrace(validated);
-   else {setTrace(null);setMessage('建议不可用。你可以照常选择下一步。')}
-  } catch {behavior.lock();setTrace(null);setMessage('本地数据已锁定；任务仍可照常操作。')}
+   else {setTrace(null);setMessage(tr("建议不可用。你可以照常选择下一步。"))}
+  } catch {behavior.lock();setTrace(null);setMessage(tr("本地数据已锁定；任务仍可照常操作。"))}
   finally {setBusy(false)}
  }
  if(task.done)return null;
  return <div className="task-guidance">
-  <div className="toolbar"><Button variant="ghost" disabled={busy} onClick={()=>allowed?void request():onPrivacy()}>{busy?'正在检查…':allowed?'查看这项任务的规则建议':'本地建议 · 默认关闭'}</Button></div>
+  <div className="toolbar"><Button variant="ghost" disabled={busy} onClick={()=>allowed?void request():onPrivacy()}>{busy?tr("正在检查…"):allowed?tr("查看这项任务的规则建议"):tr("本地建议 · 默认关闭")}</Button></div>
   {visible&&trace&&<div ref={exposure.element}><DecisionTransparency trace={trace} busy={busy} onOverride={correction=>void request(correction)} onPrivacy={onPrivacy}/></div>}
   {message&&<p className="meta" role="status">{message}</p>}
  </div>;
