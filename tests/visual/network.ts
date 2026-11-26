@@ -15,16 +15,19 @@ export type QAControls = {
   failNextWrite(): void;
   /** Delay every write response by this many milliseconds (default 0). */
   setWriteDelay(ms: number): void;
+  /** Delays GET /api/state (simulates a slow first load, e.g. for the launch sequence). */
+  setReadDelay(ms: number): void;
   snapshot(): {revision: number; state: State};
 };
 
 export function createSyntheticBackend(initial: State) {
   let row = {data: JSON.stringify(initial), revision: 1};
-  let failNext = false, writeDelay = 0;
+  let failNext = false, writeDelay = 0, readDelay = 0;
   const controls: QAControls = {
     writes: [], requests: [],
     failNextWrite() {failNext = true;},
     setWriteDelay(ms) {writeDelay = ms;},
+    setReadDelay(ms) {readDelay = ms;},
     snapshot() {return {revision: row.revision, state: stateSchema.parse(JSON.parse(row.data))};},
   };
   const repository = {
@@ -64,7 +67,10 @@ export function createSyntheticBackend(initial: State) {
     const method = (init.method ?? 'GET').toUpperCase();
     controls.requests.push(method + ' ' + url.pathname);
     if (url.pathname === '/api/behavior-identity') return behavioralIdentityResponse(QA_SUBJECT);
-    if (method === 'GET' && url.pathname === '/api/state') return api.GET();
+    if (method === 'GET' && url.pathname === '/api/state') {
+      if (readDelay) await new Promise(resolve => setTimeout(resolve, readDelay));
+      return api.GET();
+    }
     if (url.pathname === '/api/state' || url.pathname === '/api/timer') {
       if (writeDelay) await new Promise(resolve => setTimeout(resolve, writeDelay));
       let response: Response;

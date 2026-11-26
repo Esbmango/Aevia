@@ -3,6 +3,8 @@
 import {createRoot} from 'react-dom/client';
 import Home from '../../app/page';
 import {PwaProvider} from '../../components/pwa';
+import {BootSequence} from '../../components/boot-sequence';
+import {useEffect, useState} from 'react';
 import {activateLocale, LOCALE_STORAGE_KEY} from '../../lib/i18n';
 import {buildFixture} from './fixture';
 import {createSyntheticBackend, type QAControls} from './network';
@@ -33,7 +35,22 @@ root.style.colorScheme = theme;
 
 declare global {interface Window {__aetivaQA?: QAControls}}
 window.__aetivaQA = controls;
+const readDelay = Number(params.get('readDelay'));
+if (readDelay > 0) controls.setReadDelay(readDelay);
+
+/** bootDemo=<ms>: the launch sequence alone, as StagingWorkspace drives it, with readiness arriving after <ms>. */
+function BootDemo({readyAfter}: {readyAfter: number}) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), readyAfter);
+    return () => clearTimeout(timer);
+  }, [readyAfter]);
+  return <><BootSequence ready={ready} failed={false}/>{ready && <p className="boot-demo-ready">ready</p>}</>;
+}
+const bootDemo = params.get('bootDemo');
 
 createRoot(document.getElementById('root')!).render(
-  <PwaProvider><Home transport={transport} startupAnimation={params.get('boot') === '1'}/></PwaProvider>,
+  bootDemo !== null
+    ? <BootDemo readyAfter={Number(bootDemo) || 0}/>
+    : <PwaProvider><Home transport={transport} startupAnimation={params.get('boot') === '1'}/></PwaProvider>,
 );

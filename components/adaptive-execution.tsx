@@ -80,7 +80,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
   return <section className="adaptive-execution" aria-label={tr("执行 · ")+task.title} aria-busy={working}>
     {checkpoint.status==='cancelled'&&<p>{tr("任务已取消，已有步骤进度已保留。")}</p>}
     {!task.done&&checkpoint.status!=='cancelled'&&<>
-      <p className="meta">{task.execution==='running'?tr("进行中"):task.execution==='blocked'?tr("已暂停 / 受阻"):tr("尚未开始")}</p>
+      <p className="meta execution-status" key={'status-'+task.execution}>{task.execution==='running'?tr("进行中"):task.execution==='blocked'?tr("已暂停 / 受阻"):tr("尚未开始")}</p>
       {handwritten&&<p className="meta">{tr("你记录的下一步：")}{checkpoint.suggestedNextAction}</p>}
       {localHint&&!selected&&<div className="restart-navigation" role="region" aria-label={tr("本机上次选择")}>
         {handwritten&&<p className="meta">{tr("你手写的恢复点优先。")}<Button variant="ghost" disabled={blocked} onClick={()=>setRecoveryOpen(true)}>{tr("先查看手写下一步")}</Button></p>}
@@ -96,7 +96,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
       {restartUnavailable&&!task.executionClock?.currentStepId&&<p className="meta">{tr("本机位置提示不可用，任务功能照常；刷新后请手动重选。")}</p>}
       {restored&&<><h4>{tr("本轮恢复行动 · 你保存的下一步")}</h4><p className="execution-next">{restored}</p><p className="meta">{tr("已按你的选择继续。不会据此猜测或完成某个子步骤；下方可选择对应行动。")}</p></>}
       {index>=0?<>
-        <h4>{needsSelection?tr("请选择本轮行动"):active?tr("当前步骤"):tr("下一步")} · {index+1}</h4><p className="execution-next">{task.subtasks[index].title}</p>
+        <h4>{needsSelection?tr("请选择本轮行动"):active?tr("当前步骤"):tr("下一步")} · {index+1}</h4><p className="execution-next execution-step" key={'step-'+task.subtasks[index].id}>{task.subtasks[index].title}</p>
         {needsSelection&&<p className="meta" role="status">{tr("任务仍在进行中，但本页无法确定上次执行到哪一步。请选择下方行动或从完整计划重选；不会自动恢复位置。")}</p>}
         <div className="flow-actions">
           {needsSelection?<Button id={'task-start-'+task.id} className="flow-primary" disabled={blocked||!!refining} onClick={()=>choose(index)}>{tr("选择这一步继续")}</Button>:

@@ -259,3 +259,108 @@ test.describe('navigation motion (Phase 4b)', () => {
     expect(sample.maxEndMs).toBeLessThanOrEqual(1);
   });
 });
+
+/** Records whether a selector ever appears in the DOM while `action` runs (and for `watchMs` after). */
+async function everAppears(page: Page, selector: string, action: () => Promise<void>, watchMs = 1200) {
+  await page.evaluate(sel => {
+    const w = window as unknown as {__seen?: boolean; __observer?: MutationObserver};
+    w.__seen = !!document.querySelector(sel);
+    w.__observer = new MutationObserver(() => {if (document.querySelector(sel)) w.__seen = true;});
+    w.__observer.observe(document.body, {subtree: true, childList: true, attributes: true});
+  }, selector);
+  await action();
+  await page.waitForTimeout(watchMs);
+  return page.evaluate(() => {const w = window as unknown as {__seen?: boolean; __observer?: MutationObserver}; w.__observer?.disconnect(); return !!w.__seen;});
+}
+
+test.describe('state-change motion (Phase 4c)', () => {
+  test.use({reducedMotion: 'no-preference'});
+
+  test('completion: exit row appears only after the confirmed save, never delays state or points, then leaves', async ({page}) => {
+    await openHarness(page);
+    // Snapshot everything at the instant the exit row first appears (it only lives 600 ms).
+    await page.evaluate(() => {
+      const w = window as unknown as {__exit?: Record<string, unknown>; __exitObserver?: MutationObserver};
+      w.__exitObserver = new MutationObserver(() => {
+        const el = document.querySelector<HTMLElement>('.completion-exit');
+        if (!el || w.__exit) return;
+        const stored = window.__aetivaQA!.snapshot() as {state: {items: {id: string; done: boolean}[]}};
+        w.__exit = {
+          ariaHidden: el.getAttribute('aria-hidden'),
+          pointerEvents: getComputedStyle(el).pointerEvents,
+          storedDone: stored.state.items.find(i => i.id === 'qa-todo-email')?.done,
+          topline: document.querySelector('.topline > span:last-child')?.textContent,
+          realRowPresent: [...document.querySelectorAll('.today-columns .todo-row:not(.completion-exit) h3')].some(h => h.textContent === '回复导师邮件')
+        };
+      });
+      w.__exitObserver.observe(document.body, {subtree: true, childList: true});
+    });
+    await page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as {__exit?: unknown}).__exit ?? null)).not.toBeNull();
+    const seen = await page.evaluate(() => (window as unknown as {__exit: Record<string, unknown>}).__exit);
+    expect(seen.ariaHidden).toBe('true');
+    expect(seen.pointerEvents).toBe('none');
+    expect(seen.storedDone, 'saved before the exit row exists').toBe(true);
+    expect(String(seen.topline), 'points already credited').toContain('3.0 PT');
+    expect(seen.realRowPresent, 'the real row is already gone').toBe(false);
+    await expect(page.locator('.completion-exit')).toHaveCount(0, {timeout: 2000});
+  });
+
+  test('completion: a failed save never shows an exit row', async ({page}) => {
+    await openHarness(page);
+    await page.evaluate(() => window.__aetivaQA!.failNextWrite());
+    const seen = await everAppears(page, '.completion-exit', () => page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click());
+    expect(seen).toBe(false);
+    await expect(page.locator('[role=alert].error')).toBeVisible();
+    expect((await todo(page, 'qa-todo-email'))?.done).toBe(false);
+  });
+
+  test('completion: reduced motion updates immediately with no exit row', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await openHarness(page);
+    const seen = await everAppears(page, '.completion-exit', () => page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click());
+    expect(seen).toBe(false);
+    expect((await todo(page, 'qa-todo-email'))?.done).toBe(true);
+  });
+
+  test('start: status line re-enters and a running task gets the drawn edge; saving is not delayed', async ({page}) => {
+    await openHarness(page);
+    const thesis = row(page, '写论文第二节初稿');
+    await expect(thesis).toHaveAttribute('data-execution', 'ready');
+    await thesis.getByRole('button', {name: '开始这一步'}).click();
+    await expect.poll(async () => (await todo(page, 'qa-todo-thesis'))?.execution).toBe('running');
+    await expect(thesis).toHaveAttribute('data-execution', 'running');
+    await expect(thesis.locator('.execution-status')).toHaveText('进行中');
+    expect(await thesis.evaluate(el => getComputedStyle(el, '::before').content)).not.toBe('none');
+  });
+
+  test('launch: brand motion plays while loading and readiness ends it with no minimum wait', async ({page}) => {
+    await page.goto('/tests/visual/harness.html?theme=light&bootDemo=1500', {waitUntil: 'commit'});
+    const boot = page.locator('.boot-sequence');
+    await expect(boot).toBeVisible();
+    await expect(boot).toHaveAttribute('role', 'status');
+    const orbit = boot.locator('svg.brand-mark-launch .brand-orbit');
+    await expect(orbit).toHaveCount(2);
+    // Brand motion: the orbit draw and the large node landing finish within the 560 ms brand duration.
+    const timing = await page.evaluate(() => document.getAnimations().map(a => Number(a.effect?.getComputedTiming().endTime)));
+    expect(Math.max(...timing)).toBeLessThanOrEqual(560);
+    const gap = await page.evaluate(() => new Promise<number>(resolve => {
+      let readyAt = 0;
+      const tick = () => {
+        const now = performance.now();
+        if (!readyAt && document.querySelector('.boot-demo-ready')) readyAt = now;
+        if (readyAt && !document.querySelector('.boot-sequence')) return resolve(Math.round(now - readyAt));
+        requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    expect(gap, 'only the 200 ms exit fade remains after readiness').toBeLessThan(400);
+  });
+
+  test('launch: readiness before the brand motion ends cuts it short', async ({page}) => {
+    await page.goto('/tests/visual/harness.html?theme=light&bootDemo=100', {waitUntil: 'commit'});
+    await expect(page.locator('.boot-demo-ready')).toBeAttached();
+    await expect(page.locator('.boot-sequence')).toHaveCount(0, {timeout: 400});
+  });
+});
+

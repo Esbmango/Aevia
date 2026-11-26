@@ -7,7 +7,7 @@ export function PageReveal({children,timeline=false}:{children:React.ReactNode;t
 export function LineReveal(){return <span className="line-reveal" aria-hidden="true"/>}
 export function AnimatedNumber({value,digits=0}:{value:number;digits?:number}){
  const [display,setDisplay]=useState(value);const current=useRef(value);
- useEffect(()=>{let frame=0;const initial=current.current,start=performance.now(),reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const tick=(now:number)=>{const t=reduced?1:Math.min(1,(now-start)/420),eased=1-Math.pow(1-t,3);current.current=initial+(value-initial)*eased;setDisplay(current.current);if(t<1)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[value]);
+ useEffect(()=>{let frame=0;const initial=current.current,start=performance.now(),reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const tick=(now:number)=>{const t=reduced?1:Math.min(1,(now-start)/400),eased=1-Math.pow(1-t,3);current.current=initial+(value-initial)*eased;setDisplay(current.current);if(t<1)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[value]);
  return <><span aria-hidden="true">{display.toFixed(digits)}</span><span className="sr-only">{value.toFixed(digits)}</span></>;
 }
 export function ProgressMotion({value=0,className}:{value?:number;className?:string}){

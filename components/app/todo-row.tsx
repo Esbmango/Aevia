@@ -48,7 +48,7 @@ export function TodoRow({
     !!t.date &&
     (t.date < date || (t.date === date && !!t.time && t.time < new Date().toTimeString().slice(0, 5)));
   return (
-    <div className={'todo-row ' + (t.done ? 'done' : '')}>
+    <div className={'todo-row ' + (t.done ? 'done' : '')} data-task-id={t.id} data-execution={t.execution}>
       <label className="task-complete-target">
         <Checkbox
           aria-label={tr('完成 ') + t.title}

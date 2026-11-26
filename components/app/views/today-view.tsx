@@ -12,6 +12,34 @@ import {LifeOverview, Momentum} from '@/components/aevia-system';
 import {type View} from '../navigation';
 import type {HomeScope} from '../types';
 
+type ExitRow = NonNullable<HomeScope['completionExit']>;
+
+/** Inserts the presentational exit row where the task sat. aria-hidden and inert: it is not a control. */
+function withExitRow(rows: React.ReactNode[], exit: ExitRow | null) {
+  if (!exit) return rows;
+  const next = [...rows];
+  next.splice(
+    Math.max(0, Math.min(exit.index, next.length)),
+    0,
+    <div
+      key={'exit-' + exit.key}
+      className="todo-row done completion-exit"
+      aria-hidden="true"
+      style={{'--exit-height': exit.height + 'px'} as React.CSSProperties}
+    >
+      <span className="task-complete-target">
+        <span className="completion-exit-check">
+          <Check size={13} strokeWidth={3} />
+        </span>
+      </span>
+      <div>
+        <h3>{exit.title}</h3>
+      </div>
+    </div>
+  );
+  return next;
+}
+
 export function TodayView({
   go,
   accountId,
@@ -39,7 +67,8 @@ export function TodayView({
   selection,
   claim,
   setSelection,
-  add
+  add,
+  completionExit
 }: Pick<
   HomeScope,
   | 'go'
@@ -69,8 +98,16 @@ export function TodayView({
   | 'claim'
   | 'setSelection'
   | 'add'
+  | 'completionExit'
 >) {
   useLocale();
+  // The completed task's exit row: only once saved state confirms it is done and it has left the list.
+  const exitRow =
+    completionExit &&
+    !todayTodos.some(t => t.id === completionExit.id) &&
+    state.items.find(i => i.id === completionExit.id)?.done
+      ? completionExit
+      : null;
   return (
     <>
       <AssistantHandoff
@@ -94,15 +131,18 @@ export function TodayView({
               {tr('全部')}
             </Button>
           </div>
-          {todayTodos.length ? (
-            [...todayTodos]
-              .sort(
-                (a, b) =>
-                  Number(b.id === recentTaskId) - Number(a.id === recentTaskId) ||
-                  Number(b.id === restart.hint?.taskId) - Number(a.id === restart.hint?.taskId)
-              )
-              .slice(0, 5)
-              .map(todoRow)
+          {todayTodos.length || exitRow ? (
+            withExitRow(
+              [...todayTodos]
+                .sort(
+                  (a, b) =>
+                    Number(b.id === recentTaskId) - Number(a.id === recentTaskId) ||
+                    Number(b.id === restart.hint?.taskId) - Number(a.id === restart.hint?.taskId)
+                )
+                .slice(0, 5)
+                .map(todoRow),
+              exitRow
+            )
           ) : (
             <p className="today-empty">{tr('今天还没有待办。写下一个小任务，从这里开始。')}</p>
           )}

@@ -2,6 +2,7 @@
 import {tr} from '@/lib/i18n';
 import {useLocale} from '@/components/i18n';
 import {Brand} from '@/components/brand';
+import {AnimatedNumber} from '@/components/motion';
 import {Button} from '@/components/ui/button';
 import {kindFor, lifeViews, nav} from './navigation';
 import {Plus, ChevronLeft, ArrowUpRight} from 'lucide-react';
@@ -41,7 +42,8 @@ export function WorkspaceHeader({
           <Brand />
         </span>
         <span>
-          {busy ? tr('正在处理…') : loaded ? tr('已同步') : tr('正在连接')} · {totalPoints.toFixed(1)} PT
+          {busy ? tr('正在处理…') : loaded ? tr('已同步') : tr('正在连接')} ·{' '}
+          <AnimatedNumber value={totalPoints} digits={1} /> PT
         </span>
       </header>
       <div className="page-heading" key={`heading-${view}`}>

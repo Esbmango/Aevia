@@ -87,4 +87,6 @@ export interface HomeScope {
   schedule: (d: string) => React.ReactNode;
   actions: (i: Item) => React.ReactNode;
   monthControl: React.ReactNode;
+  // presentational motion state
+  completionExit: {key: string; id: string; title: string; index: number; height: number} | null;
 }

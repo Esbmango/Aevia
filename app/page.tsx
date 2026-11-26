@@ -46,6 +46,23 @@ import {TodoRow} from '@/components/app/todo-row';
 import {ScheduleList} from '@/components/app/schedule-list';
 import {AppSidebar} from '@/components/app/app-sidebar';
 import {nav, type View} from '@/components/app/navigation';
+type CompletionExit = {key: string; id: string; title: string; index: number; height: number};
+/** Reads the row's place in Today's list before saving (no render). Null when motion is reduced or the row isn't there. */
+function captureCompletionExit(task: Item): CompletionExit | null {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const row = document.querySelector<HTMLElement>(
+    `.today-columns > .panel:first-child .todo-row[data-task-id="${CSS.escape(task.id)}"]`
+  );
+  if (!row?.parentElement) return null;
+  const rows = [...row.parentElement.querySelectorAll<HTMLElement>(':scope > .todo-row')];
+  return {
+    key: task.id + ':' + Date.now(),
+    id: task.id,
+    title: task.title,
+    index: rows.indexOf(row),
+    height: row.getBoundingClientRect().height
+  };
+}
 export default function Home({
   transport,
   signInHref,
@@ -120,6 +137,9 @@ function HomeContent({
   const [settingsDraft, setSettingsDraft] = useState<State['settings'] | null>(null);
   const restart = useRestartNavigation({accountId, accountEpoch, loaded, items: state.items});
   const [recentTaskId, setRecentTaskId] = useState<string | null>(null);
+  // Presentational only: where a task being completed sat in Today's list. Rendered as a 600 ms exit row
+  // only once the saved state confirms completion; a failed save never renders it.
+  const [completionExit, setCompletionExit] = useState<CompletionExit | null>(null);
   useEffect(() => {
     if (!recentTaskId) return;
     const frame = requestAnimationFrame(() => document.getElementById('task-start-' + recentTaskId)?.focus());
@@ -446,10 +466,18 @@ function HomeContent({
     const current = state.items.find(i => i.id === t.id);
     if (lock.current || !current || !sameDecompositionTask(current, t)) return false;
     const next = creditAction(completeTodo(state, t.id, date), t, 'item:' + t.id, date, !t.done);
-    return save(
+    const exit = t.done ? null : captureCompletionExit(t);
+    if (exit) setCompletionExit(exit);
+    const saved = await save(
       next,
       t.done ? tr('已恢复待办与关联进度') : completionMessage(state, next, t) + (t.points ? ` · +${t.points} PT` : '')
     );
+    if (exit) {
+      const clear = () => setCompletionExit(current => (current?.key === exit.key ? null : current));
+      if (saved) setTimeout(clear, 700);
+      else clear();
+    }
+    return saved;
   }
   async function executeTask(t: Item, action: 'start' | 'block' | 'resume') {
     const current = state.items.find(item => item.id === t.id);
@@ -692,6 +720,7 @@ function HomeContent({
                 restart={restart}
                 todoRow={todoRow}
                 schedule={schedule}
+                completionExit={completionExit}
                 date={date}
                 state={state}
                 timerCommand={timerCommand}
