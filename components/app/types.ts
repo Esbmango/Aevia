@@ -22,7 +22,6 @@ export interface HomeScope {
   loaded: boolean;
   busy: boolean;
   view: View;
-  leaving: boolean;
   date: string;
   month: string;
   selectedDay: string;

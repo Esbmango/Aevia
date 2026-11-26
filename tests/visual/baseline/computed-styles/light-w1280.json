@@ -264,7 +264,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".page-heading h1": {
       "color": "rgb(29, 28, 26)",
@@ -288,7 +288,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".today-position": null,
     ".quick-task label": {
@@ -817,7 +817,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".mission": {
       "color": "rgb(29, 28, 26)",
@@ -1085,7 +1085,7 @@
       "min-height": "190px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".horizon-value": {
       "color": "rgb(29, 28, 26)",
@@ -1135,7 +1135,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".timer-controls button": {
       "color": "rgb(32, 95, 223)",
@@ -1185,7 +1185,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     ".day-cell.is-today": {
       "color": "rgb(29, 28, 26)",
@@ -1261,7 +1261,7 @@
       "min-height": "0px",
       "opacity": "1",
       "transition-duration": "1e-05s",
-      "animation-name": "aevia-fade"
+      "animation-name": "none"
     },
     "input:not([type=checkbox])": {
       "color": "rgb(29, 28, 26)",

@@ -209,35 +209,53 @@ test('navigation: every view is reachable and reads no extra data', async ({page
   expect(after.slice(before).filter(r => !r.startsWith('GET /api/behavior-identity'))).toEqual([]);
 });
 
-test.describe('motion timing baseline', () => {
+/** Click a primary nav item and report: did the view switch within the click's own task (no timer, no frame
+ *  wait), the longest end time of the entrance animations it started, and wall-clock time until they settled. */
+const measureNavigation = (page: Page, name: string, heading: string) => page.evaluate(async ({name, heading}) => {
+  const button = [...document.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].find(b => b.textContent?.includes(name))!;
+  const workspace = document.querySelector('.workspace')!;
+  const t0 = performance.now();
+  button.click();
+  // React flushes discrete updates in a microtask at the end of the event: still the same task, no timer, no frame.
+  for (let i = 0; i < 3; i++) await Promise.resolve();
+  const synchronous = document.querySelector('.page-heading h1')?.textContent === heading;
+  const running = document.getAnimations().filter(a => {
+    const target = (a.effect as KeyframeEffect | null)?.target;
+    return target instanceof Element && workspace.contains(target) && a.playState === 'running';
+  });
+  const maxEnd = Math.max(0, ...running.map(a => Number(a.effect?.getComputedTiming().endTime)));
+  await Promise.all(running.filter(a => Number.isFinite(maxEnd)).map(a => a.finished.catch(() => undefined)));
+  return {synchronous, maxEndMs: Math.round(maxEnd), settledMs: Math.round(performance.now() - t0), animations: running.length};
+}, {name, heading});
+
+test.describe('navigation motion (Phase 4b)', () => {
   test.use({reducedMotion: 'no-preference'});
-  test('primary navigation switch latency (current behaviour, informational)', async ({page}, testInfo) => {
+  test('views switch inside the click and the entrance lasts at most 250 ms', async ({page}, testInfo) => {
     await openHarness(page);
-    const samples: number[] = [];
-    for (const [name, heading] of [['Timeline', 'Timeline'], ['Life', 'Life'], ['Today', 'Today']] as const) {
-      const ms = await page.evaluate(async ({name, heading}) => {
-        const button = [...document.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].find(b => b.textContent?.includes(name))!;
-        const t0 = performance.now();
-        button.click();
-        await new Promise<void>(resolve => {const tick = () => document.querySelector('.page-heading h1')?.textContent === heading ? resolve() : requestAnimationFrame(tick); tick();});
-        return Math.round(performance.now() - t0);
-      }, {name, heading});
-      samples.push(ms);
+    const samples = [];
+    for (const [name, heading] of [['Timeline', 'Timeline'], ['Life', 'Life'], ['Today', 'Today'], ['Timeline', 'Timeline'], ['Today', 'Today']] as const) {
+      samples.push(await measureNavigation(page, name, heading));
       await settle(page);
     }
-    await testInfo.attach('navigation-latency.json', {body: JSON.stringify({samplesMs: samples}), contentType: 'application/json'});
-    // Current code waits a fixed 180 ms before switching views; Phase 4b is expected to remove it.
-    for (const ms of samples) expect(ms).toBeGreaterThanOrEqual(150);
+    await testInfo.attach('navigation-motion.json', {body: JSON.stringify({samples}, null, 2), contentType: 'application/json'});
+    for (const sample of samples) {
+      expect(sample.synchronous, 'no timer or frame wait before the view switches').toBe(true);
+      expect(sample.animations, 'the entrance runs').toBeGreaterThan(0);
+      expect(sample.maxEndMs, 'entrance (delay + duration) within 250 ms').toBeLessThanOrEqual(250);
+    }
   });
-  test('reduced motion switches views without the leaving delay', async ({page}) => {
+  test('the new view is interactive while its entrance runs', async ({page}) => {
+    await openHarness(page);
+    await page.locator('[data-slot=sidebar-menu-button]', {hasText: 'Timeline'}).click();
+    // Clicked straight away, before the 200 ms entrance ends.
+    await page.getByRole('button', {name: /Focus & 时间周报/}).first().click({timeout: 1000});
+    await expect(page.locator('.page-heading h1')).toHaveText('时间记录');
+  });
+  test('reduced motion switches views inside the click with no entrance animation', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'reduce'});
     await openHarness(page);
-    const ms = await page.evaluate(async () => {
-      const button = [...document.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].find(b => b.textContent?.includes('Timeline'))!;
-      const t0 = performance.now(); button.click();
-      await new Promise<void>(resolve => {const tick = () => document.querySelector('.page-heading h1')?.textContent === 'Timeline' ? resolve() : requestAnimationFrame(tick); tick();});
-      return performance.now() - t0;
-    });
-    expect(ms).toBeLessThan(150);
+    const sample = await measureNavigation(page, 'Timeline', 'Timeline');
+    expect(sample.synchronous).toBe(true);
+    expect(sample.maxEndMs).toBeLessThanOrEqual(1);
   });
 });

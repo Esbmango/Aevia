@@ -126,14 +126,6 @@ function HomeContent({
     return () => cancelAnimationFrame(frame);
   }, [recentTaskId]);
   const [mottoOpen, setMottoOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const navigationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (navigationTimer.current) clearTimeout(navigationTimer.current);
-    },
-    []
-  );
   const snapshotAttempt = useRef('');
   const load = useCallback(async () => {
     snapshotAttempt.current = '';
@@ -345,26 +337,14 @@ function HomeContent({
       return false;
     }
   }
+  /** Navigation switches immediately; the new view's entrance is a CSS fade that never blocks input. */
   function go(next: View) {
-    if (navigationTimer.current) clearTimeout(navigationTimer.current);
-    if (next === view) {
-      setLeaving(false);
-      return;
-    }
+    if (next === view) return;
     if (next === 'Settings') setSettingsDraft(state.settings);
-    const finish = () => {
-      setView(next);
-      setFilter('all');
-      setQuery('');
-      setLeaving(false);
-      window.scrollTo({top: 0, behavior: 'instant'});
-    };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish();
-      return;
-    }
-    setLeaving(true);
-    navigationTimer.current = setTimeout(finish, 180);
+    setView(next);
+    setFilter('all');
+    setQuery('');
+    window.scrollTo({top: 0, behavior: 'instant'});
   }
   function add(kind: Item['kind'], extra: Partial<Item> = {}) {
     setEditor({kind, ...extra});
@@ -653,7 +633,7 @@ function HomeContent({
     <SidebarProvider>
       {startupAnimation && <BootSequence ready={loaded} failed={auth || !!error} />}
       <AppSidebar view={view} go={go} setQuick={setQuick} loaded={loaded} setMottoOpen={setMottoOpen} state={state} />
-      <main className="workspace" data-view={view} data-leaving={leaving}>
+      <main className="workspace" data-view={view}>
         <WorkspaceHeader
           busy={busy}
           loaded={loaded}
