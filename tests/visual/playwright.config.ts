@@ -31,7 +31,10 @@ export default defineConfig({
       '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-pings', '--disable-domain-reliability', '--no-first-run',
       // Hard egress block: no proxy, and every hostname except loopback fails to resolve. System Chrome otherwise
       // still asks accounts.google.com for signed-in accounts at startup, which the flags above do not stop.
-      '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']},
+      '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+      // Deterministic raster: partial raster redraws only invalidated rects into existing tiles, and under parallel
+      // load the anti-aliasing of rounded corners then varies by a few levels (seen in the task editor dialog).
+      '--disable-partial-raster']},
     trace: 'retain-on-failure',
   },
   projects: [

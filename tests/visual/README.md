@@ -38,6 +38,8 @@ AETIVA_UPDATE_BASELINE=1 npx playwright test -c playwright.config.ts specs/a11y.
 Projects: `w1280` (1280×900), `w1024` (1024×768), `w768` (768×1024), `w390` (390×844 touch). Clock fixed at
 2026‑11‑25 14:00 America/New_York, locale `zh-CN`, `prefers-reduced-motion: reduce` unless a test opts out.
 Screenshots compare with `maxDiffPixels: 0` and `threshold: 0`: one changed pixel of any intensity is a failure.
+Chrome runs with `--disable-partial-raster`: with partial raster, the anti-aliasing of rounded corners redrawn into
+existing tiles varied by a few levels under parallel load, which an exact comparison reports as a diff.
 
 | Spec | What it checks | Baseline |
 | --- | --- | --- |
