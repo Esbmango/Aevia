@@ -9,6 +9,8 @@ styles, DOM structure, accessibility, pointer targets, keyboard order and key in
 - Synthetic data only. `fixture.ts` builds a fixed account; nothing reads a real database, account, cookie or session.
 - No network beyond `127.0.0.1`. The harness refuses to boot on any other host, the synthetic transport refuses
   external origins, and every test aborts and fails on any non-loopback request (`helpers.ts` → `guard`).
+- No browser egress either. Chrome runs with `--no-proxy-server` and a host-resolver rule that fails every name except
+  loopback, so the browser's own background requests (account lookups, updates, pings) cannot leave the machine.
 - No real login, no identity provider, no telemetry; service workers are blocked.
 - `/api/state` is served by the production `createTaskStateAPI` over an in-memory repository, so revision and
   conflict rules are the real ones. `/api/timer` mirrors the route's start / stop / activity semantics.
@@ -35,6 +37,7 @@ AETIVA_UPDATE_BASELINE=1 npx playwright test -c playwright.config.ts specs/a11y.
 
 Projects: `w1280` (1280×900), `w1024` (1024×768), `w768` (768×1024), `w390` (390×844 touch). Clock fixed at
 2026‑11‑25 14:00 America/New_York, locale `zh-CN`, `prefers-reduced-motion: reduce` unless a test opts out.
+Screenshots compare with `maxDiffPixels: 0` and `threshold: 0`: one changed pixel of any intensity is a failure.
 
 | Spec | What it checks | Baseline |
 | --- | --- | --- |

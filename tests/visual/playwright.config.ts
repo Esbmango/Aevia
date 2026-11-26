@@ -17,7 +17,7 @@ export default defineConfig({
   workers: Number(process.env.AETIVA_QA_WORKERS || 2),
   reporter: [['list'], ['html', {outputFolder: '../../work/visual/report', open: 'never'}]],
   timeout: 60_000,
-  expect: {toHaveScreenshot: {animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 0}},
+  expect: {toHaveScreenshot: {animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 0, threshold: 0}},
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     timezoneId: 'America/New_York',
@@ -28,7 +28,10 @@ export default defineConfig({
     deviceScaleFactor: 1,
     launchOptions: {executablePath, args: ['--font-render-hinting=none', '--disable-lcd-text',
       // No browser-level background traffic (sync, component updates, pings) during QA.
-      '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-pings', '--disable-domain-reliability', '--no-first-run']},
+      '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-pings', '--disable-domain-reliability', '--no-first-run',
+      // Hard egress block: no proxy, and every hostname except loopback fails to resolve. System Chrome otherwise
+      // still asks accounts.google.com for signed-in accounts at startup, which the flags above do not stop.
+      '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']},
     trace: 'retain-on-failure',
   },
   projects: [
