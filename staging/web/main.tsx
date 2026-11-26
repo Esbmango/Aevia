@@ -4,6 +4,7 @@ import {StagingWorkspace} from '../../components/staging-workspace';
 import {PwaProvider} from '../../components/pwa';
 import {StagingConnection} from '../../lib/staging-connection';
 import {startupTheme} from '../../lib/startup-presentation';
+import {activateLocale} from '../../lib/i18n';
 import '../../app/globals.css';
 import '../../app/design-system.css';
 import '../../app/styles/tokens.css';
@@ -21,4 +22,6 @@ document.documentElement.dataset.theme=theme;
 document.documentElement.classList.toggle('dark',theme==='dark');
 document.documentElement.style.colorScheme=theme;
 document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='light'?'#F3F0E9':'#1D1C1A');
+// UI language is a device-only preference (no account data); applied before the first client-only render.
+activateLocale();
 createRoot(document.getElementById('root')!).render(<PwaProvider><StagingWorkspace connection={connection}/></PwaProvider>);

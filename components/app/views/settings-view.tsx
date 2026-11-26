@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {InstallAETIVA} from '@/components/pwa';
 import {BehaviorPrivacy} from '@/components/behavior-privacy';
 import {Button} from '@/components/ui/button';
@@ -38,20 +40,21 @@ export function SettingsView({
   | 'date'
   | 'backupActions'
 >) {
+  useLocale();
   return (
     <>
       {syncNotice}
       <InstallAETIVA />
       <BehaviorPrivacy accountId={accountId} readInventory={readTaskInventory} />
       <section className="panel">
-        <h2>个人标语</h2>
-        <p className="note-text">{state.identity.motto || '尚未设置标语'}</p>
+        <h2>{tr('个人标语')}</h2>
+        <p className="note-text">{state.identity.motto || tr('尚未设置标语')}</p>
         <Button variant="outline" onClick={() => setMottoOpen(true)}>
-          编辑标语 / 查看历史
+          {tr('编辑标语 / 查看历史')}
         </Button>
       </section>
       <section className="panel">
-        <h2>偏好设置</h2>
+        <h2>{tr('偏好设置')}</h2>
         {settingsDraft && (
           <form
             onSubmit={async e => {
@@ -60,48 +63,48 @@ export function SettingsView({
             }}
           >
             <div className="form-grid">
-              <Field label="主题">
+              <Field label={tr('主题')}>
                 <Select
                   value={settingsDraft.theme}
                   onChange={v => setSettingsDraft({...settingsDraft, theme: v as 'dark' | 'light'})}
                   options={[
-                    ['dark', '深色'],
-                    ['light', '浅色']
+                    ['dark', tr('深色')],
+                    ['light', tr('浅色')]
                   ]}
                 />
               </Field>
-              <Field label="模块标记色">
+              <Field label={tr('模块标记色')}>
                 <Input
                   type="color"
                   value={settingsDraft.accent}
                   onChange={e => setSettingsDraft({...settingsDraft, accent: e.target.value})}
                 />
               </Field>
-              <Field label="收支分类（英文逗号分隔）">
+              <Field label={tr('收支分类（英文逗号分隔）')}>
                 <Textarea
                   value={settingsDraft.financeCategories}
                   onChange={e => setSettingsDraft({...settingsDraft, financeCategories: e.target.value})}
                 />
               </Field>
-              <Field label="日程分类（英文逗号分隔）">
+              <Field label={tr('日程分类（英文逗号分隔）')}>
                 <Textarea
                   value={settingsDraft.eventCategories}
                   onChange={e => setSettingsDraft({...settingsDraft, eventCategories: e.target.value})}
                 />
               </Field>
             </div>
-            <Button disabled={busy}>保存设置</Button>
+            <Button disabled={busy}>{tr('保存设置')}</Button>
           </form>
         )}
       </section>
       <section className="panel">
         <div className="section-heading">
-          <h2>每日任务管理</h2>
+          <h2>{tr('每日任务管理')}</h2>
           <Button variant="outline" onClick={() => add('mission')}>
-            ＋ 新增
+            {tr('＋ 新增')}
           </Button>
         </div>
-        <p className="muted">修改影响今天和之后的任务；过去日期的记录保留。</p>
+        <p className="muted">{tr('修改影响今天和之后的任务；过去日期的记录保留。')}</p>
         {state.items
           .filter(i => i.kind === 'mission')
           .map(m => (
@@ -109,8 +112,8 @@ export function SettingsView({
               <div>
                 <b>{m.title}</b>
                 <p className="meta">
-                  {m.enabled ? '已启用' : '已停用'} · {'★'.repeat(m.difficulty)} · {m.partial} / {m.points} / {m.bonus}{' '}
-                  PT
+                  {m.enabled ? tr('已启用') : tr('已停用')} · {'★'.repeat(m.difficulty)} · {m.partial} / {m.points} /{' '}
+                  {m.bonus} PT
                 </p>
               </div>
               {actions(m)}
@@ -118,8 +121,8 @@ export function SettingsView({
           ))}
       </section>
       <section className="panel">
-        <h2>数据备份</h2>
-        <p className="muted">导出你的全部任务、历史与记录。</p>
+        <h2>{tr('数据备份')}</h2>
+        <p className="muted">{tr('导出你的全部任务、历史与记录。')}</p>
         <Button
           variant="outline"
           onClick={() => {
@@ -132,7 +135,7 @@ export function SettingsView({
           }}
         >
           <Download size={16} />
-          导出 JSON
+          {tr('导出 JSON')}
         </Button>
         {backupActions}
       </section>

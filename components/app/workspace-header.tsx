@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {Brand} from '@/components/brand';
 import {Button} from '@/components/ui/button';
 import {kindFor, lifeViews, nav} from './navigation';
@@ -31,6 +33,7 @@ export function WorkspaceHeader({
   | 'currency'
   | 'go'
 >) {
+  useLocale();
   return (
     <>
       <header className="topline">
@@ -38,7 +41,7 @@ export function WorkspaceHeader({
           <Brand />
         </span>
         <span>
-          {busy ? '正在处理…' : loaded ? '已同步' : '正在连接'} · {totalPoints.toFixed(1)} PT
+          {busy ? tr('正在处理…') : loaded ? tr('已同步') : tr('正在连接')} · {totalPoints.toFixed(1)} PT
         </span>
       </header>
       <div className="page-heading" key={`heading-${view}`}>
@@ -51,11 +54,12 @@ export function WorkspaceHeader({
                   .toUpperCase()
               : 'LOCAL TIME'}
           </p>
-          <h1>{['Today', 'Timeline', 'Life'].includes(view) ? view : current[1]}</h1>
+          <h1>{['Today', 'Timeline', 'Life'].includes(view) ? view : tr(current[1])}</h1>
         </div>
         {view === 'Today' && (
           <Button variant="ghost" className="page-heading-action" onClick={() => go('Timeline')}>
-            展开时间线 <ArrowUpRight size={16} />
+            {tr('展开时间线 ')}
+            <ArrowUpRight size={16} />
           </Button>
         )}
         {view !== 'Time' && view !== 'Today' && (
@@ -75,12 +79,12 @@ export function WorkspaceHeader({
             disabled={!loaded}
           >
             <Plus size={16} />
-            {['Today', 'Life'].includes(view) ? '快速新增' : view === 'Settings' ? '新增每日任务' : '新增'}
+            {['Today', 'Life'].includes(view) ? tr('快速新增') : view === 'Settings' ? tr('新增每日任务') : tr('新增')}
           </Button>
         )}
       </div>
       {lifeViews.includes(view) && (
-        <nav className="life-module-nav" aria-label="Life 模块">
+        <nav className="life-module-nav" aria-label={tr('Life 模块')}>
           {nav
             .filter(n => lifeViews.includes(n[0]))
             .map(([name, label, Icon]) => (
@@ -91,7 +95,7 @@ export function WorkspaceHeader({
                 onClick={() => go(name)}
               >
                 <Icon size={16} />
-                {name === 'Life' ? 'Life' : label}
+                {name === 'Life' ? 'Life' : tr(label)}
               </Button>
             ))}
         </nav>
@@ -100,16 +104,17 @@ export function WorkspaceHeader({
         <div className="toolbar">
           <Button variant="ghost" onClick={() => go(view === 'To-Do' ? 'Today' : 'Timeline')}>
             <ChevronLeft size={15} />
-            返回{view === 'To-Do' ? ' Today' : ' Timeline'}
+            {tr('返回')}
+            {view === 'To-Do' ? ' Today' : ' Timeline'}
           </Button>
           <Button variant="outline" onClick={() => go('Time')}>
-            Focus & 时间周报
+            {tr('Focus & 时间周报')}
           </Button>
           <Button variant="outline" onClick={() => go('Calendar')}>
-            月历
+            {tr('月历')}
           </Button>
           <Button variant="outline" onClick={() => go('To-Do')}>
-            全部任务
+            {tr('全部任务')}
           </Button>
         </div>
       )}

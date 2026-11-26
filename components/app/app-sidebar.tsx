@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {
   Sidebar,
   SidebarHeader,
@@ -37,6 +39,7 @@ export function AppSidebar({
   setMottoOpen,
   state
 }: Pick<HomeScope, 'view' | 'go' | 'setQuick' | 'loaded' | 'setMottoOpen' | 'state'>) {
+  useLocale();
   return (
     <Sidebar>
       <SidebarHeader>
@@ -67,21 +70,21 @@ export function AppSidebar({
           ))}
           <SidebarMenuItem>
             <NavButton active={false} onClick={() => setQuick(true)}>
-              <span className="nav-index">＋</span>
+              <span className="nav-index">{tr('＋')}</span>
               <Plus />
-              <span>快速新增</span>
+              <span>{tr('快速新增')}</span>
             </NavButton>
           </SidebarMenuItem>
         </SidebarMenu>
         <div className="side-note">
-          <p className="eyebrow">个人标语</p>
-          <button disabled={!loaded} onClick={() => setMottoOpen(true)} aria-label="编辑个人标语及历史">
-            <span>{state.identity.motto || '写下此刻相信的话。'}</span>
+          <p className="eyebrow">{tr('个人标语')}</p>
+          <button disabled={!loaded} onClick={() => setMottoOpen(true)} aria-label={tr('编辑个人标语及历史')}>
+            <span>{state.identity.motto || tr('写下此刻相信的话。')}</span>
             <Pencil size={13} />
           </button>
           <Button variant="ghost" onClick={() => go('Settings')}>
             <Settings size={14} />
-            偏好设置
+            {tr('偏好设置')}
           </Button>
         </div>
       </SidebarContent>

@@ -5,6 +5,8 @@ import "./styles/tokens.css";
 import "./styles/typography.css";
 import "./styles/interface.css";
 import {PwaProvider} from "@/components/pwa";
+import {LocaleActivator} from "@/components/i18n";
+import {LOCALE_PREPAINT_SCRIPT} from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "AETIVA",
@@ -32,9 +34,10 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/>
         <link rel="preload" href="/fonts/instrument-sans-400.ttf" as="font" type="font/ttf" crossOrigin="anonymous"/>
 
+        <script dangerouslySetInnerHTML={{__html: LOCALE_PREPAINT_SCRIPT}} />
         <script dangerouslySetInnerHTML={{__html: `(function(){try{var appearance=JSON.parse(localStorage.getItem('aevia-appearance')||'null');if(!appearance||!['dark','light'].includes(appearance.theme))return;var root=document.documentElement;root.dataset.theme=appearance.theme;root.classList.toggle('dark',appearance.theme==='dark');root.style.colorScheme=appearance.theme;root.style.setProperty('--primary',appearance.theme==='light'?'#205FDF':'#6A8CFF');if(/^#[a-fA-F0-9]{6}$/.test(appearance.accent))root.style.setProperty('--module-accent',appearance.accent);}catch(e){}})();`}} />
       </head>
-      <body className="antialiased"><PwaProvider>{children}</PwaProvider></body>
+      <body className="antialiased"><PwaProvider><LocaleActivator/>{children}</PwaProvider></body>
     </html>
   );
 }

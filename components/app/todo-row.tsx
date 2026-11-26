@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {Checkbox} from '@/components/ui/checkbox';
 import {AdaptiveExecution} from '@/components/adaptive-execution';
 import {TaskDecomposition} from '@/components/task-decomposition';
@@ -39,6 +41,7 @@ export function TodoRow({
   | 'go'
   | 'actions'
 >) {
+  useLocale();
   const overdue =
     !t.done &&
     t.execution !== 'cancelled' &&
@@ -48,7 +51,7 @@ export function TodoRow({
     <div className={'todo-row ' + (t.done ? 'done' : '')}>
       <label className="task-complete-target">
         <Checkbox
-          aria-label={'完成 ' + t.title}
+          aria-label={tr('完成 ') + t.title}
           checked={t.done}
           disabled={busy || t.execution === 'cancelled'}
           onCheckedChange={() => toggleTask(t)}
@@ -58,17 +61,19 @@ export function TodoRow({
         <h3>{t.title}</h3>
         <p className="meta">
           <span className={overdue ? 'danger' : ''}>
-            {overdue ? '已逾期 · ' : ''}
-            {t.date || '无截止日期'} {t.time}
+            {overdue ? tr('已逾期 · ') : ''}
+            {t.date || tr('无截止日期')} {t.time}
           </span>
           {t.priority !== 'none' && (
             <span className={'priority ' + t.priority}>
-              {({high: '高', medium: '中', low: '低'} as Record<string, string>)[t.priority]}优先级
+              {tr('{0}优先级', [
+                ({high: tr('高'), medium: tr('中'), low: tr('低')} as Record<string, string>)[t.priority]
+              ])}
             </span>
           )}
           {t.category && <span>{t.category}</span>}
-          {t.link && <span>→ {state.items.find(i => i.id === t.link)?.title ?? '关联已删除'}</span>}
-          {t.repeat !== 'none' && <span>重复</span>}
+          {t.link && <span>→ {state.items.find(i => i.id === t.link)?.title ?? tr('关联已删除')}</span>}
+          {t.repeat !== 'none' && <span>{tr('重复')}</span>}
         </p>
         <AdaptiveExecution
           key={accountId + ':execute:' + t.id}
@@ -91,7 +96,7 @@ export function TodoRow({
           <>
             {t.subtasks.length ? (
               <details className="task-plan-tools">
-                <summary>调整拆解方案</summary>
+                <summary>{tr('调整拆解方案')}</summary>
                 <TaskDecomposition
                   key={accountId + ':plan:' + t.id}
                   task={t}
@@ -112,7 +117,7 @@ export function TodoRow({
               />
             )}
             <details className="task-guidance-tools">
-              <summary>更多本地建议</summary>
+              <summary>{tr('更多本地建议')}</summary>
               <TaskGuidance key={t.id + ':' + t.executionRevision} task={t} onPrivacy={() => go('Settings')} />
             </details>
           </>

@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -18,6 +20,7 @@ export function DeleteDialog({
   busy,
   setDeleting
 }: {deleting: Item | null; remove: () => void} & Pick<HomeScope, 'busy' | 'setDeleting'>) {
+  useLocale();
   return (
     <AlertDialog
       open={!!deleting}
@@ -27,11 +30,15 @@ export function DeleteDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>删除「{deleting?.title}」？</AlertDialogTitle>
-          <AlertDialogDescription>这条记录将被移除。过去日期的每日任务历史仍会保留。</AlertDialogDescription>
+          <AlertDialogTitle>
+            {tr('删除「')}
+            {deleting?.title}
+            {tr('」？')}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{tr('这条记录将被移除。过去日期的每日任务历史仍会保留。')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>取消</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{tr('取消')}</AlertDialogCancel>
           <AlertDialogAction
             disabled={busy}
             onClick={e => {
@@ -39,7 +46,7 @@ export function DeleteDialog({
               remove();
             }}
           >
-            删除
+            {tr('删除')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

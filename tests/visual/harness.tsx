@@ -3,6 +3,7 @@
 import {createRoot} from 'react-dom/client';
 import Home from '../../app/page';
 import {PwaProvider} from '../../components/pwa';
+import {activateLocale, LOCALE_STORAGE_KEY} from '../../lib/i18n';
 import {buildFixture} from './fixture';
 import {createSyntheticBackend, type QAControls} from './network';
 import '../../app/globals.css';
@@ -21,6 +22,10 @@ const {transport, controls} = createSyntheticBackend(buildFixture({theme, varian
 // Mirrors the pre-paint appearance script in app/layout.tsx so the first frame matches the fixture theme.
 // keepStorage=1 simulates a returning device (device-only UI flags survive a reload); account data is always synthetic.
 if (params.get('keepStorage') !== '1') try {localStorage.clear(); sessionStorage.clear();} catch {/* storage may be unavailable */}
+// lang=en|zh-CN stores the device language preference before the app starts (as a returning device would).
+const lang = params.get('lang');
+if (lang === 'en' || lang === 'zh-CN') try {localStorage.setItem(LOCALE_STORAGE_KEY, lang);} catch {/* storage may be unavailable */}
+activateLocale();
 const root = document.documentElement;
 root.dataset.theme = theme;
 root.classList.toggle('dark', theme === 'dark');

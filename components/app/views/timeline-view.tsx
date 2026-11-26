@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {Button} from '@/components/ui/button';
 import {ArrowUpRight} from 'lucide-react';
 import {Timeline} from '@/components/aevia-system';
@@ -11,11 +13,13 @@ export function TimelineView({
   setEditor,
   add
 }: Pick<HomeScope, 'go' | 'state' | 'date' | 'setEditor' | 'add'>) {
+  useLocale();
   return (
     <>
       <div className="timeline-intro">
         <Button variant="ghost" className="ml-auto" onClick={() => go('Time')}>
-          Focus & 时间周报 <ArrowUpRight size={16} />
+          {tr('Focus & 时间周报 ')}
+          <ArrowUpRight size={16} />
         </Button>
       </div>
       <Timeline

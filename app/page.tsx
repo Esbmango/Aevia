@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {completeTask, reconcilePlan} from '@/lib/execution-loop';
 import {BackupActions} from '@/components/backup-actions-context';
 import {accentForTheme} from '@/lib/appearance';
@@ -90,6 +92,7 @@ function HomeContent({
   startupAnimation: boolean;
   syncNotice?: React.ReactNode;
 }) {
+  useLocale();
   const backupActions = useContext(BackupActions);
   const behavior = useBehavior();
   const reportAccountLoad = useContext(AccountLoadFeedback);
@@ -148,7 +151,7 @@ function HomeContent({
       return data;
     } catch (e) {
       if (session.sameScope(accountEpoch)) {
-        setError(e instanceof Error ? e.message : '读取失败');
+        setError(e instanceof Error ? e.message : tr('读取失败'));
         reportAccountLoad(accountEpoch, true);
       }
     }
@@ -184,7 +187,7 @@ function HomeContent({
   const save = useCallback(
     async (
       next: State,
-      message = '已保存',
+      message = tr('已保存'),
       planChange?: {taskId: string; id: string; granularity: Granularity; policyVersion?: DecompositionTrace['version']}
     ) => {
       const lease = session.lease(accountId, accountEpoch);
@@ -197,7 +200,7 @@ function HomeContent({
         for (const item of next.items) {
           const before = state.items.find(old => old.id === item.id);
           if (item.kind !== 'todo' || !before || before.done === item.done) continue;
-          if (before.execution === 'cancelled') throw Error('已取消的任务不能标记为完成。');
+          if (before.execution === 'cancelled') throw Error(tr('已取消的任务不能标记为完成。'));
           if (
             item.done &&
             (!item.executionClock ||
@@ -251,7 +254,7 @@ function HomeContent({
         if (message) setToast(message);
         return true;
       } catch (e) {
-        if (session.sameScope(accountEpoch)) setError(e instanceof Error ? e.message : '保存失败');
+        if (session.sameScope(accountEpoch)) setError(e instanceof Error ? e.message : tr('保存失败'));
         return false;
       } finally {
         setBusy(false);
@@ -281,10 +284,12 @@ function HomeContent({
       if (!session.live(lease)) return false;
       setState(data.state);
       setRevision(data.revision);
-      setToast(command.action === 'start' ? '计时已开始' : command.action === 'stop' ? '计时已保存' : '活动已保存');
+      setToast(
+        command.action === 'start' ? tr('计时已开始') : command.action === 'stop' ? tr('计时已保存') : tr('活动已保存')
+      );
       return true;
     } catch (e) {
-      if (session.sameScope(accountEpoch)) setError(e instanceof Error ? e.message : '计时保存失败');
+      if (session.sameScope(accountEpoch)) setError(e instanceof Error ? e.message : tr('计时保存失败'));
       return false;
     } finally {
       lock.current = false;
@@ -324,7 +329,7 @@ function HomeContent({
       updated,
       completed && !isComplete(before ?? itemSchema.parse({id: 'new', kind: item.kind, title: 'new'}))
         ? completionMessage(state, updated, item) + (item.points ? ` · +${item.points} PT` : '')
-        : '已保存'
+        : tr('已保存')
     );
   }
   async function saveEditor(item: Item) {
@@ -336,7 +341,7 @@ function HomeContent({
         item = reconcilePlan({...item, executionRevision: previous.executionRevision + 1});
       return await upsert(item);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '编辑未保存，草稿保留。');
+      setError(e instanceof Error ? e.message : tr('编辑未保存，草稿保留。'));
       return false;
     }
   }
@@ -400,10 +405,10 @@ function HomeContent({
     await save(
       updated,
       undo
-        ? '已撤销领取与关联贡献'
+        ? tr('已撤销领取与关联贡献')
         : level >= 2
           ? completionMessage(state, updated, m) + ` · +${points.toFixed(1)} PT`
-          : `已记录 · +${points.toFixed(1)} PT`
+          : tr('已记录 · +{0} PT', [points.toFixed(1)])
     );
   }
   async function readTaskInventory() {
@@ -429,7 +434,7 @@ function HomeContent({
       delete next.days[date].claims[deleting.id];
       next.growth = next.growth.filter(g => g.id !== 'mission:' + date + ':' + deleting.id);
     }
-    if (await save(next, '已删除')) {
+    if (await save(next, tr('已删除'))) {
       await behavior.forgetTask(deleting.id, accountId);
       setDeleting(null);
     }
@@ -452,7 +457,7 @@ function HomeContent({
       if (saved) setRecentTaskId(task.id);
       return saved;
     } catch (e) {
-      setError(e instanceof Error ? e.message : '任务未保存');
+      setError(e instanceof Error ? e.message : tr('任务未保存'));
       return false;
     }
   }
@@ -463,7 +468,7 @@ function HomeContent({
     const next = creditAction(completeTodo(state, t.id, date), t, 'item:' + t.id, date, !t.done);
     return save(
       next,
-      t.done ? '已恢复待办与关联进度' : completionMessage(state, next, t) + (t.points ? ` · +${t.points} PT` : '')
+      t.done ? tr('已恢复待办与关联进度') : completionMessage(state, next, t) + (t.points ? ` · +${t.points} PT` : '')
     );
   }
   async function executeTask(t: Item, action: 'start' | 'block' | 'resume') {
@@ -475,7 +480,7 @@ function HomeContent({
     next.items = next.items.map(old => (old.id === t.id ? item : old));
     return save(
       next,
-      action === 'block' ? '已记录受阻；可以随时继续' : action === 'resume' ? '已继续任务' : '任务已开始'
+      action === 'block' ? tr('已记录受阻；可以随时继续') : action === 'resume' ? tr('已继续任务') : tr('任务已开始')
     );
   }
   function actions(i: Item) {
@@ -484,14 +489,14 @@ function HomeContent({
   async function saveRecovery(opened: Item, updated: Item) {
     const current = state.items.find(t => t.id === opened.id);
     if (!current || !sameRecoveryRevision(current, opened)) {
-      setError('任务已变化，请重新打开恢复点。');
+      setError(tr('任务已变化，请重新打开恢复点。'));
       return false;
     }
     const next = structuredClone(state);
     next.items = next.items.map(t =>
       t.id === current.id ? {...t, recoveryCheckpoint: updated.recoveryCheckpoint} : t
     );
-    const saved = await save(next, updated.recoveryCheckpoint ? '恢复点已保存' : '恢复点已删除');
+    const saved = await save(next, updated.recoveryCheckpoint ? tr('恢复点已保存') : tr('恢复点已删除'));
     if (saved && !updated.recoveryCheckpoint) await behavior.forgetRecovery(current.id, accountId);
     return saved;
   }
@@ -508,7 +513,7 @@ function HomeContent({
       const valid = await validateRestartHint(hint, data.accountId, data.state.items, Date.now());
       if (!valid || !session.live(taskLease) || !restart.leaseCurrent(navigationLease)) {
         restart.dismiss(hint);
-        setError('本机位置已失效，请核对最新任务并手动重选。');
+        setError(tr('本机位置已失效，请核对最新任务并手动重选。'));
         return null;
       }
       const task = data.state.items.find(task => task.id === valid.taskId);
@@ -530,7 +535,7 @@ function HomeContent({
       current.done ||
       updated.executionRevision !== current.executionRevision + 1
     ) {
-      setError('任务已变化，拆解未覆盖新内容。');
+      setError(tr('任务已变化，拆解未覆盖新内容。'));
       return false;
     }
     const next = structuredClone(state);
@@ -544,17 +549,17 @@ function HomeContent({
           }
         : t
     );
-    return save(next, '步骤调整已保存', {...planChange, taskId: current.id});
+    return save(next, tr('步骤调整已保存'), {...planChange, taskId: current.id});
   }
   async function saveExecution(opened: Item, updated: Item, planChange?: PlanRevision) {
     const current = state.items.find(t => t.id === opened.id);
     if (!current || !sameDecompositionTask(current, opened) || !validExecutionUpdate(current, updated)) {
-      setError('任务已变化，执行操作没有覆盖新内容。');
+      setError(tr('任务已变化，执行操作没有覆盖新内容。'));
       return false;
     }
     const next = structuredClone(state);
     next.items = next.items.map(t => (t.id === current.id ? updated : t));
-    return save(next, '行动已保存', planChange ? {...planChange, taskId: current.id} : undefined);
+    return save(next, tr('行动已保存'), planChange ? {...planChange, taskId: current.id} : undefined);
   }
   function todoRow(t: Item) {
     return (
@@ -619,7 +624,7 @@ function HomeContent({
         if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Expected object');
         const title = (input as {title?: unknown}).title;
         if (title !== undefined && (typeof title !== 'string' || title.length > 200)) throw Error('Invalid title');
-        add('todo', {title: typeof title === 'string' && title ? title : '新待办'});
+        add('todo', {title: typeof title === 'string' && title ? title : tr('新待办')});
         return {editor: 'todo', saved: false};
       }
     });
@@ -667,20 +672,20 @@ function HomeContent({
           <div role="alert" className="error">
             {error}
             <Button variant="outline" onClick={load}>
-              重新读取
+              {tr('重新读取')}
             </Button>
           </div>
         )}
         {auth && (
           <div className="panel signin">
-            <h2>登录你的个人工作台</h2>
-            <p>使用 ChatGPT 账号，保存并访问你的生活记录。</p>
+            <h2>{tr('登录你的个人工作台')}</h2>
+            <p>{tr('使用 ChatGPT 账号，保存并访问你的生活记录。')}</p>
             <a className="primary" href="/signin-with-chatgpt?return_to=/" target="_top">
-              登录并继续
+              {tr('登录并继续')}
             </a>
           </div>
         )}
-        {!loaded && !auth && !error && <div className="panel">正在读取你的工作台…</div>}
+        {!loaded && !auth && !error && <div className="panel">{tr('正在读取你的工作台…')}</div>}
         {loaded && (
           <PageReveal key={view} timeline={view === 'Timeline'}>
             {activeActivity && (

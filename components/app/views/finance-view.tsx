@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {Select} from '@/components/life-editor';
 import {money, Empty} from '../shared';
 import {ProgressMotion as Progress} from '@/components/motion';
@@ -40,6 +42,7 @@ export function FinanceView({
   | 'actions'
   | 'add'
 >) {
+  useLocale();
   return (
     <>
       <div className="toolbar">
@@ -48,25 +51,29 @@ export function FinanceView({
       </div>
       <div className="finance-summary">
         <div className="panel">
-          <p className="eyebrow">收入</p>
+          <p className="eyebrow">{tr('收入')}</p>
           <strong>{money(income, currency)}</strong>
         </div>
         <div className="panel">
-          <p className="eyebrow">支出</p>
+          <p className="eyebrow">{tr('支出')}</p>
           <strong>{money(expense, currency)}</strong>
         </div>
         <div className="panel">
-          <p className="eyebrow">结余</p>
+          <p className="eyebrow">{tr('结余')}</p>
           <strong className={income - expense < 0 ? 'danger' : 'positive'}>{money(income - expense, currency)}</strong>
         </div>
       </div>
       <div className="two-columns">
         <section className="panel">
-          <h2>本月预算</h2>
+          <h2>{tr('本月预算')}</h2>
           <p className="meta">
             {limit
-              ? `${money(expense, currency)} / ${money(limit, currency)} · 剩余 ${money(limit - expense, currency)}`
-              : '本月尚未设置预算'}
+              ? tr('{0} / {1} · 剩余 {2}', [
+                  money(expense, currency),
+                  money(limit, currency),
+                  money(limit - expense, currency)
+                ])
+              : tr('本月尚未设置预算')}
           </p>
           <Progress value={limit ? Math.min(100, (expense / limit) * 100) : 0} />
           <form
@@ -90,16 +97,16 @@ export function FinanceView({
               min="0"
               max="1000000000"
               required
-              aria-label="月度预算"
-              placeholder="设置本月预算"
+              aria-label={tr('月度预算')}
+              placeholder={tr('设置本月预算')}
               value={budget}
               onChange={e => setBudget(e.target.value)}
             />
-            <Button disabled={busy}>保存预算</Button>
+            <Button disabled={busy}>{tr('保存预算')}</Button>
           </form>
         </section>
         <section className="panel">
-          <h2>支出分类</h2>
+          <h2>{tr('支出分类')}</h2>
           {Object.entries(
             monthTransactions
               .filter(t => t.direction === 'expense')
@@ -118,11 +125,11 @@ export function FinanceView({
                 <Progress value={expense ? (n / expense) * 100 : 0} />
               </div>
             ))}
-          {!expense && <p className="muted">这个月还没有支出。</p>}
+          {!expense && <p className="muted">{tr('这个月还没有支出。')}</p>}
         </section>
       </div>
       <section className="panel">
-        <h2>收支明细</h2>
+        <h2>{tr('收支明细')}</h2>
         {monthTransactions
           .slice()
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -143,7 +150,7 @@ export function FinanceView({
           ))}
         {!monthTransactions.length && (
           <Empty
-            text="记录这个月的第一笔收支。"
+            text={tr('记录这个月的第一笔收支。')}
             action={() => add('transaction', {currency: currency as 'USD' | 'CNY'})}
           />
         )}

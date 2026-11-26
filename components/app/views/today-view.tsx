@@ -1,4 +1,6 @@
 'use client';
+import {tr} from '@/lib/i18n';
+import {useLocale} from '@/components/i18n';
 import {Button} from '@/components/ui/button';
 import {ArrowUpRight, Check, Undo2} from 'lucide-react';
 import {AssistantHandoff} from '@/components/assistant-handoff';
@@ -68,6 +70,7 @@ export function TodayView({
   | 'setSelection'
   | 'add'
 >) {
+  useLocale();
   return (
     <>
       <AssistantHandoff
@@ -86,9 +89,9 @@ export function TodayView({
       <div className="two-columns today-columns">
         <section className="panel">
           <div className="section-heading">
-            <h2>今天的任务</h2>
+            <h2>{tr('今天的任务')}</h2>
             <Button variant="ghost" onClick={() => go('To-Do')}>
-              全部
+              {tr('全部')}
             </Button>
           </div>
           {todayTodos.length ? (
@@ -101,21 +104,21 @@ export function TodayView({
               .slice(0, 5)
               .map(todoRow)
           ) : (
-            <p className="today-empty">今天还没有待办。写下一个小任务，从这里开始。</p>
+            <p className="today-empty">{tr('今天还没有待办。写下一个小任务，从这里开始。')}</p>
           )}
         </section>
         <section className="panel today-agenda">
           <div className="section-heading">
-            <h2>今日安排</h2>
+            <h2>{tr('今日安排')}</h2>
             <Button variant="ghost" onClick={() => go('Timeline')}>
-              时间线
+              {tr('时间线')}
             </Button>
           </div>
           {schedule(date)}
         </section>
       </div>
       <details className="today-focus">
-        <summary>活动计时 · 独立于任务执行</summary>
+        <summary>{tr('活动计时 · 独立于任务执行')}</summary>
         <TimeTracker
           tracking={state.timeTracking}
           busy={busy}
@@ -124,12 +127,12 @@ export function TodayView({
           onOpen={() => go('Time')}
         />
       </details>
-      <section className="today-signals" aria-label="今日概览">
+      <section className="today-signals" aria-label={tr('今日概览')}>
         <button onClick={() => go('To-Do')}>
-          <span>待办</span>
+          <span>{tr('待办')}</span>
           <strong>
             {todayTodos.length}
-            <small> 项</small>
+            <small>{tr(' 项')}</small>
           </strong>
         </button>
         <button
@@ -139,15 +142,15 @@ export function TodayView({
             go('Calendar');
           }}
         >
-          <span>事件</span>
+          <span>{tr('事件')}</span>
           <strong>
             {todayEvents.length}
-            <small> 项</small>
+            <small>{tr(' 项')}</small>
           </strong>
-          <p>{todayEvents[0]?.title || '今天的日程留有空间'}</p>
+          <p>{todayEvents[0]?.title || tr('今天的日程留有空间')}</p>
         </button>
         <button onClick={() => go('Finance')}>
-          <span>今日支出</span>
+          <span>{tr('今日支出')}</span>
           <div className="daily-expenses">
             {(['USD', 'CNY'] as const).map(c => (
               <b key={c}>
@@ -162,32 +165,35 @@ export function TodayView({
           </div>
         </button>
         <button onClick={() => go('Workout')}>
-          <span>健身</span>
+          <span>{tr('健身')}</span>
           <strong className="fitness-state">
             {state.items.some(i => i.kind === 'workout' && i.date === date && i.done)
-              ? '已完成'
+              ? tr('已完成')
               : state.items.some(i => i.kind === 'workout' && i.date === date)
-                ? '训练中'
-                : '未记录'}
+                ? tr('训练中')
+                : tr('未记录')}
           </strong>
         </button>
       </section>
       <div className="reward-strip">
         <span>
           <Check size={16} />
-          {summary.count} / {summary.total} 每日行动
+          {summary.count} / {summary.total}
+          {tr(' 每日行动')}
         </span>
         <span>
-          今日奖励 <b>{todayPoints.toFixed(1)} PT</b>
+          {tr('今日奖励 ')}
+          <b>{todayPoints.toFixed(1)} PT</b>
         </span>
         <span>
-          累计积分 <b>{totalPoints.toFixed(1)} PT</b>
+          {tr('累计积分 ')}
+          <b>{totalPoints.toFixed(1)} PT</b>
         </span>
       </div>
       <div className="section-heading">
-        <h2>每日任务</h2>
+        <h2>{tr('每日任务')}</h2>
         <Button variant="ghost" onClick={() => go('Settings')}>
-          管理任务
+          {tr('管理任务')}
         </Button>
       </div>
       <div className="mission-grid">
@@ -196,19 +202,22 @@ export function TodayView({
           return (
             <article className={'mission ' + (c ? 'cleared' : '')} key={m.id}>
               <div className="mission-meta">
-                行动 {String(i + 1).padStart(2, '0')}
+                {tr('行动 ')}
+                {String(i + 1).padStart(2, '0')}
                 <span>{'★'.repeat(m.difficulty) + '☆'.repeat(5 - m.difficulty)}</span>
               </div>
               <h3>{m.title}</h3>
               {m.link && (
-                <p className="linked-objective">→ {state.items.find(t => t.id === m.link)?.title ?? '关联已删除'}</p>
+                <p className="linked-objective">
+                  → {state.items.find(t => t.id === m.link)?.title ?? tr('关联已删除')}
+                </p>
               )}
               <p>{m.standards[c?.level ?? selection[m.id] ?? 2]}</p>
               <details>
-                <summary>标准与备注</summary>
+                <summary>{tr('标准与备注')}</summary>
                 {m.standards.map((s, j) => (
                   <p key={j}>
-                    {['未完成', '部分完成', '完成', 'Bonus'][j]} · {s}
+                    {[tr('未完成'), tr('部分完成'), tr('完成'), 'Bonus'][j]} · {s}
                   </p>
                 ))}
                 <p>{m.notes}</p>
@@ -217,12 +226,13 @@ export function TodayView({
                 {c ? (
                   <>
                     <span>
-                      <Check size={14} /> {['未完成', 'PARTIAL', 'COMPLETED', 'BONUS'][c.level]} +{c.points.toFixed(1)}
+                      <Check size={14} /> {[tr('未完成'), 'PARTIAL', 'COMPLETED', 'BONUS'][c.level]} +
+                      {c.points.toFixed(1)}
                     </span>
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label={'撤销 ' + m.title}
+                      aria-label={tr('撤销 ') + m.title}
                       disabled={busy}
                       onClick={() => claim(m, true)}
                     >
@@ -235,14 +245,15 @@ export function TodayView({
                       value={String(selection[m.id] ?? 2)}
                       onChange={v => setSelection({...selection, [m.id]: Number(v)})}
                       options={[
-                        ['0', '未完成 +0'],
-                        ['1', `部分 +${m.partial}`],
-                        ['2', `完成 +${m.points}`],
+                        ['0', tr('未完成 +0')],
+                        ['1', tr('部分 +{0}', [m.partial])],
+                        ['2', tr('完成 +{0}', [m.points])],
                         ['3', `Bonus +${m.bonus}`]
                       ]}
                     />
                     <Button className="claim" disabled={busy} onClick={() => claim(m)}>
-                      记录 <ArrowUpRight size={14} />
+                      {tr('记录 ')}
+                      <ArrowUpRight size={14} />
                     </Button>
                   </>
                 )}
@@ -251,7 +262,7 @@ export function TodayView({
           );
         })}
       </div>
-      {missions.length === 0 && <Empty text="还没有启用的每日任务。" action={() => add('mission')} />}
+      {missions.length === 0 && <Empty text={tr('还没有启用的每日任务。')} action={() => add('mission')} />}
       <LifeOverview state={state} today={date} onNavigate={v => go(v as View)} onAdd={add} />
       <Momentum state={state} today={date} />
     </>
