@@ -1,12 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {homeSource,hasCode} from './source';
 import {accountLoadingMessage} from '../../lib/account-bootstrap';
 test('503 hydration is a visible retryable load failure, never endless account confirmation',()=>{
  assert.equal(accountLoadingMessage('checking',true).title,'暂时无法读取工作台');
  assert.equal(accountLoadingMessage('signed-out',true).title,'请登录你的工作台');
  assert.equal(accountLoadingMessage('checking',false).title,'正在连接工作台');
- const boundary=readFileSync('components/task-account-boundary.tsx','utf8'),home=readFileSync('app/page.tsx','utf8');
- assert.ok(boundary.includes('AccountLoadFeedback.Provider'));assert.ok(home.includes('reportAccountLoad(accountEpoch,true)'));
+ const boundary=readFileSync('components/task-account-boundary.tsx','utf8'),home=homeSource();
+ assert.ok(boundary.includes('AccountLoadFeedback.Provider'));assert.ok(hasCode(home,'reportAccountLoad(accountEpoch,true)'));
 });
 
 test('actual Session keeps 503/401 separate, no lease until hydration; retry restores only current account',async()=>{

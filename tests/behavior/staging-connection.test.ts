@@ -5,6 +5,7 @@ import {StagingConnection,STAGING_PROTOCOL,STAGING_BODY_BYTES,type StagingView} 
 import {TaskAccountSession} from '../../lib/task-session';
 import {initialState,itemSchema} from '../../lib/life';
 import {currentBehavioralAccount} from '../../lib/behavior/browser-session';
+import {homeSource} from './source';
 
 // Entire identity/server fixture is SYNTHETIC; does not validate Cloudflare JWT/D1 or real accounts.
 const namespace='30000000-0000-4000-8000-000000000001',g1='30000000-0000-4000-8000-000000000002',g2='30000000-0000-4000-8000-000000000003';
@@ -130,7 +131,7 @@ test('04C Vault identity uses the injected verified transport; no consent/format
   assert.equal(await currentBehavioralAccount(t.connection.fetch),B);
   const source=readFileSync('lib/staging-connection.ts','utf8');assert.ok(!/localStorage|sessionStorage|console\.|sendBeacon|jwt-decode/.test(source));
   const shell=readFileSync('components/staging-workspace.tsx','utf8');assert.ok(shell.includes('window.location.origin!==connection.origin'));assert.ok(shell.includes('clearRestartNavigation'));
-  assert.ok(!readFileSync('app/page.tsx','utf8').includes('staging-connection'));
+  assert.ok(!homeSource().includes('staging-connection'));
 });
 
 test('next gate refuses a schema-valid large SYNTHETIC account before sending state or changing the task',async()=>{

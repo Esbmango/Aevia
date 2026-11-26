@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { itemSchema } from '../../lib/life';
 import { prepareIntent, authorizeIntent, runIntent, cancelIntent, approveIntelligencePlan, validateIntelligencePreview, defaultBudget, explainTrace } from '../../lib/intelligence/engine';
 import { mockProvider, cloudProvider } from '../../lib/intelligence/providers';
 import { reviewGrounding, boundedResponseText, type ProviderAdapter } from '../../lib/intelligence/contracts';
 import { safeCandidatePolicy } from '../../lib/learning/policy';
 import { saveRecoveryPoint } from '../../lib/task-recovery';
+import { homeSource } from '../behavior/source';
 const scope = { userId: 'u_' + 'a'.repeat(64), accountEpoch: 1 };
 const task = () => saveRecoveryPoint(itemSchema.parse({ id: 'SYNTHETIC-task', kind: 'todo', title: 'SYNTHETIC Python 编程作业', execution: 'blocked', points: 9, subtasks: [{ title: 'SYNTHETIC 已完成', done: true }, { title: 'SYNTHETIC 待处理', done: false }], notes: 'SYNTHETIC PRIVATE NOTES' }), { doneSummary: 'SYNTHETIC PRIVATE CHECKPOINT', blockingReason: '', nextPhysicalAction: '' }, '50000000-0000-4000-8000-000000000001', new Date().toISOString());
 const plans = () => ({ schemaVersion: 1, status: 'plans', candidates: [{ granularity: 'micro', steps: [{ action: '打开任务说明', doneWhen: '说明可见' }, { action: '定位当前目标', doneWhen: '能指出目标' }] }, { granularity: 'balanced', steps: [{ action: '核对任务说明与范围', doneWhen: '能说明范围' }] }, { granularity: 'coarse', steps: [{ action: '按原目标推进并检查结果', doneWhen: '可核对原目标的结果' }] }] });
@@ -130,7 +130,7 @@ test('0708 all cloud proxy contracts are explicitly mock; protected production i
         assert.equal((await runIntent(r, t, scope, a, authorizeIntent(r, a, true), () => true)).trace.transfer, 'synthetic_mock');
         assert.equal(calls, 1);
     }
-    assert.ok(!readFileSync('app/page.tsx', 'utf8').includes('intelligence'));
+    assert.ok(!homeSource().includes('intelligence'));
 });
 test('0708 constraints also govern rules fallback; numeric units cannot silently change', async () => {
     const t = task(), r = await prepareIntent(t, scope, { availableMinutes: 5 }, 'SYNTHETIC 只查看，不修改，不创建文档；只有 5 分钟');

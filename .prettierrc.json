@@ -1,0 +1,9 @@
+{
+  "printWidth": 120,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "bracketSpacing": false,
+  "semi": true,
+  "trailingComma": "none",
+  "arrowParens": "avoid"
+}

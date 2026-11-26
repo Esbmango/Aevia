@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {watchAccountRevalidation,ACCOUNT_RECHECK_MS} from '../../lib/account-revalidation';
 import {TaskAccountSession,type AccountView} from '../../lib/task-session';
 import {initialState,TASK_WRITE_VERSION} from '../../lib/life';
+import {homeSource,hasCode} from './source';
 
 class Visibility extends EventTarget {hidden=false;}
 const A='u_'+'a'.repeat(64),B='u_'+'b'.repeat(64);
@@ -81,7 +82,7 @@ test('UX-001 staging bundles the existing SVG brand resources and removes the pe
   const shell=readFileSync('components/staging-workspace.tsx','utf8');
   assert.ok(!shell.includes('<p className="meta" role="status">AETIVA Personal Beta'));
   assert.ok(shell.includes('startupAnimation={false}'));
-  assert.ok(!readFileSync('app/page.tsx','utf8').includes('<div className="brand"><Brand tagline/>'));
+  assert.ok(!hasCode(homeSource(),'<div className="brand"><Brand tagline/>'));
 });
 
 test('FINAL-001 Vault inventory reads keep the active account lease and reject a switched identity',async()=>{

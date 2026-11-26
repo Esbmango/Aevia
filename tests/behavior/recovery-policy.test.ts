@@ -12,6 +12,7 @@ import {EncryptedVault} from '../../lib/behavior/vault';
 import {syntheticStorage} from '../../lib/behavior/storage';
 import {preferencesSchema} from '../../lib/behavior/schema';
 import {NOW, USER_A, USER_B, uuid, iso} from './fixtures';
+import {homeSource, hasCode} from './source';
 
 // Synthetic input only; no real behavioral evidence, model or task data.
 const text = {doneSummary: 'SYNTHETIC: wrote the parser', blockingReason: 'SYNTHETIC: need a fixture', nextPhysicalAction: 'SYNTHETIC: open the first test\nand add an empty-input assertion.'};
@@ -143,9 +144,9 @@ test('003.3 local policy has no external transfer or persistence; prose cannot e
   } finally {globalThis.fetch = oldFetch;}
   const source = readFileSync('lib/recovery-policy.ts', 'utf8');
   assert.ok(!/\bfetch\s*\(|localStorage|console\.|BehavioralEventStore/.test(source));
-  const ui = readFileSync('components/task-recovery.tsx', 'utf8'), page = readFileSync('app/page.tsx', 'utf8');
+  const ui = readFileSync('components/task-recovery.tsx', 'utf8'), page = homeSource();
   assert.ok(ui.includes('recoveryPresentation(decision.trace, context, Date.now())'));
   assert.ok(ui.includes('sameRecoveryRevision(task, decision.task)'));
-  assert.ok(page.includes("onResume={expected=>executeTask(expected,'resume')}"));
-  assert.ok(page.includes('sameRecoveryRevision(current,t)'));
+  assert.ok(hasCode(page, "onResume={expected=>executeTask(expected,'resume')}"));
+  assert.ok(hasCode(page, 'sameRecoveryRevision(current,t)'));
 });

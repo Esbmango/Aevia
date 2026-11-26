@@ -8,6 +8,7 @@ import {initialState, itemSchema, TASK_WRITE_VERSION} from '../../lib/life';
 import {saveRecoveryPoint} from '../../lib/task-recovery';
 import {taskActionEvents, transitionTask} from '../../lib/behavior/lifecycle';
 import {iso, uuid} from './fixtures';
+import {homeSource, hasCode} from './source';
 
 // Auth subjects, repository, transport and all prose are SYNTHETIC. No browser credentials or real DB.
 const A = 'synthetic-account-A', B = 'synthetic-account-B';
@@ -233,10 +234,10 @@ test('003.2 privacy: errors do not log prose; action events and feature paths re
   const task = stateFor(A).items[0], resumed = transitionTask(task, 'resume')!;
   const events = await taskActionEvents({before: task, after: resumed, userId: await behavioralAccountId(A), timestamp: iso(), actionId: uuid(401)});
   assert.ok(!JSON.stringify(events).includes('private-to-')); assert.ok(!JSON.stringify(events).includes('recoveryCheckpoint'));
-  const page = readFileSync('app/page.tsx', 'utf8');
-  assert.ok(page.includes('BehaviorProvider key={accountEpoch}'));
-  assert.ok(page.includes("session.write('/api/state'")); assert.ok(page.includes("session.write('/api/timer'"));
-  assert.ok(!page.includes('await fetch('), 'all task snapshots must pass the account session');
+  const page = homeSource();
+  assert.ok(hasCode(page, 'BehaviorProvider key={accountEpoch}'));
+  assert.ok(hasCode(page, "session.write('/api/state'")); assert.ok(hasCode(page, "session.write('/api/timer'"));
+  assert.ok(!hasCode(page, 'await fetch('), 'all task snapshots must pass the account session');
   for (const name of ['dialog', 'alert-dialog', 'sheet']) {
     const portal = readFileSync('components/ui/' + name + '.tsx', 'utf8');
     assert.ok(portal.includes('React.useContext(TaskAccountVisible)') && portal.includes('if (!visible) return null'));
