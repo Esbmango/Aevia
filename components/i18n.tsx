@@ -30,7 +30,7 @@ export function LanguageSwitch({className}: {className?: string}) {
           type="button"
           lang={value === 'en' ? 'en' : 'zh-CN'}
           aria-pressed={locale === value}
-          aria-label={name}
+          aria-label={`${short} ${name}`}
           onClick={() => setLocale(value)}
         >
           {short}

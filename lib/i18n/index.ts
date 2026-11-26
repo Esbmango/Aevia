@@ -2,6 +2,8 @@
 // The language is a device-only preference: it is never sent to the server and is not part of account data.
 // Message keys are the Chinese source strings, so the Chinese UI renders exactly the source text and the
 // English catalog (./en) is type-checked for completeness. Placeholders are {0}, {1}… or {name}.
+// A key may end in a context suffix (`项目#section`) when one Chinese word needs different English in different
+// places; the suffix is never shown in Chinese.
 import {en} from './en';
 
 export type Locale = 'zh-CN' | 'en';
@@ -42,8 +44,10 @@ export function interpolate(template: string, params?: MessageParams): string {
   });
 }
 
+const CONTEXT_SUFFIX = /#[a-z][a-z-]*$/;
+
 export function translate(locale: Locale, key: MessageKey, params?: MessageParams): string {
-  return interpolate(locale === 'en' ? en[key] : key, params);
+  return interpolate(locale === 'en' ? en[key] : key.replace(CONTEXT_SUFFIX, ''), params);
 }
 
 // ---------------------------------------------------------------- device-local store

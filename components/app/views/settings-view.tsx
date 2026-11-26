@@ -1,5 +1,5 @@
 'use client';
-import {tr} from '@/lib/i18n';
+import {tr, setLocale, isLocale} from '@/lib/i18n';
 import {useLocale} from '@/components/i18n';
 import {InstallAETIVA} from '@/components/pwa';
 import {BehaviorPrivacy} from '@/components/behavior-privacy';
@@ -40,11 +40,28 @@ export function SettingsView({
   | 'date'
   | 'backupActions'
 >) {
-  useLocale();
+  const locale = useLocale();
   return (
     <>
       {syncNotice}
       <InstallAETIVA />
+      <section className="panel language-settings">
+        <h2>{tr('界面语言')}</h2>
+        <Field label={tr('语言')}>
+          <Select
+            value={locale}
+            onChange={v => {
+              if (isLocale(v)) setLocale(v);
+            }}
+            options={[
+              ['zh-CN', '中文'],
+              ['en', 'English']
+            ]}
+          />
+        </Field>
+        <p className="muted">{tr('仅保存在本设备，不会同步到账号。')}</p>
+        {locale === 'en' && <p className="meta">{tr('部分说明暂为中文。')}</p>}
+      </section>
       <BehaviorPrivacy accountId={accountId} readInventory={readTaskInventory} />
       <section className="panel">
         <h2>{tr('个人标语')}</h2>

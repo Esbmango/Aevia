@@ -1,6 +1,6 @@
 'use client';
 import {tr} from '@/lib/i18n';
-import {useLocale} from '@/components/i18n';
+import {useLocale, LanguageSwitch} from '@/components/i18n';
 import {
   Sidebar,
   SidebarHeader,
@@ -86,6 +86,7 @@ export function AppSidebar({
             <Settings size={14} />
             {tr('偏好设置')}
           </Button>
+          <LanguageSwitch />
         </div>
       </SidebarContent>
     </Sidebar>

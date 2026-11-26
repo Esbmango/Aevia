@@ -85,3 +85,5 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 /* Folded rule explanations (Phase 2): the disclosure row is a full-width 44px target. */
 .inline-note{margin-block:4px}.inline-note>summary{padding-block:10px;line-height:24px;font-size:13px;color:var(--foreground)}.inline-note>p{margin-top:0}
 .page-heading-action{min-height:44px}
+/* Language switch (Phase 3): two 44px text targets; the active language is marked by weight and fill. */
+.language-switch{display:flex;gap:4px;margin-top:6px}.language-switch button{min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:var(--radius-button,6px);background:transparent;color:var(--foreground);font-size:13px;cursor:pointer}.language-switch button[aria-pressed=true]{background:var(--secondary)}.language-switch button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}

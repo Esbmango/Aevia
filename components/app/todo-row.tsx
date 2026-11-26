@@ -66,9 +66,8 @@ export function TodoRow({
           </span>
           {t.priority !== 'none' && (
             <span className={'priority ' + t.priority}>
-              {tr('{0}优先级', [
-                ({high: tr('高'), medium: tr('中'), low: tr('低')} as Record<string, string>)[t.priority]
-              ])}
+              {({high: tr('高'), medium: tr('中'), low: tr('低')} as Record<string, string>)[t.priority]}
+              {tr('优先级#badge')}
             </span>
           )}
           {t.category && <span>{t.category}</span>}

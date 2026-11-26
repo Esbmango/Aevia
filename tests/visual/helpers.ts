@@ -10,6 +10,11 @@ export type View = typeof VIEWS[number];
 const HEADINGS: Record<View, string> = {Today: 'Today', Timeline: 'Timeline', Life: 'Life', 'To-Do': '待办', Time: '时间记录', Calendar: '日历',
   Goals: '季度目标', Projects: '项目', Reading: '阅读', Workout: '训练', Finance: '收支', Notes: '笔记', Settings: '设置'};
 const LIFE_LABELS: Partial<Record<View, string>> = {Goals: '季度目标', Projects: '项目', Reading: '阅读', Workout: '训练', Finance: '收支', Notes: '笔记', Settings: '设置'};
+// English UI (lib/i18n/en.ts): headings and navigation labels used to reach each view.
+const HEADINGS_EN: Record<View, string> = {Today: 'Today', Timeline: 'Timeline', Life: 'Life', 'To-Do': 'To-dos', Time: 'Time', Calendar: 'Calendar',
+  Goals: 'Quarterly goals', Projects: 'Projects', Reading: 'Reading', Workout: 'Training', Finance: 'Finances', Notes: 'Notes', Settings: 'Settings'};
+const NAV_TEXT = {zh: {all: '全部', time: /Focus & 时间周报/, month: '月历'}, en: {all: 'All', time: /Focus & weekly time/, month: 'Month'}};
+const isEnglish = (page: Page) => page.evaluate(() => document.documentElement.lang.startsWith('en'));
 
 type Guard = {external: string[]; pageErrors: string[]; consoleErrors: string[]};
 
@@ -61,19 +66,21 @@ async function primary(page: Page, name: 'Today' | 'Timeline' | 'Life') {
 }
 
 export async function gotoView(page: Page, view: View) {
+  const en = await isEnglish(page), text = NAV_TEXT[en ? 'en' : 'zh'], headings = en ? HEADINGS_EN : HEADINGS;
   if (view === 'Today' || view === 'Timeline' || view === 'Life') await primary(page, view);
-  else if (view === 'To-Do') {await primary(page, 'Today'); await page.locator('.today-columns .section-heading button', {hasText: '全部'}).click();}
-  else if (view === 'Time') {await primary(page, 'Timeline'); await page.getByRole('button', {name: /Focus & 时间周报/}).first().click();}
-  else if (view === 'Calendar') {await gotoView(page, 'Time'); await page.locator('.toolbar button', {hasText: '月历'}).click();}
-  else {await primary(page, 'Life'); await page.locator('.life-module-nav button', {hasText: LIFE_LABELS[view]!}).click();}
-  await expect(page.locator('.page-heading h1')).toHaveText(HEADINGS[view]);
+  else if (view === 'To-Do') {await primary(page, 'Today'); await page.locator('.today-columns .section-heading button', {hasText: new RegExp(`^${text.all}$`)}).click();}
+  else if (view === 'Time') {await primary(page, 'Timeline'); await page.getByRole('button', {name: text.time}).first().click();}
+  else if (view === 'Calendar') {await gotoView(page, 'Time'); await page.locator('.toolbar button', {hasText: new RegExp(`^${text.month}$`)}).click();}
+  else {await primary(page, 'Life'); await page.locator('.life-module-nav button', {hasText: new RegExp(`^${en ? HEADINGS_EN[view] : LIFE_LABELS[view]!}$`)}).click();}
+  await expect(page.locator('.page-heading h1')).toHaveText(headings[view]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);
 }
 
 export async function openQuickAdd(page: Page) {
-  if (isNarrow(page)) await page.getByRole('button', {name: '全局快速新增'}).click();
-  else await page.locator('[data-slot=sidebar-menu-button]', {hasText: '快速新增'}).click();
+  const en = await isEnglish(page);
+  if (isNarrow(page)) await page.getByRole('button', {name: en ? 'Quick add anywhere' : '全局快速新增'}).click();
+  else await page.locator('[data-slot=sidebar-menu-button]', {hasText: en ? 'Quick add' : '快速新增'}).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await settle(page);
 }

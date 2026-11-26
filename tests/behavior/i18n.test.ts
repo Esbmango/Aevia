@@ -40,6 +40,9 @@ test('I18N translation and interpolation', () => {
   assert.equal(translate('en', '{0} 第 {1} 组', ['Squat', 2]), 'Squat set 2');
   assert.equal(translate('en', '已保存'), 'Saved');
   assert.equal(interpolate('{a} / {b} / {c}', {a: 1, b: 'x'}), '1 / x / {c}', 'missing params stay visible');
+  assert.equal(translate('zh-CN', '项目#section'), '项目', 'context suffix is never shown in Chinese');
+  assert.equal(translate('en', '项目#section'), 'Projects');
+  assert.equal(translate('en', '项目'), 'Project');
 });
 
 test('I18N language preference is device-only: no network and no account data in the module', () => {

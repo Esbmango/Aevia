@@ -5,6 +5,8 @@
   "button: ＋快速新增",
   "button: 编辑个人标语及历史",
   "button: 偏好设置",
+  "button: 中 中文",
+  "button: EN English",
   "button: 展开时间线",
   "input: 新任务标题",
   "button: 全部",
@@ -41,7 +43,5 @@
   "button: 开始任务",
   "summary: 任务状态",
   "summary: 中断与恢复点",
-  "button: 把这件事变小",
-  "summary: 更多本地建议",
-  "button: 编辑 回复导师邮件"
+  "button: 把这件事变小"
 ]
