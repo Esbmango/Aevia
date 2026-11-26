@@ -1,86 +1,9 @@
 [
   {
-    "name": "本地建议 · 默认关闭",
-    "tag": "button",
-    "w": 151,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "本地建议 · 默认关闭",
-    "tag": "button",
-    "w": 151,
-    "h": 40,
-    "under24": false
-  },
-  {
     "name": "查看每日任务记录",
     "tag": "summary",
     "w": 350,
     "h": 27,
-    "under24": false
-  },
-  {
-    "name": "返回 Timeline",
-    "tag": "button",
-    "w": 137,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "今天",
-    "tag": "button",
-    "w": 60,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "全部任务",
-    "tag": "button",
-    "w": 88,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "上个月",
-    "tag": "button",
-    "w": 36,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "下个月",
-    "tag": "button",
-    "w": 36,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "新增",
-    "tag": "button",
-    "w": 66,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "月份",
-    "tag": "input",
-    "w": 145,
-    "h": 42,
-    "under24": false
-  },
-  {
-    "name": "月历",
-    "tag": "button",
-    "w": 60,
-    "h": 40,
-    "under24": false
-  },
-  {
-    "name": "Focus & 时间周报",
-    "tag": "button",
-    "w": 143,
-    "h": 40,
     "under24": false
   }
 ]

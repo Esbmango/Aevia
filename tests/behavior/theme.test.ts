@@ -65,6 +65,8 @@ test('THEME token contrast meets WCAG AA in light and Midnight dark', () => {
     assert.ok(contrast(value(css, '--aetiva-navy'), value(css, '--aetiva-on-navy')) >= 7, `${name} primary button text`);
     assert.ok(contrast(value(css, '--aetiva-line-strong'), surface) >= 3, `${name} input border (non-text 3:1)`);
     assert.ok(contrast(value(css, '--aetiva-mineral'), bg) >= 3, `${name} focus ring`);
-    for (const role of ['--aetiva-success', '--aetiva-warning', '--aetiva-error']) assert.ok(contrast(value(css, role), bg) >= 4.5, `${name} ${role}`);
+    // Functional text also sits on the stone hover background of rows.
+    for (const role of ['--aetiva-success', '--aetiva-warning', '--aetiva-error'])
+      for (const base of [bg, surface, stone]) assert.ok(contrast(value(css, role), base) >= 4.5, `${name} ${role} on ${base}`);
   }
 });

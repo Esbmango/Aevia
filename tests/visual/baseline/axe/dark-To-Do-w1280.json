@@ -1,13 +1,5 @@
 [
   {
-    "id": "color-contrast",
-    "impact": "serious",
-    "help": "Elements must meet minimum color contrast ratio thresholds",
-    "targets": [
-      ".side-note > .px-4.has-\\[\\>svg\\]\\:px-3.py-2"
-    ]
-  },
-  {
     "id": "label-content-name-mismatch",
     "impact": "serious",
     "help": "Elements must have their visible text as part of their accessible name",
