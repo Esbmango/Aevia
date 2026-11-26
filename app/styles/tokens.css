@@ -7,7 +7,7 @@
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;
  --radius-technical:4px;--radius-button:10px;--radius-surface-sm:14px;--radius-surface-lg:24px;
  --stroke-construction:1px;--stroke-divider:1px;--stroke-path-secondary:1.5px;--stroke-path-primary:2px;--stroke-active:2.5px;
- --motion-fast:120ms;--motion-control:220ms;--motion-page:340ms;--motion-brand:560ms;
+ --motion-micro:120ms;--motion-fast:var(--motion-micro);--motion-control:200ms;--motion-page:280ms;--motion-brand:560ms;
  --ease-precise:cubic-bezier(.22,1,.36,1);--ease-flow:cubic-bezier(.16,1,.30,1);--ease-exit:cubic-bezier(.40,0,1,1);
  --motion-ease:var(--ease-precise);--motion-press:var(--motion-fast);--motion-reveal:var(--motion-page);--motion-progress:var(--motion-brand);
 }
