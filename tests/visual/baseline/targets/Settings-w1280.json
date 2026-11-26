@@ -1,0 +1,289 @@
+[
+  {
+    "name": "＋ 新增",
+    "tag": "button",
+    "w": 77,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "保存设置",
+    "tag": "button",
+    "w": 88,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "笔记",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Classes / Eye Exercise",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Daily To-Do",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Duolingo / Daily Game",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Extra Study",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Media / Creative Work",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Morning Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Reading / Words",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Sleep / Wake Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Summary / Meditation",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 Workout",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑标语 / 查看历史",
+    "tag": "button",
+    "w": 156,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑个人标语及历史",
+    "tag": "button",
+    "w": 190,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "查看设备安装方法",
+    "tag": "summary",
+    "w": 872,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "创建 / 解锁本地数据",
+    "tag": "button",
+    "w": 172,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "导出 JSON",
+    "tag": "button",
+    "w": 115,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "季度目标",
+    "tag": "button",
+    "w": 56,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "偏好设置",
+    "tag": "button",
+    "w": 84,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Classes / Eye Exercise",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Daily To-Do",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Duolingo / Daily Game",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Extra Study",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Media / Creative Work",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Morning Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Reading / Words",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Sleep / Wake Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Summary / Meditation",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 Workout",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除本设备的行为数据",
+    "tag": "summary",
+    "w": 872,
+    "h": 26,
+    "under24": false
+  },
+  {
+    "name": "删除行为数据",
+    "tag": "button",
+    "w": 132,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "设置",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "收支",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "项目",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "新增每日任务",
+    "tag": "button",
+    "w": 132,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "训练",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "阅读",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "至少 12 个字符，建议使用较长的独立口令",
+    "tag": "input",
+    "w": 600,
+    "h": 42,
+    "under24": false
+  },
+  {
+    "name": "Apple 安装说明",
+    "tag": "a",
+    "w": 115,
+    "h": 21,
+    "under24": true
+  },
+  {
+    "name": "Life",
+    "tag": "button",
+    "w": 24,
+    "h": 40,
+    "under24": false
+  }
+]

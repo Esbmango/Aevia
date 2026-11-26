@@ -1,0 +1,156 @@
+[
+  {
+    "name": "保存预算",
+    "tag": "button",
+    "w": 88,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "笔记",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 午餐",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑 助教补贴",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "编辑个人标语及历史",
+    "tag": "button",
+    "w": 190,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "季度目标",
+    "tag": "button",
+    "w": 56,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "今天",
+    "tag": "button",
+    "w": 60,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "偏好设置",
+    "tag": "button",
+    "w": 84,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 午餐",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "删除 助教补贴",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "上个月",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "设置",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "收支",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "下个月",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "项目",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "新增",
+    "tag": "button",
+    "w": 76,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "训练",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "月度预算",
+    "tag": "input",
+    "w": 350,
+    "h": 42,
+    "under24": false
+  },
+  {
+    "name": "月份",
+    "tag": "input",
+    "w": 175,
+    "h": 42,
+    "under24": false
+  },
+  {
+    "name": "阅读",
+    "tag": "button",
+    "w": 28,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "Life",
+    "tag": "button",
+    "w": 24,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "USDCNY",
+    "tag": "select",
+    "w": 83,
+    "h": 40,
+    "under24": false
+  }
+]

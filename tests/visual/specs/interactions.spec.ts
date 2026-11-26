@@ -1,0 +1,212 @@
+// Key interaction coverage for refactors: saves, task execution, recovery, timer, failure paths and navigation.
+// Runs against the SYNTHETIC in-memory backend; asserts both the UI and what the backend actually stored.
+import type {Page} from '@playwright/test';
+import {test, expect, openHarness, gotoView, settle, VIEWS} from '../helpers';
+import type {State} from '../../../lib/life';
+
+test.beforeEach(({}, testInfo) => {test.skip(testInfo.project.name !== 'w1280', 'interaction suite runs once, at desktop width');});
+
+const backend = (page: Page) => page.evaluate(() => window.__aetivaQA!.snapshot()) as Promise<{revision: number; state: State}>;
+const writes = (page: Page) => page.evaluate(() => window.__aetivaQA!.writes);
+const todo = async (page: Page, id: string) => (await backend(page)).state.items.find(i => i.id === id);
+const row = (page: Page, title: string) => page.locator('.todo-row').filter({has: page.getByRole('heading', {name: title, exact: true})});
+const topline = (page: Page) => page.locator('.topline > span').last();
+
+test('load reads identity and state only from the synthetic backend', async ({page}) => {
+  await openHarness(page);
+  const requests = await page.evaluate(() => window.__aetivaQA!.requests);
+  expect(requests).toEqual(expect.arrayContaining(['GET /api/behavior-identity', 'GET /api/state']));
+  expect(requests.filter(r => !r.startsWith('GET '))).toEqual([]);
+  await expect(topline(page)).toContainText('2.0 PT');
+});
+
+test('quick task: Enter creates exactly one task and saves it', async ({page}) => {
+  await openHarness(page);
+  const input = page.getByRole('textbox', {name: '新任务标题'});
+  await input.fill('QA 新任务一');
+  await input.press('Enter');
+  await expect(row(page, 'QA 新任务一')).toBeVisible();
+  const stored = (await backend(page)).state.items.filter(i => i.title === 'QA 新任务一');
+  expect(stored).toHaveLength(1);
+  expect(stored[0].kind).toBe('todo');
+  expect((await writes(page)).at(-1)).toMatchObject({path: '/api/state', method: 'PUT', status: 200});
+});
+
+test('quick task: repeated submits during a slow save do not duplicate', async ({page}) => {
+  await openHarness(page);
+  await page.evaluate(() => window.__aetivaQA!.setWriteDelay(800));
+  const input = page.getByRole('textbox', {name: '新任务标题'});
+  await input.fill('QA 防重复');
+  const submit = page.getByRole('button', {name: '添加任务'});
+  await submit.click();
+  await submit.click({force: true}).catch(() => {});
+  await input.press('Enter').catch(() => {});
+  await expect(row(page, 'QA 防重复')).toBeVisible({timeout: 10_000});
+  await settle(page);
+  expect((await backend(page)).state.items.filter(i => i.title === 'QA 防重复')).toHaveLength(1);
+});
+
+test('task steps: start, complete current step, then stuck', async ({page}) => {
+  await openHarness(page);
+  const thesis = row(page, '写论文第二节初稿');
+  await thesis.getByRole('button', {name: '开始这一步'}).click();
+  await expect(thesis.getByRole('button', {name: '完成当前步骤并继续'})).toBeVisible();
+  let t = await todo(page, 'qa-todo-thesis');
+  expect(t?.execution).toBe('running');
+  expect(t?.executionClock?.currentStepId).toBe('11111111-1111-4111-8111-000000000001');
+
+  await thesis.getByRole('button', {name: '完成当前步骤并继续'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-thesis'))?.subtasks[0].done).toBe(true);
+  t = await todo(page, 'qa-todo-thesis');
+  expect(t?.done).toBe(false);
+
+  await thesis.getByRole('button', {name: /开始这一步|继续这一步/}).first().click();
+  await expect(thesis.getByRole('button', {name: '我卡住了'})).toBeVisible();
+  await thesis.getByRole('button', {name: '我卡住了'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-thesis'))?.execution).toBe('blocked');
+  expect((await todo(page, 'qa-todo-thesis'))?.executionClock?.pauseReason).toBe('stuck');
+  expect((await todo(page, 'qa-todo-thesis'))?.done).toBe(false);
+});
+
+test('task steps: pause saves state and opens the recovery editor', async ({page}) => {
+  await openHarness(page);
+  const thesis = row(page, '写论文第二节初稿');
+  await thesis.getByRole('button', {name: '开始这一步'}).click();
+  await thesis.getByRole('button', {name: '暂停 / 保存恢复点'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-thesis'))?.execution).toBe('blocked');
+  expect((await todo(page, 'qa-todo-thesis'))?.executionClock?.pauseReason).toBe('pause');
+  await expect(thesis.locator('.task-recovery')).toBeVisible();
+});
+
+test('recovery: saved checkpoint is shown and the blocked task resumes', async ({page}) => {
+  await openHarness(page);
+  const resume = row(page, '修改简历');
+  await expect(resume.getByText('你记录的下一步：先把岗位描述里的三个关键词抄下来。')).toBeVisible();
+  await resume.getByText('返回上次进度 / 查看恢复点').click();
+  await expect(resume.locator('.task-recovery').getByText('不确定摘要该突出哪一段。')).toBeVisible();
+  await resume.getByRole('button', {name: '继续这一步'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-resume'))?.execution).toBe('running');
+  expect((await todo(page, 'qa-todo-resume'))?.subtasks.map(s => s.done)).toEqual([true, false]);
+});
+
+test('complete task: checkbox saves, credits points and can be undone', async ({page}) => {
+  await openHarness(page);
+  await page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-email'))?.done).toBe(true);
+  await expect(topline(page)).toContainText('3.0 PT');
+  await gotoView(page, 'To-Do');
+  await page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click();
+  await expect.poll(async () => (await todo(page, 'qa-todo-email'))?.done).toBe(false);
+  await expect(topline(page)).toContainText('2.0 PT');
+});
+
+test('save failure: no false completion, error shown, stored state unchanged', async ({page}) => {
+  await openHarness(page);
+  const before = await backend(page);
+  await page.evaluate(() => window.__aetivaQA!.failNextWrite());
+  const box = page.getByRole('checkbox', {name: '完成 回复导师邮件'});
+  await box.click();
+  await expect(page.locator('[role=alert].error')).toBeVisible();
+  await expect(box).not.toBeChecked();
+  await expect(page.locator('.completion-motion')).toHaveCount(0);
+  const after = await backend(page);
+  expect(after.revision).toBe(before.revision);
+  expect(after.state.items.find(i => i.id === 'qa-todo-email')?.done).toBe(false);
+  await expect(topline(page)).toContainText('2.0 PT');
+});
+
+test('daily mission: claim and undo update stored claims', async ({page}) => {
+  await openHarness(page);
+  const card = page.locator('.mission').filter({hasText: 'Duolingo / Daily Game'});
+  await card.getByRole('button', {name: '记录'}).click();
+  await expect.poll(async () => Object.keys((await backend(page)).state.days['2026-11-25'].claims)).toContain('mission-2');
+  await card.getByRole('button', {name: '撤销 Duolingo / Daily Game'}).click();
+  await expect.poll(async () => Object.keys((await backend(page)).state.days['2026-11-25'].claims)).not.toContain('mission-2');
+});
+
+test('activity timer: start and stop are saved independently of tasks', async ({page}) => {
+  await openHarness(page);
+  await page.locator('.today-focus > summary').click();
+  await page.locator('.today-focus').getByRole('button', {name: '开始计时'}).click();
+  await expect(page.locator('.active-timer')).toBeVisible();
+  let tracking = (await backend(page)).state.timeTracking;
+  expect(tracking.sessions.filter(s => !s.end)).toHaveLength(1);
+  expect((await todo(page, 'qa-todo-thesis'))?.execution).toBe('ready');
+  await page.locator('.active-timer').getByRole('button', {name: '结束并保存'}).click();
+  await expect(page.locator('.active-timer')).toHaveCount(0);
+  tracking = (await backend(page)).state.timeTracking;
+  expect(tracking.sessions.filter(s => !s.end)).toHaveLength(0);
+  expect(tracking.sessions).toHaveLength(3);
+});
+
+test('editor: edit and save a task title', async ({page}) => {
+  await openHarness(page);
+  await page.getByRole('button', {name: '编辑 预约下周体检'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').first().fill('预约下周体检（已改）');
+  await dialog.getByRole('button', {name: '保存'}).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await todo(page, 'qa-todo-checkup'))?.title).toBe('预约下周体检（已改）');
+});
+
+test('delete: cancel keeps the task, confirm removes it', async ({page}) => {
+  await openHarness(page);
+  await page.getByRole('button', {name: '删除 预约下周体检'}).click();
+  await page.getByRole('alertdialog').getByRole('button', {name: '取消'}).click();
+  expect(await todo(page, 'qa-todo-checkup')).toBeTruthy();
+  await page.getByRole('button', {name: '删除 预约下周体检'}).click();
+  await page.getByRole('alertdialog').getByRole('button', {name: '删除'}).click();
+  await expect.poll(async () => await todo(page, 'qa-todo-checkup')).toBeUndefined();
+  await expect(row(page, '预约下周体检')).toHaveCount(0);
+});
+
+test('settings: theme change is saved and applied', async ({page}) => {
+  await openHarness(page, {theme: 'light'});
+  await gotoView(page, 'Settings');
+  const form = page.locator('form').filter({has: page.getByRole('button', {name: '保存设置'})});
+  await form.getByRole('combobox').first().selectOption('dark');
+  await form.getByRole('button', {name: '保存设置'}).click();
+  await expect.poll(async () => (await backend(page)).state.settings.theme).toBe('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('navigation: every view is reachable and reads no extra data', async ({page}) => {
+  await openHarness(page);
+  const before = (await page.evaluate(() => window.__aetivaQA!.requests)).length;
+  for (const view of VIEWS) await gotoView(page, view);
+  const after = await page.evaluate(() => window.__aetivaQA!.requests);
+  expect(after.slice(before).filter(r => !r.startsWith('GET /api/behavior-identity'))).toEqual([]);
+});
+
+test.describe('motion timing baseline', () => {
+  test.use({reducedMotion: 'no-preference'});
+  test('primary navigation switch latency (current behaviour, informational)', async ({page}, testInfo) => {
+    await openHarness(page);
+    const samples: number[] = [];
+    for (const [name, heading] of [['Timeline', 'Timeline'], ['Life', 'Life'], ['Today', 'Today']] as const) {
+      const ms = await page.evaluate(async ({name, heading}) => {
+        const button = [...document.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].find(b => b.textContent?.includes(name))!;
+        const t0 = performance.now();
+        button.click();
+        await new Promise<void>(resolve => {const tick = () => document.querySelector('.page-heading h1')?.textContent === heading ? resolve() : requestAnimationFrame(tick); tick();});
+        return Math.round(performance.now() - t0);
+      }, {name, heading});
+      samples.push(ms);
+      await settle(page);
+    }
+    await testInfo.attach('navigation-latency.json', {body: JSON.stringify({samplesMs: samples}), contentType: 'application/json'});
+    // Current code waits a fixed 180 ms before switching views; Phase 4b is expected to remove it.
+    for (const ms of samples) expect(ms).toBeGreaterThanOrEqual(150);
+  });
+  test('reduced motion switches views without the leaving delay', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await openHarness(page);
+    const ms = await page.evaluate(async () => {
+      const button = [...document.querySelectorAll<HTMLElement>('[data-slot=sidebar-menu-button]')].find(b => b.textContent?.includes('Timeline'))!;
+      const t0 = performance.now(); button.click();
+      await new Promise<void>(resolve => {const tick = () => document.querySelector('.page-heading h1')?.textContent === 'Timeline' ? resolve() : requestAnimationFrame(tick); tick();});
+      return performance.now() - t0;
+    });
+    expect(ms).toBeLessThan(150);
+  });
+});

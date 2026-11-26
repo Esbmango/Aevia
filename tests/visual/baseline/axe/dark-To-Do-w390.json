@@ -1,0 +1,10 @@
+[
+  {
+    "id": "select-name",
+    "impact": "critical",
+    "help": "Select element must have an accessible name",
+    "targets": [
+      "select"
+    ]
+  }
+]

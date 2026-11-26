@@ -1,0 +1,19 @@
+[
+  {
+    "id": "aria-progressbar-name",
+    "impact": "serious",
+    "help": "ARIA progressbar nodes must have an accessible name",
+    "targets": [
+      "div[aria-valuetext=\"0%\"]",
+      "div[aria-valuetext=\"100%\"]"
+    ]
+  },
+  {
+    "id": "select-name",
+    "impact": "critical",
+    "help": "Select element must have an accessible name",
+    "targets": [
+      "select"
+    ]
+  }
+]

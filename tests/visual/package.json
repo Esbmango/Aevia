@@ -1,0 +1,10 @@
+{
+  "name": "aetiva-visual-qa",
+  "private": true,
+  "description": "Isolated QA tooling (Playwright, axe, Prettier). Kept out of the root package.json, which is a release-protected file.",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "prettier": "3.10.1"
+  }
+}

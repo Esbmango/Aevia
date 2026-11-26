@@ -1,0 +1,10 @@
+[
+  {
+    "id": "aria-progressbar-name",
+    "impact": "serious",
+    "help": "ARIA progressbar nodes must have an accessible name",
+    "targets": [
+      ".relative"
+    ]
+  }
+]

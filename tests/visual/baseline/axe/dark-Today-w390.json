@@ -1,0 +1,27 @@
+[
+  {
+    "id": "aria-progressbar-name",
+    "impact": "serious",
+    "help": "ARIA progressbar nodes must have an accessible name",
+    "targets": [
+      "div[aria-valuetext=\"35%\"]",
+      "div[aria-valuetext=\"41%\"]",
+      "div[aria-valuetext=\"60%\"]"
+    ]
+  },
+  {
+    "id": "select-name",
+    "impact": "critical",
+    "help": "Select element must have an accessible name",
+    "targets": [
+      "article:nth-child(10) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(2) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(3) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(4) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(5) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(7) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(8) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select",
+      "article:nth-child(9) > .mission-actions > .group\\/native-select.w-fit.has-\\[select\\:disabled\\]\\:opacity-50 > select"
+    ]
+  }
+]

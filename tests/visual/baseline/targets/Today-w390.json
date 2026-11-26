@@ -1,0 +1,303 @@
+[
+  {
+    "name": "本地建议 · 默认关闭",
+    "tag": "button",
+    "w": 151,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "本地建议 · 默认关闭",
+    "tag": "button",
+    "w": 151,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "本地建议 · 默认关闭",
+    "tag": "button",
+    "w": 151,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "本地建议 · 默认关闭",
+    "tag": "button",
+    "w": 151,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "本地建议 · 默认关闭",
+    "tag": "button",
+    "w": 151,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "标准与备注",
+    "tag": "summary",
+    "w": 350,
+    "h": 25,
+    "under24": false
+  },
+  {
+    "name": "查看财务",
+    "tag": "button",
+    "w": 40,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "查看健身",
+    "tag": "button",
+    "w": 40,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "查看全部",
+    "tag": "button",
+    "w": 88,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "查看阅读",
+    "tag": "button",
+    "w": 40,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "查看周报",
+    "tag": "button",
+    "w": 88,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "撤销 Morning Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "撤销 Sleep / Wake Routine",
+    "tag": "button",
+    "w": 36,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "管理任务",
+    "tag": "button",
+    "w": 88,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "记录",
+    "tag": "button",
+    "w": 66,
+    "h": 38,
+    "under24": false
+  },
+  {
+    "name": "全部",
+    "tag": "button",
+    "w": 60,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "时间线",
+    "tag": "button",
+    "w": 74,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "未完成 +0部分 +0.5完成 +1Bonus +1.1",
+    "tag": "select",
+    "w": 112,
+    "h": 40,
+    "under24": false
+  },
+  {
+    "name": "新任务标题",
+    "tag": "input",
+    "w": 262,
+    "h": 42,
+    "under24": false
+  },
+  {
+    "name": "展开时间线",
+    "tag": "button",
+    "w": 90,
+    "h": 40,
+    "under24": false
+  }
+]

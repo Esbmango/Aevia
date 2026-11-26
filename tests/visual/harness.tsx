@@ -1,0 +1,33 @@
+// SYNTHETIC visual and interaction QA page. Renders the production Home composition against an in-memory backend.
+// Never imported by the app bundle. Loopback only.
+import {createRoot} from 'react-dom/client';
+import Home from '../../app/page';
+import {PwaProvider} from '../../components/pwa';
+import {buildFixture} from './fixture';
+import {createSyntheticBackend, type QAControls} from './network';
+import '../../app/globals.css';
+import '../../app/design-system.css';
+import '../../app/styles/tokens.css';
+import '../../app/styles/typography.css';
+import '../../app/styles/interface.css';
+
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw Error('SYNTHETIC QA is loopback-only');
+
+const params = new URLSearchParams(location.search);
+const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+const variant = params.get('fixture') === 'empty' ? 'empty' : 'rich';
+const {transport, controls} = createSyntheticBackend(buildFixture({theme, variant, timer: params.get('timer') === 'running'}));
+
+// Mirrors the pre-paint appearance script in app/layout.tsx so the first frame matches the fixture theme.
+try {localStorage.clear(); sessionStorage.clear();} catch {/* storage may be unavailable */}
+const root = document.documentElement;
+root.dataset.theme = theme;
+root.classList.toggle('dark', theme === 'dark');
+root.style.colorScheme = theme;
+
+declare global {interface Window {__aetivaQA?: QAControls}}
+window.__aetivaQA = controls;
+
+createRoot(document.getElementById('root')!).render(
+  <PwaProvider><Home transport={transport} startupAnimation={params.get('boot') === '1'}/></PwaProvider>,
+);

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "aria-progressbar-name",
+    "impact": "serious",
+    "help": "ARIA progressbar nodes must have an accessible name",
+    "targets": [
+      ".h-2"
+    ]
+  },
+  {
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "targets": [
+      ".side-note > .dark\\:hover\\:bg-accent\\/50.hover\\:bg-accent[data-variant=\"ghost\"]"
+    ]
+  },
+  {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "help": "Elements must have their visible text as part of their accessible name",
+    "targets": [
+      "button[aria-label=\"编辑个人标语及历史\"]"
+    ]
+  },
+  {
+    "id": "select-name",
+    "impact": "critical",
+    "help": "Select element must have an accessible name",
+    "targets": [
+      "select"
+    ]
+  }
+]
