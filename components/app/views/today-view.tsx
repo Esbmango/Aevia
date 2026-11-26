@@ -70,14 +70,6 @@ export function TodayView({
 >) {
   return (
     <>
-      <div className="today-position">
-        <span className="life-line-dot" />
-        <span>YOU ARE HERE</span>
-        <p>看见现在，走向你选择的方向。</p>
-        <Button variant="ghost" onClick={() => go('Timeline')}>
-          展开时间线 <ArrowUpRight size={16} />
-        </Button>
-      </div>
       <AssistantHandoff
         key={accountId + ':siri:' + accountEpoch}
         busy={busy}
@@ -139,7 +131,6 @@ export function TodayView({
             {todayTodos.length}
             <small> 项</small>
           </strong>
-          <p>今天与待安排</p>
         </button>
         <button
           onClick={() => {
@@ -169,7 +160,6 @@ export function TodayView({
               </b>
             ))}
           </div>
-          <p>各币种分别记录</p>
         </button>
         <button onClick={() => go('Workout')}>
           <span>健身</span>
@@ -180,7 +170,6 @@ export function TodayView({
                 ? '训练中'
                 : '未记录'}
           </strong>
-          <p>按自己的节奏开始</p>
         </button>
       </section>
       <div className="reward-strip">

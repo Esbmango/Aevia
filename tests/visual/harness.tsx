@@ -19,7 +19,8 @@ const variant = params.get('fixture') === 'empty' ? 'empty' : 'rich';
 const {transport, controls} = createSyntheticBackend(buildFixture({theme, variant, timer: params.get('timer') === 'running'}));
 
 // Mirrors the pre-paint appearance script in app/layout.tsx so the first frame matches the fixture theme.
-try {localStorage.clear(); sessionStorage.clear();} catch {/* storage may be unavailable */}
+// keepStorage=1 simulates a returning device (device-only UI flags survive a reload); account data is always synthetic.
+if (params.get('keepStorage') !== '1') try {localStorage.clear(); sessionStorage.clear();} catch {/* storage may be unavailable */}
 const root = document.documentElement;
 root.dataset.theme = theme;
 root.classList.toggle('dark', theme === 'dark');

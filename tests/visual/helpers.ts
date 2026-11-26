@@ -36,8 +36,8 @@ export {expect};
 
 export const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
 
-export async function openHarness(page: Page, opts: {theme?: Theme; fixture?: 'rich' | 'empty'; timer?: boolean} = {}) {
-  const q = new URLSearchParams({theme: opts.theme ?? 'light', fixture: opts.fixture ?? 'rich', ...(opts.timer ? {timer: 'running'} : {})});
+export async function openHarness(page: Page, opts: {theme?: Theme; fixture?: 'rich' | 'empty'; timer?: boolean; keepStorage?: boolean} = {}) {
+  const q = new URLSearchParams({theme: opts.theme ?? 'light', fixture: opts.fixture ?? 'rich', ...(opts.timer ? {timer: 'running'} : {}), ...(opts.keepStorage ? {keepStorage: '1'} : {})});
   await page.goto(`/tests/visual/harness.html?${q}`);
   await expect(page.locator('.page-heading h1')).toHaveText('Today', {timeout: 20_000});
   await page.evaluate(() => document.fonts.ready);

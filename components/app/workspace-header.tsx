@@ -2,7 +2,7 @@
 import {Brand} from '@/components/brand';
 import {Button} from '@/components/ui/button';
 import {kindFor, lifeViews, nav} from './navigation';
-import {Plus, ChevronLeft} from 'lucide-react';
+import {Plus, ChevronLeft, ArrowUpRight} from 'lucide-react';
 import type {HomeScope} from './types';
 
 export function WorkspaceHeader({
@@ -53,6 +53,11 @@ export function WorkspaceHeader({
           </p>
           <h1>{['Today', 'Timeline', 'Life'].includes(view) ? view : current[1]}</h1>
         </div>
+        {view === 'Today' && (
+          <Button variant="ghost" className="page-heading-action" onClick={() => go('Timeline')}>
+            展开时间线 <ArrowUpRight size={16} />
+          </Button>
+        )}
         {view !== 'Time' && view !== 'Today' && (
           <Button
             onClick={() =>

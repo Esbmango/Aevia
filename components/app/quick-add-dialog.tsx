@@ -1,5 +1,5 @@
 'use client';
-import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription} from '@/components/ui/dialog';
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import type {Item} from '@/lib/life';
 import {Button} from '@/components/ui/button';
 import {Plus, Timer} from 'lucide-react';
@@ -13,10 +13,9 @@ export function QuickAddDialog({
 }: {quick: boolean} & Pick<HomeScope, 'setQuick' | 'add' | 'go'>) {
   return (
     <Dialog open={quick} onOpenChange={setQuick}>
-      <DialogContent placement="command" className="quick-add-dialog">
+      <DialogContent placement="command" className="quick-add-dialog" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>快速新增</DialogTitle>
-          <DialogDescription>把新的计划和记录放进你的工作台。</DialogDescription>
         </DialogHeader>
         <div className="quick-grid">
           {(

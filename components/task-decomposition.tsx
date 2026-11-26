@@ -126,7 +126,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
         <legend className="sr-only">选择步骤粒度</legend>
         {eligibleOffer&&<div ref={exposure.element} className="meta">本地规则建议 · {labels[preview.selected]}。可选其他粒度。</div>}
         <div className="decomposition-options" role="group" aria-label="步骤粒度">{GRANULARITIES.map(g=><Button key={g} variant="ghost" aria-pressed={g===plan.granularity} onClick={()=>select(g)}>{labels[g]}</Button>)}</div>
-        <p className="meta">Micro 的首个动作旨在约 2 分钟内开始；不承诺完成时间，也不要求本轮完成全部步骤。</p>
+        <details className="inline-note"><summary>说明</summary><p className="meta">Micro 的首个动作旨在约 2 分钟内开始；不承诺完成时间，也不要求本轮完成全部步骤。</p></details>
         <ol className="decomposition-steps">{plan.steps.map((step,i)=><li key={i}>
           <Input aria-label={'步骤 '+(i+1)} maxLength={300} value={step} onChange={e=>edit(plan.steps.map((s,j)=>j===i?e.target.value:s))}/>
           <div className="decomposition-step-actions">
@@ -143,7 +143,7 @@ export function TaskDecomposition({task,busy,accountId,accountEpoch,onSave,autoP
       {stale&&<p role="status">任务已变化，这份预览不能直接覆盖新内容。输入仍在这里；请保留编辑内容后重新预览。</p>}
       <div className="toolbar"><Button variant="ghost" disabled={blocked||!trace||stale||!!replace} onClick={()=>void commit()}>{working?'正在保存…':'确认使用这些步骤'}</Button><Button variant="ghost" disabled={blocked} onClick={()=>{exposure.respond({kind:'dismissed'});generation.current++;setPreview(null);setPlan(null);setTraced(null);setError('');setReplace(null);setContextDraft(emptyContext);setNotice('已保留原任务，没有记录失败或扣分。');}}>保留原任务</Button></div>
     </div>}
-    {undoVisible&&<div className="decomposition-undo"><Button variant="ghost" disabled={blocked||!!visible} onClick={()=>void commit(true)}>撤销本次拆解</Button><p className="meta">只在任务与版本完全未变化时撤销。后续执行或修改后不可撤销。撤销入口仅保留在当前页面；刷新或离开后可手动编辑步骤。</p></div>}
+    {undoVisible&&<div className="decomposition-undo"><Button variant="ghost" disabled={blocked||!!visible} onClick={()=>void commit(true)}>撤销本次拆解</Button><details className="inline-note"><summary>说明</summary><p className="meta">只在任务与版本完全未变化时撤销。后续执行或修改后不可撤销。撤销入口仅保留在当前页面；刷新或离开后可手动编辑步骤。</p></details></div>}
     {notice&&<p className="meta" role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
   </section>;
 }

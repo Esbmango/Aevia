@@ -82,3 +82,6 @@ input:not([type=checkbox]),textarea,select,[data-slot=input],[data-slot=textarea
 .boot-center .aevia-wordmark{mask-image:var(--boot-wordmark);-webkit-mask-image:var(--boot-wordmark)}
 .boot-sequence.boot-exit{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.boot-sequence{transition:none}.boot-center .aevia-symbol{animation:none!important}}
+/* Folded rule explanations (Phase 2): the disclosure row is a full-width 44px target. */
+.inline-note{margin-block:4px}.inline-note>summary{padding-block:10px;line-height:24px;font-size:13px;color:var(--foreground)}.inline-note>p{margin-top:0}
+.page-heading-action{min-height:44px}

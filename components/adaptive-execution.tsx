@@ -78,7 +78,7 @@ export function AdaptiveExecution({task,busy,accountId,accountEpoch,onWrite,onSa
   return <section className="adaptive-execution" aria-label={'执行 · '+task.title} aria-busy={working}>
     {checkpoint.status==='cancelled'&&<p>任务已取消，已有步骤进度已保留。</p>}
     {!task.done&&checkpoint.status!=='cancelled'&&<>
-      <p className="meta">{task.execution==='running'?'进行中':task.execution==='blocked'?'已暂停 / 受阻':'尚未开始'} · 无自动完成或催促</p>
+      <p className="meta">{task.execution==='running'?'进行中':task.execution==='blocked'?'已暂停 / 受阻':'尚未开始'}</p>
       {handwritten&&<p className="meta">你记录的下一步：{checkpoint.suggestedNextAction}</p>}
       {localHint&&!selected&&<div className="restart-navigation" role="region" aria-label="本机上次选择">
         {handwritten&&<p className="meta">你手写的恢复点优先。<Button variant="ghost" disabled={blocked} onClick={()=>setRecoveryOpen(true)}>先查看手写下一步</Button></p>}

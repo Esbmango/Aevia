@@ -32,6 +32,37 @@ test('quick task: Enter creates exactly one task and saves it', async ({page}) =
   expect((await writes(page)).at(-1)).toMatchObject({path: '/api/state', method: 'PUT', status: 200});
 });
 
+test('quick task: first-use hint shows until the first task is added on this device', async ({page}) => {
+  const hint = page.getByText('只写标题即可。创建后点击开始；需要时再拆解。');
+  const input = page.getByRole('textbox', {name: '新任务标题'});
+  await openHarness(page);
+  await expect(hint).toBeVisible();
+  await expect(input).toHaveAttribute('aria-describedby', /-help$/);
+  await input.fill('QA 首次提示');
+  await input.press('Enter');
+  await expect(row(page, 'QA 首次提示')).toBeVisible();
+  await expect(hint).toHaveCount(0);
+  await expect(input).not.toHaveAttribute('aria-describedby', /.+/);
+  // Only a device flag is stored: no task content, nothing sent to the backend.
+  const stored: Record<string, string> = await page.evaluate(() => ({...localStorage}));
+  expect(stored['aetiva-hint-quick-task-v1']).toBe('seen');
+  expect(Object.keys(stored).sort()).toEqual(['aetiva-hint-quick-task-v1', 'aevia-appearance']); // appearance cache pre-exists
+  expect(JSON.stringify(stored)).not.toContain('QA 首次提示');
+  await openHarness(page, {keepStorage: true});
+  await expect(hint).toHaveCount(0);
+});
+
+test('quick task: a failed save keeps the first-use hint', async ({page}) => {
+  await openHarness(page);
+  await page.evaluate(() => window.__aetivaQA!.failNextWrite());
+  const input = page.getByRole('textbox', {name: '新任务标题'});
+  await input.fill('QA 保存失败');
+  await input.press('Enter');
+  await expect(page.locator('.quick-task [role=alert]')).toBeVisible();
+  await expect(page.getByText('只写标题即可。创建后点击开始；需要时再拆解。')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('aetiva-hint-quick-task-v1'))).toBeNull();
+});
+
 test('quick task: repeated submits during a slow save do not duplicate', async ({page}) => {
   await openHarness(page);
   await page.evaluate(() => window.__aetivaQA!.setWriteDelay(800));

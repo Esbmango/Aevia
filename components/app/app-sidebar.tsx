@@ -73,14 +73,6 @@ export function AppSidebar({
             </NavButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="sidebar-life-line" aria-hidden="true">
-          <i />
-          <span>PAST</span>
-          <b />
-          <span>YOU ARE HERE</span>
-          <i />
-          <span>AHEAD</span>
-        </div>
         <div className="side-note">
           <p className="eyebrow">个人标语</p>
           <button disabled={!loaded} onClick={() => setMottoOpen(true)} aria-label="编辑个人标语及历史">

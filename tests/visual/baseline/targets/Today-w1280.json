@@ -348,12 +348,5 @@
     "w": 798,
     "h": 42,
     "under24": false
-  },
-  {
-    "name": "展开时间线",
-    "tag": "button",
-    "w": 118,
-    "h": 40,
-    "under24": false
   }
 ]

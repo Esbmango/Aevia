@@ -14,8 +14,7 @@ export function TimelineView({
   return (
     <>
       <div className="timeline-intro">
-        <p>过去的记录，今天的位置，下一步的方向。</p>
-        <Button variant="ghost" onClick={() => go('Time')}>
+        <Button variant="ghost" className="ml-auto" onClick={() => go('Time')}>
           Focus & 时间周报 <ArrowUpRight size={16} />
         </Button>
       </div>

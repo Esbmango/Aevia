@@ -19,6 +19,6 @@ export function BootSequence({ready,failed}:{ready:boolean;failed:boolean}){
   const exit=ready||released;
   return <div className={'boot-sequence'+(exit?' boot-exit':'')} role="status" aria-label="AETIVA 正在载入" aria-hidden={exit||undefined}>
     <div className="boot-rail boot-left"/><div className="boot-rail boot-right"/>
-    <div className="boot-center" style={{'--boot-symbol':`url("${symbol}")`,'--boot-wordmark':`url("${wordmark}")`} as CSSProperties}><Brand tagline/><div className="boot-track"><i/><i/></div><small>正在连接你的生活轨迹</small></div>
+    <div className="boot-center" style={{'--boot-symbol':`url("${symbol}")`,'--boot-wordmark':`url("${wordmark}")`} as CSSProperties}><Brand tagline/><div className="boot-track"><i/><i/></div><small>正在连接…</small></div>
   </div>;
 }

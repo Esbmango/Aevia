@@ -5,8 +5,6 @@
     "help": "Elements must meet minimum color contrast ratio thresholds",
     "targets": [
       ".bg-primary",
-      ".time-start > .eyebrow",
-      ".time-start > .meta",
       ".week-metrics > div:nth-child(1) > span",
       ".week-metrics > div:nth-child(2) > span",
       ".week-metrics > div:nth-child(3) > span"
