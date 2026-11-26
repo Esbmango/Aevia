@@ -97,8 +97,8 @@
       "animation-name": "none"
     },
     ".brand .aevia-wordmark": {
-      "color": "rgb(27, 42, 68)",
-      "background-color": "rgb(27, 42, 68)",
+      "color": "rgb(35, 61, 98)",
+      "background-color": "rgb(35, 61, 98)",
       "font-family": "\"Instrument Sans\", \"HarmonyOS Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
       "font-size": "12px",
       "font-weight": "400",
@@ -110,9 +110,9 @@
       "padding-bottom": "0px",
       "padding-left": "0px",
       "border-top-width": "0px",
-      "border-top-color": "rgb(27, 42, 68)",
+      "border-top-color": "rgb(35, 61, 98)",
       "border-bottom-width": "0px",
-      "border-bottom-color": "rgb(27, 42, 68)",
+      "border-bottom-color": "rgb(35, 61, 98)",
       "border-top-left-radius": "0px",
       "box-shadow": "none",
       "min-height": "auto",

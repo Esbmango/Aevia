@@ -1,20 +1,9 @@
 import {cn} from '@/lib/utils';
+import {SYMBOL_GEOMETRY} from './brand-geometry';
 
-/**
- * AETIVA symbol as inline SVG, for places that animate it (the launch sequence).
- * Geometry is the single source for motion; it mirrors public/branding/aetiva-symbol.svg.
- * Solid core, open orbit in two arcs, two nodes of different size.
- */
-export const SYMBOL_GEOMETRY = {
-  viewBox: '0 0 320 320',
-  stroke: 7.5,
-  orbit: ['M39 126 A126 126 0 0 1 214 46', 'M261 89 A126 126 0 1 1 39 199'],
-  core: {cx: 160, cy: 160, r: 58},
-  nodeLarge: {cx: 244, cy: 61, r: 18.5},
-  nodeSmall: {cx: 34, cy: 165, r: 11.5}
-} as const;
-
-/** `launch`: the orbit draws once, the small node appears, the large node lands last (560 ms brand motion). */
+/** AETIVA Symbol M as inline SVG, for places that animate it (the launch sequence).
+ *  Geometry is generated from scripts/brand-geometry.mjs (the single brand source) by scripts/build-brand-assets.mjs.
+ *  `launch`: the orbit draws once, the small node appears, the large node lands last (560 ms brand motion). */
 export function BrandMark({className, launch = false}: {className?: string; launch?: boolean}) {
   const g = SYMBOL_GEOMETRY;
   return (
