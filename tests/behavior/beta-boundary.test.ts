@@ -44,7 +44,13 @@ test('Sprint01 protocol 1 integrity: the final pre-P1 beta preserved every v15 p
 test('protocol 2 review pins exactly the six authorized deltas and preserves all other v15 protections',()=>{
   const changed=protectedFiles.filter(file=>!blob(contract.protocol2Candidate,file).equals(blob(contract.v15,file)));
   assert.deepEqual(changed.sort(),Object.keys(contract.reviewedDelta).sort());
-  assert.deepEqual(Object.keys(contract.reviewedFollowup),['lib/task-state-api.ts']);
+  assert.deepEqual(Object.keys(contract.reviewedFollowup),['lib/task-state-api.ts','scripts/check-release-compatibility.mjs']);
+  // The release-gate follow-up may differ from v15 only by the reviewed COMPATIBILITY_FLOOR constant.
+  const gate='scripts/check-release-compatibility.mjs',followup=contract.reviewedFollowup[gate],v15Gate=blob(contract.v15,gate).toString('utf8');
+  const floorLine=(commit:string)=>`export const COMPATIBILITY_FLOOR = '${commit}';`;
+  assert.equal(createHash('sha256').update(v15Gate).digest('hex'),followup.previousSha256);
+  assert.equal(v15Gate.split(floorLine(followup.floor.from)).length,2);
+  assert.equal(readFileSync(gate,'utf8'),v15Gate.replace(floorLine(followup.floor.from),floorLine(followup.floor.to)));
   for(const file of protectedFiles){
     if(contract.reviewedFollowup[file]){
       assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),contract.reviewedFollowup[file].sha256,file);

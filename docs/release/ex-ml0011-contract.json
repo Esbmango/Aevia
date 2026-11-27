@@ -24,6 +24,13 @@
     "lib/task-state-api.ts": {
       "sha256": "ddd49ee8a680db7999e31f7ae81fdb50897bd0a782b5dc03b0c47887bf295ddd",
       "reason": "Fence stale execution revisions before the first clock exists; permit unchanged deterministic legacy ID materialization."
+    },
+    "scripts/check-release-compatibility.mjs": {
+      "sha256": "8a2d9425d6d33f9ba2744e731ce939bf9fcdfcce3ba06e9acabdcf88eb8eb127",
+      "previousSha256": "671b069c0ef3851eb58e88719109a71c833d334ea954330b31eb73070c91bdf0",
+      "floor": {"from": "8ca8108de258ce47026997506d599f8f6ee396d0", "to": "04857a138afe6aa4e112404c19780d7eba489219"},
+      "approval": "Owner approved the FINAL-001 compatibility review on 2026-11-25 (346faf4; docs/release/final001-compatibility-review.md).",
+      "reason": "Move COMPATIBILITY_FLOOR to the reviewed FINAL-001 candidate. No other line of the release gate changed."
     }
   }
 }
