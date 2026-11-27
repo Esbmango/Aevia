@@ -89,4 +89,5 @@ export interface HomeScope {
   monthControl: React.ReactNode;
   // presentational motion state
   completionExit: {key: string; id: string; title: string; index: number; height: number} | null;
+  endCompletionExit: (key: string) => void;
 }

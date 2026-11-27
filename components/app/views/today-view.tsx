@@ -15,7 +15,7 @@ import type {HomeScope} from '../types';
 type ExitRow = NonNullable<HomeScope['completionExit']>;
 
 /** Inserts the presentational exit row where the task sat. aria-hidden and inert: it is not a control. */
-function withExitRow(rows: React.ReactNode[], exit: ExitRow | null) {
+function withExitRow(rows: React.ReactNode[], exit: ExitRow | null, onEnd: (key: string) => void) {
   if (!exit) return rows;
   const next = [...rows];
   next.splice(
@@ -26,6 +26,10 @@ function withExitRow(rows: React.ReactNode[], exit: ExitRow | null) {
       className="todo-row done completion-exit"
       aria-hidden="true"
       style={{'--exit-height': exit.height + 'px'} as React.CSSProperties}
+      onAnimationEnd={event => {
+        // Removed only once its own 600 ms animation has finished, so the visible feedback is never cut short.
+        if (event.target === event.currentTarget && event.animationName === 'completion-exit') onEnd(exit.key);
+      }}
     >
       <span className="task-complete-target">
         <span className="completion-exit-check">
@@ -68,7 +72,8 @@ export function TodayView({
   claim,
   setSelection,
   add,
-  completionExit
+  completionExit,
+  endCompletionExit
 }: Pick<
   HomeScope,
   | 'go'
@@ -99,6 +104,7 @@ export function TodayView({
   | 'setSelection'
   | 'add'
   | 'completionExit'
+  | 'endCompletionExit'
 >) {
   useLocale();
   // The completed task's exit row: only once saved state confirms it is done and it has left the list.
@@ -141,7 +147,8 @@ export function TodayView({
                 )
                 .slice(0, 5)
                 .map(todoRow),
-              exitRow
+              exitRow,
+              endCompletionExit
             )
           ) : (
             <p className="today-empty">{tr('今天还没有待办。写下一个小任务，从这里开始。')}</p>

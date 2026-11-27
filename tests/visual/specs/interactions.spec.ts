@@ -306,6 +306,35 @@ test.describe('state-change motion (Phase 4c)', () => {
     await expect(page.locator('.completion-exit')).toHaveCount(0, {timeout: 2000});
   });
 
+  test('completion: the exit row stays for its whole 600 ms animation, even when rendering is slow', async ({page, context}) => {
+    await openHarness(page);
+    // 6x CPU delays the row's first frame; it must still be removed only after its own animation has ended.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 6});
+    await page.evaluate(() => {
+      const w = window as unknown as {__exitTiming: {duration?: number; ended?: number; removed?: number}};
+      w.__exitTiming = {};
+      new MutationObserver(() => {
+        const el = document.querySelector<HTMLElement>('.completion-exit'), t = w.__exitTiming;
+        if (el && t.duration === undefined) {
+          const animation = el.getAnimations().find(a => (a as CSSAnimation).animationName === 'completion-exit');
+          t.duration = Number(animation?.effect?.getTiming().duration);
+          el.addEventListener('animationend', e => {if (e.target === el && e.animationName === 'completion-exit') t.ended = performance.now();});
+        }
+        if (!el && t.duration !== undefined && t.removed === undefined) t.removed = performance.now();
+      }).observe(document.body, {subtree: true, childList: true});
+    });
+    await page.getByRole('checkbox', {name: '完成 回复导师邮件'}).click();
+    await expect(page.locator('.completion-exit')).toHaveCount(1, {timeout: 6000});
+    await expect(page.locator('.completion-exit')).toHaveCount(0, {timeout: 6000});
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    const t = await page.evaluate(() => (window as unknown as {__exitTiming: {duration?: number; ended?: number; removed?: number}}).__exitTiming);
+    expect(t.duration, 'visible feedback lasts the approved 600 ms').toBe(600);
+    expect(t.ended, 'the animation ran to its end').toBeDefined();
+    expect(t.removed!, 'removed only after the animation finished').toBeGreaterThanOrEqual(t.ended!);
+    expect((await todo(page, 'qa-todo-email'))?.done).toBe(true);
+  });
+
   test('completion: a failed save never shows an exit row', async ({page}) => {
     await openHarness(page);
     await page.evaluate(() => window.__aetivaQA!.failNextWrite());

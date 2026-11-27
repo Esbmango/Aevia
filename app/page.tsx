@@ -140,6 +140,10 @@ function HomeContent({
   // Presentational only: where a task being completed sat in Today's list. Rendered as a 600 ms exit row
   // only once the saved state confirms completion; a failed save never renders it.
   const [completionExit, setCompletionExit] = useState<CompletionExit | null>(null);
+  const endCompletionExit = useCallback(
+    (key: string) => setCompletionExit(current => (current?.key === key ? null : current)),
+    []
+  );
   useEffect(() => {
     if (!recentTaskId) return;
     const frame = requestAnimationFrame(() => document.getElementById('task-start-' + recentTaskId)?.focus());
@@ -472,9 +476,10 @@ function HomeContent({
       t.done ? tr('已恢复待办与关联进度') : completionMessage(state, next, t) + (t.points ? ` · +${t.points} PT` : '')
     );
     if (exit) {
-      const clear = () => setCompletionExit(current => (current?.key === exit.key ? null : current));
-      if (saved) setTimeout(clear, 700);
-      else clear();
+      // The exit row removes itself when its 600 ms animation ends (endCompletionExit). This timer is only a
+      // fallback for when no animation event arrives (e.g. a hidden tab); it never cuts the visible animation short.
+      if (saved) setTimeout(() => endCompletionExit(exit.key), 2000);
+      else endCompletionExit(exit.key);
     }
     return saved;
   }
@@ -720,6 +725,7 @@ function HomeContent({
                 todoRow={todoRow}
                 schedule={schedule}
                 completionExit={completionExit}
+                endCompletionExit={endCompletionExit}
                 date={date}
                 state={state}
                 timerCommand={timerCommand}
