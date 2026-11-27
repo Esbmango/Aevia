@@ -832,7 +832,7 @@ export const en = {
   无法连接工作台: "Can't connect to your workspace",
   数据与隐私: 'Data and privacy',
   '普通任务、历史和时间记录通过当前账号同步到 AETIVA 云端。加密 Vault 与行为授权单独保存在当前设备和网站中，不会随普通任务自动同步；JSON 备份也不包含 Vault。':
-    "Regular tasks, history and time records sync to the AETIVA cloud through your account. The encrypted Vault and behavior consents are stored separately on this device and site, never synced with regular tasks; JSON backups don't include the Vault.",
+    "Regular tasks, history and time records sync to the AETIVA cloud through your account. The encrypted Vault and behavior consents are stored separately on this device and site, not automatically synced with regular tasks; JSON backups don't include the Vault.",
   '当前为独立的 Personal Beta 环境，与旧版网站分开保存。':
     'This is a separate Personal Beta environment, stored apart from the old site.',
   创建空白测试工作台: 'Create an empty test workspace',
