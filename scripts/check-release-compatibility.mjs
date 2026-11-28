@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 export const V14 = '8ef8ec605fe48788ab70f729be836bcac4de5702';
-export const COMPATIBILITY_FLOOR = '04857a138afe6aa4e112404c19780d7eba489219';
+export const COMPATIBILITY_FLOOR = '22d87666e31ae96099ff0aedd28f28cd7c2afdb7';
 // Fail closed on changes to the persisted formats, every writer, identity and consent boundaries.
 // A reviewed future floor may replace this one only after new compatibility tests and data review.
 export const PROTECTED_PATHS = [

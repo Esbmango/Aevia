@@ -26,11 +26,11 @@
       "reason": "Fence stale execution revisions before the first clock exists; permit unchanged deterministic legacy ID materialization."
     },
     "scripts/check-release-compatibility.mjs": {
-      "sha256": "8a2d9425d6d33f9ba2744e731ce939bf9fcdfcce3ba06e9acabdcf88eb8eb127",
+      "sha256": "772f82ce6de703c0f92f886c066dc99bbac9efc2a744cdc2217d71f1535569ef",
       "previousSha256": "671b069c0ef3851eb58e88719109a71c833d334ea954330b31eb73070c91bdf0",
-      "floor": {"from": "8ca8108de258ce47026997506d599f8f6ee396d0", "to": "04857a138afe6aa4e112404c19780d7eba489219"},
-      "approval": "Owner approved the FINAL-001 compatibility review on 2026-11-25 (346faf4; docs/release/final001-compatibility-review.md).",
-      "reason": "Move COMPATIBILITY_FLOOR to the reviewed FINAL-001 candidate. No other line of the release gate changed."
+      "floor": {"from": "8ca8108de258ce47026997506d599f8f6ee396d0", "to": "22d87666e31ae96099ff0aedd28f28cd7c2afdb7"},
+      "approval": "Owner approved the FINAL-001 compatibility review on 2026-11-25 (floor 04857a1, 346faf4) and the Visual Refresh A compatibility review on 2026-11-27 (candidate 22d8766, tree a0f9102; docs/release/visual-refresh-a-compatibility-review.md).",
+      "reason": "Move COMPATIBILITY_FLOOR to the reviewed Visual Refresh A candidate. No other line of the release gate changed."
     }
   }
 }
