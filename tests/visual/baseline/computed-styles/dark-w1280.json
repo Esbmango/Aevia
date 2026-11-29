@@ -50,7 +50,7 @@
     },
     "[data-slot=sidebar-inner]": {
       "color": "rgb(169, 179, 194)",
-      "background-color": "rgb(14, 22, 36)",
+      "background-color": "color(srgb 0.0666667 0.105882 0.168627 / 0.78)",
       "font-family": "\"Instrument Sans\", \"HarmonyOS Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
       "font-size": "15px",
       "font-weight": "400",
@@ -1315,7 +1315,7 @@
   "Dialog": {
     "[data-slot=dialog-content]": {
       "color": "rgb(242, 238, 230)",
-      "background-color": "rgb(21, 32, 51)",
+      "background-color": "color(srgb 0.0823529 0.12549 0.2 / 0.93)",
       "font-family": "\"Instrument Sans\", \"HarmonyOS Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
       "font-size": "15px",
       "font-weight": "400",
@@ -1327,11 +1327,11 @@
       "padding-bottom": "32px",
       "padding-left": "32px",
       "border-top-width": "1px",
-      "border-top-color": "rgb(36, 50, 74)",
+      "border-top-color": "rgba(242, 238, 230, 0.17)",
       "border-bottom-width": "1px",
-      "border-bottom-color": "rgb(36, 50, 74)",
+      "border-bottom-color": "rgba(242, 238, 230, 0.17)",
       "border-top-left-radius": "20px",
-      "box-shadow": "rgb(36, 50, 74) 0px 0px 0px 1px",
+      "box-shadow": "rgba(0, 0, 0, 0.333) 0px 32px 100px 0px, rgba(242, 238, 230, 0.17) 0px 1px 0px 0px inset",
       "min-height": "auto",
       "opacity": "1",
       "transition-duration": "1e-05s",
@@ -1339,7 +1339,7 @@
     },
     "[data-slot=dialog-overlay]": {
       "color": "rgb(242, 238, 230)",
-      "background-color": "rgba(14, 22, 36, 0.32)",
+      "background-color": "rgba(14, 22, 36, 0.3)",
       "font-family": "\"Instrument Sans\", \"HarmonyOS Sans SC\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
       "font-size": "15px",
       "font-weight": "400",

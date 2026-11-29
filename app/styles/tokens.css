@@ -44,5 +44,5 @@
  --surface-highlight:var(--aetiva-surface-2);--panel-edge:var(--aetiva-line-soft);--grid-line:var(--aetiva-line-soft);--color-border:var(--border);
  --control-surface:var(--aetiva-surface-1);--depth:var(--aetiva-shadow);--radius:var(--radius-button);
  --chart-1:var(--aetiva-navy);--chart-2:var(--aetiva-mineral);--chart-3:var(--aetiva-success);--chart-4:var(--aetiva-warning);--chart-5:var(--aetiva-blueprint);
- --success:var(--aetiva-success);--warning:var(--aetiva-warning);--boot-accent:var(--foreground);
+ --success:var(--aetiva-success);--warning:var(--aetiva-warning);--boot-accent:var(--primary);
 }

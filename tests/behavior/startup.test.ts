@@ -8,6 +8,10 @@ test('UX-002 the original boot design is available without a minimum display gat
   assert.ok(!source.includes('setElapsed'),'loading must not wait for the previous one-second gate');
   const boot=readFileSync('components/boot-sequence.tsx','utf8');
   assert.ok(boot.includes('aetiva-symbol.svg?inline')&&boot.includes('aetiva-wordmark.svg?inline'),'first-frame brand must not wait for two authenticated asset requests');
+  // The original two-sided connecting rails and the two-line track (restored 2026-11-29) stay part of the launch.
+  assert.ok(boot.includes('<div className="boot-rail boot-left"/><div className="boot-rail boot-right"/>')&&boot.includes('<div className="boot-track"><i/><i/></div>'),'launch keeps the original connecting lines');
+  const css=readFileSync('app/styles/interface.css','utf8');
+  assert.ok(css.includes('@keyframes boot-left')&&css.includes('@keyframes boot-right')&&css.includes('.boot-track i+i{animation-name:boot-right}'),'connecting lines keep their original motion');
 });
 
 test('UX-002 one startup stays loading through origin, verified identity and actual task hydration',()=>{

@@ -223,9 +223,12 @@ const measureNavigation = (page: Page, name: string, heading: string) => page.ev
     const target = (a.effect as KeyframeEffect | null)?.target;
     return target instanceof Element && workspace.contains(target) && a.playState === 'running';
   });
-  const maxEnd = Math.max(0, ...running.map(a => Number(a.effect?.getComputedTiming().endTime)));
+  // The page title keeps its original staggered entrance (restored 2026-11-29); everything else stays within 250 ms.
+  const inTitle = (a: Animation) => !!((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest('.page-heading');
+  const end = (list: Animation[]) => Math.max(0, ...list.map(a => Number(a.effect?.getComputedTiming().endTime)));
+  const maxEnd = end(running.filter(a => !inTitle(a))), titleEnd = end(running.filter(inTitle));
   if (Number.isFinite(maxEnd)) await Promise.all(running.map(a => a.finished.catch(() => undefined)));
-  return {synchronous, maxEndMs: Math.round(maxEnd), settledMs: Math.round(performance.now() - t0), animations: running.length};
+  return {synchronous, maxEndMs: Math.round(maxEnd), titleEndMs: Math.round(titleEnd), settledMs: Math.round(performance.now() - t0), animations: running.length};
 }, {name, heading});
 
 test.describe('navigation motion (Phase 4b)', () => {
@@ -242,6 +245,7 @@ test.describe('navigation motion (Phase 4b)', () => {
       expect(sample.synchronous, 'no timer or frame wait before the view switches').toBe(true);
       expect(sample.animations, 'the entrance runs').toBeGreaterThan(0);
       expect(sample.maxEndMs, 'entrance (delay + duration) within 250 ms').toBeLessThanOrEqual(250);
+      expect(sample.titleEndMs, 'page title: the original 70 ms + 360 ms entrance').toBeLessThanOrEqual(430);
     }
   });
   test('the new view is interactive while its entrance runs', async ({page}) => {
@@ -370,8 +374,9 @@ test.describe('state-change motion (Phase 4c)', () => {
     await expect(boot).toHaveAttribute('role', 'status');
     const orbit = boot.locator('svg.brand-mark-launch .brand-orbit');
     await expect(orbit).toHaveCount(2);
-    // Brand motion: the orbit draw and the large node landing finish within the 560 ms brand duration.
-    const timing = await page.evaluate(() => document.getAnimations().map(a => Number(a.effect?.getComputedTiming().endTime)));
+    // Brand motion: the orbit draw and the large node landing finish within the 560 ms brand duration. (The restored
+    // connecting rails and track keep their original 850 ms / 1 s and are cut short by readiness like the rest.)
+    const timing = await page.evaluate(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect | null)?.target?.closest('.boot-brand')).map(a => Number(a.effect?.getComputedTiming().endTime)));
     expect(Math.max(...timing)).toBeLessThanOrEqual(560);
     const gap = await page.evaluate(() => new Promise<number>(resolve => {
       let readyAt = 0;
@@ -393,3 +398,79 @@ test.describe('state-change motion (Phase 4c)', () => {
   });
 });
 
+// Restored visual features (2026-11-29): the original connecting lines, title entrance and liquid-glass material.
+test.describe('restored visual features', () => {
+  test.use({reducedMotion: 'no-preference'});
+  for (const theme of ['light', 'dark'] as const) {
+    test(`launch (${theme}): two rails and a two-line track that joins in the middle, in the brand colour`, async ({page}) => {
+      await page.goto(`/tests/visual/harness.html?theme=${theme}&bootDemo=600000`, {waitUntil: 'commit'});
+      const boot = page.locator('.boot-sequence');
+      await expect(boot.locator('.boot-rail')).toHaveCount(2);
+      await expect(boot.locator('.boot-track i')).toHaveCount(2);
+      const r = await page.evaluate(() => {
+        const anim = (el: Element) => el.getAnimations().map(a => ({name: (a as CSSAnimation).animationName, ms: Number(a.effect?.getTiming().duration)}))[0];
+        const rails = [...document.querySelectorAll('.boot-rail')], halves = [...document.querySelectorAll('.boot-track i')];
+        const named = [...rails, ...halves].map(anim);
+        for (const a of document.getAnimations()) a.finish();
+        const [L, R] = halves.map(h => h.getBoundingClientRect()), T = document.querySelector('.boot-track')!.getBoundingClientRect();
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+        const probe = document.createElement('i'); probe.style.color = accent; document.body.append(probe);
+        const accentRgb = getComputedStyle(probe).color; probe.remove();
+        return {named, join: Math.abs(L.right - R.left), fill: Math.abs(L.left - T.left) + Math.abs(R.right - T.right),
+          halfColor: getComputedStyle(halves[0]).backgroundColor, accentRgb, railImage: getComputedStyle(rails[0]).backgroundImage};
+      });
+      expect(r.named).toEqual([{name: 'boot-left', ms: 850}, {name: 'boot-right', ms: 850}, {name: 'boot-left', ms: 1000}, {name: 'boot-right', ms: 1000}]);
+      expect(r.join, 'the two halves meet').toBeLessThanOrEqual(0.5);
+      expect(r.fill, 'together they span the track').toBeLessThanOrEqual(0.5);
+      expect(r.halfColor).toBe(r.accentRgb);
+      expect(r.railImage).toContain('linear-gradient');
+    });
+  }
+
+  test('title: the original entrance slides in from the left with a short stagger', async ({page}) => {
+    await openHarness(page);
+    const t = await page.evaluate(() => {
+      const pick = (sel: string) => { const s = getComputedStyle(document.querySelector(sel)!); return [s.animationName, s.animationDuration, s.animationDelay]; };
+      const frames = (document.querySelector('.page-heading h1')!.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
+      return {eyebrow: pick('.page-heading .eyebrow'), h1: pick('.page-heading h1'), from: frames[0]?.transform};
+    });
+    expect(t.eyebrow).toEqual(['aevia-title-flow', '0.3s', '0.035s']);
+    expect(t.h1).toEqual(['aevia-title-flow', '0.36s', '0.07s']);
+    if (t.from) expect(t.from).toBe('translateX(-8px)');
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`liquid glass (${theme}): floating layers use the original blur, saturation and translucency`, async ({page}) => {
+      await openHarness(page, {theme});
+      // Computed colours arrive as rgb()/rgba() or, from color-mix(), as color(srgb r g b / a).
+      const alpha = (c: string) => { const m = c.match(/\/\s*([0-9.]+)\s*\)$/) || c.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)$/); return m ? Number(m[1]) : 1; };
+      const side = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-slot=sidebar-inner]')!); return [s.backdropFilter, s.backgroundColor]; });
+      expect(side[0]).toBe('blur(28px) saturate(1.2)');
+      expect(alpha(side[1])).toBeLessThan(1);
+      // A regular dialog (the command-palette placement keeps a solid surface for positioning, as in the original).
+      await page.getByRole('button', {name: /编辑/}).first().click();
+      await expect(page.locator('[data-slot=dialog-content]')).toBeVisible();
+      const dlg = await page.evaluate(() => {
+        const c = getComputedStyle(document.querySelector('[data-slot=dialog-content]')!), o = getComputedStyle(document.querySelector('[data-slot=dialog-overlay]')!);
+        return [c.backdropFilter, c.backgroundColor, o.backdropFilter];
+      });
+      expect(dlg[0]).toBe('blur(32px)');
+      expect(alpha(dlg[1])).toBeLessThan(1);
+      expect(dlg[2]).toBe('blur(6px)');
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({width: 390, height: 844});
+      await expect(page.locator('.mobile-nav')).toBeVisible();
+      const nav = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.mobile-nav')!); return [s.backdropFilter, s.backgroundColor]; });
+      expect(nav[0]).toBe('blur(28px)');
+      expect(alpha(nav[1])).toBeLessThan(1);
+    });
+  }
+
+  test('liquid glass: reduced transparency falls back to solid surfaces', async ({page, context}) => {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-transparency', value: 'reduce'}]});
+    await openHarness(page);
+    const side = await page.evaluate(() => getComputedStyle(document.querySelector('[data-slot=sidebar-inner]')!).backdropFilter);
+    expect(side).toBe('none');
+  });
+});
