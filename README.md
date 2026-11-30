@@ -1,88 +1,340 @@
+<div align="center">
+
 # AETIVA
 
-A private Personal Life OS: Today, Timeline, and Life connect daily action to long-term goals and projects. Reward points remain independent from Momentum trends.
+### Personal Adaptive Life System
 
-## Current state: 1.0.0, maintenance mode
+**Make starting easier. Make progress visible. Make restarting possible.**
 
-- **Release:** v1.0.0 (2026-11-30), source `04e4349`. Visual Refresh A (Oxford Navy and Warm Ivory, new brand symbol and wordmark), the Chinese/English interface, the motion pass, and the restored launch connecting lines, page-title entrance and liquid-glass material. Details in [docs/release/CHANGELOG.md](docs/release/CHANGELOG.md) and [the release record](docs/release/release-1.0.0-2026-11-30.md).
-- **Live:** Cloudflare Worker `aetiva-staging` at https://aetiva-staging.esbmango.workers.dev behind Cloudflare Access; version `979f5d35-a4ea-4639-9989-6bebcf07b240`; D1 database `aetiva-staging` (`6d84ee25-5f45-4c9c-ad4d-8d9d76c25096`); writer Protocol 2.
-- **Mode:** maintenance only, meaning fixes and security updates, no new features. Personalized models, training and external data transfer stay off (`RELEASE_CAPABILITIES`).
+A private Life OS connecting daily action, long-term goals, and behavioral intelligence.
 
-### Release and rollback
+[![Release](https://img.shields.io/badge/release-v1.0.0-14283F?style=flat-square)](https://github.com/Esbmango/Aevia/releases/tag/v1.0.0)
+![Status](https://img.shields.io/badge/status-maintenance-596B80?style=flat-square)
+![Privacy](https://img.shields.io/badge/design-privacy_first-657B72?style=flat-square)
 
-1. `npm run release:check` must report `allowed`. A change to a protected path needs its own one-time compatibility review and floor update first (see `docs/release/`).
-2. Back up: `wrangler d1 time-travel info aetiva-staging --json`, then `wrangler d1 export aetiva-staging --remote --output <file>`.
-3. Build: `node scripts/build-staging-app.mjs`.
-4. Deploy: `node node_modules/wrangler/bin/wrangler.js deploy --config staging/web.wrangler.json --no-bundle --keep-vars`.
-5. Verify with `wrangler deployments status --name aetiva-staging`: one version at 100%, bindings and variables unchanged, anonymous requests still sent to Access.
-6. Roll back with `wrangler rollback <version> --name aetiva-staging`: first `6ad673d3-e53b-4ecd-9bae-da4dbd0e48ca` (1d317fa), then `7f024ad4-038c-4105-b44e-1f7f3036b3a9` (bf835cc). Both are Protocol 2; never roll back to a Protocol 1 version. A rollback changes no data.
+[Open AETIVA](https://aetiva-staging.esbmango.workers.dev) · [Release Notes](docs/release/CHANGELOG.md) · [Architecture](docs/ml/architecture.md) · [Privacy](docs/ml/privacy-threat-model.md)
 
-## Run locally
+</div>
 
-Requires Node.js 22.13 or newer. From a fresh clone:
+> [!NOTE]
+> AETIVA is a private, access-controlled project. Version 1.0.0 was released on November 30, 2026. Phase I development is complete; the project is now in maintenance mode. The live application requires Cloudflare Access authentication.
 
-```sh
+<p align="center">
+  <img src="docs/assets/screenshots/today-light-en.png" alt="AETIVA Today workspace in light mode with an active independent activity timer" width="100%" />
+</p>
+
+## Overview
+
+AETIVA is designed around a practical question: how can a personal system make it easier to turn intention into action, sustain progress, and return after an interruption?
+
+Rather than treating productivity as a single score, AETIVA brings everyday execution, time, and long-term progress into a connected workspace. Its behavioral intelligence foundation explores how future personalization could support individual execution patterns without turning inactivity into failure or using points to penalize users.
+
+### Design principles
+
+| Principle | Approach |
+| :--- | :--- |
+| **Start** | Make the next action clear and manageable. |
+| **Sustain** | Support execution with focus sessions and visible progress. |
+| **Restart** | Make returning after an interruption part of the workflow. |
+| **Understand** | Explain rule-based recommendations and expose their limitations. |
+| **Respect** | Keep optional behavioral collection consent-based and user-controlled. |
+
+## Core experience
+
+| Workspace | Purpose | Capabilities |
+| :--- | :--- | :--- |
+| **Today** | Daily execution | Tasks, daily objectives, events, spending, fitness, Focus, and linked progress |
+| **Timeline** | Temporal context | Existing and recurring records, target dates, completed actions, and time sessions in a seven-day window |
+| **Life** | Long-term organization | Goals, projects, reading, fitness, finance, notes, and settings |
+
+### Execution and progress
+
+- Editable tasks and recurring to-dos; completion creates the next occurrence where applicable.
+- Daily mission templates snapshotted by date; calendar weekly repeats support multiple weekdays and an end date.
+- Server-timestamped activity sessions that survive closing the page, with one active session per account.
+- Goal and project contributions linked to tasks, daily objectives, books, and workouts.
+- Full daily completion or Bonus earns the configured contribution; partial completion earns reward points only.
+- Contributions are idempotent, reversible through undo, and preserve historical amounts. Target progress combines a manual baseline and contributions, capped at 100%.
+- Momentum compares the latest two complete seven-day windows and reports recorded time separately. Reward points are independent; missing data never fabricates progress.
+- Weekly time reports use America/New_York, account for DST, clip sessions across week boundaries, exclude future time, and classify untracked elapsed time as Other.
+- Account-scoped editable sidebar slogan with dated history, restore-to-editor, and confirmed history deletion.
+
+### Visual identity
+
+Version 1.0.0 introduces Visual Refresh A: Oxford Navy and Warm Ivory, a new brand symbol and wordmark, bilingual Chinese/English UI, and refined motion. It retains the original Connecting double rails, page-title entrance, and liquid-glass surfaces on the sidebar, mobile navigation, dialogs, and running timer. Content cards and the command panel remain solid. Reduced-motion and reduced-transparency preferences are respected by the relevant effects.
+
+The PWA provides an offline fallback page. Application assets are fetched from the network; the Service Worker is not a full offline editing system.
+
+## Product screenshots
+
+Actual desktop captures of the v1.0.0 interface, showing the English and Chinese UI, light and dark appearance, the Today, Timeline and Life workspaces, and task execution. User-entered text is retained in its original language.
+
+### Appearance and language
+
+| Midnight · English | Warm Ivory · 中文 |
+| :---: | :---: |
+| ![Today in dark mode](docs/assets/screenshots/today-dark-en.png) | ![Today in Chinese](docs/assets/screenshots/today-light-zh.png) |
+
+### Task execution
+
+Turn a to-do into a manageable next step. The execution view supports starting the current step, making it smaller, switching or skipping it for now, reviewing the full plan, and accessing interruption and recovery points.
+
+![To-do execution view showing a next step, task breakdown controls and recovery points](docs/assets/screenshots/task-execution.png)
+
+### Timeline
+
+Review completed actions and active time sessions along a chronological life line.
+
+![Timeline workspace](docs/assets/screenshots/timeline.png)
+
+### Life
+
+| Linked goal progress | Training and workout plans |
+| :---: | :---: |
+| ![Life goal progress](docs/assets/screenshots/life-goals.png) | ![Training workout plan](docs/assets/screenshots/life-training.png) |
+
+## Behavioral Intelligence Engine
+
+**AETIVA-ML-002** establishes the foundations for future behavior-adaptive execution.
+
+```mermaid
+flowchart LR
+    A[Task lifecycle actions] --> B{Consent and unlocked vault}
+    B -->|Allowed| C[Encrypted device-local behavioral vault]
+    B -->|Not allowed| D[No behavioral collection]
+    C --> E[User-requested task-scoped rule]
+    E --> F[DecisionTrace validation]
+    F --> G[Explanation and override controls]
+    H[Synthetic datasets] --> I[Offline ML training and evaluation]
+    I --> J[Synthetic evaluation report]
+```
+
+This is a conceptual view of the behavioral pipeline, not a production deployment topology. The synthetic training pipeline is separate from real-user behavioral records.
+
+| Component | Current implementation |
+| :--- | :--- |
+| Behavioral signals | Optional explicit start, block, resume, complete, and reopen events tied to successful saves; no task titles or notes in events |
+| Rule-based support | User-requested, task-scoped rules with provenance, reliability limitations, overrides, and expandable DecisionTrace |
+| Verifiability | Automatic trace validation before presentation, even when audit details remain closed |
+| Prediction interfaces | Separate start and conditional-completion interfaces; mature/censored outcome cohorts |
+| Offline evaluation | Temporal splits, deterministic logistic regression, held-out calibration and evaluation on synthetic datasets only |
+| Personalized inference | Disabled in production |
+| Real-user training and behavioral data transfer | Disabled |
+
+> [!IMPORTANT]
+> No trained personalized real-user model exists in v1.0.0. Synthetic evaluation metrics demonstrate the pipeline, not real-user predictive accuracy. Optional collection and rule consent default off; core tasks, timelines, and rewards work without tracking. Corrections never reduce points or create failure labels.
+
+## System architecture
+
+```mermaid
+flowchart TD
+    U[Authenticated user] --> A[Cloudflare Access]
+    A --> W[Cloudflare Worker - Protocol 2]
+    W --> S[Web application assets]
+    W --> API[Authenticated state API]
+    API --> D1[(Cloudflare D1)]
+    S --> V[Encrypted device-local behavioral vault]
+    S --> P[Device-local preferences]
+    S --> SW[Service Worker offline fallback]
+```
+
+The diagram is a high-level logical view. Account records are persisted in D1; optional behavioral data are stored separately in the device-local vault. Device-local preferences are not the account source of record.
+
+| Layer | Technology / mechanism |
+| :--- | :--- |
+| Interface | React / TSX, TypeScript, responsive web UI |
+| Hosting | Cloudflare Workers and static assets |
+| Authentication | Cloudflare Access and authenticated identity |
+| Persistence | Cloudflare D1, optimistic revision checks |
+| Database modeling | Drizzle schema and SQL migrations |
+| Offline fallback | Service Worker and PWA assets |
+| Behavioral intelligence | Consent-based local vault, rule validation, synthetic ML pipeline |
+| Release integrity | Compatibility gate, backups, version verification, rollback |
+
+### Persistence and consistency
+
+Conflicting writes fail explicitly rather than overwriting newer changes. State version 2 provides defaults for older records; outdated writers are rejected to prevent field loss. Legacy state saves preserve timing data. Amounts are separated by currency, without implicit FX conversion. Historical progress and reward records are retained.
+
+## Privacy and security
+
+AETIVA separates account records from optional behavioral collection. The latter requires explicit consent and an unlocked encrypted device-local vault. Users can inspect, export, revoke permissions, change their local passphrase, or delete behavioral records in Settings → Privacy and personalization (隐私与个性化).
+
+<details>
+<summary>Privacy guarantees and limitations</summary>
+
+- Page close, backgrounding, inactivity, identity changes, and storage errors lock the vault session.
+- Deletion and revocation invalidate pending writes and traces; retention is enforced on access.
+- No real features, predictions, or trained models are persistently cached.
+- Behavioral exports are explicit, unencrypted downloads; there is no passphrase recovery service.
+- Local encryption cannot protect an already compromised unlocked browser.
+- Exported copies, backups, and other devices cannot be remotely erased.
+- Tests are not security or compliance certification; browser-specific and manual verification limits remain documented.
+
+</details>
+
+See the [privacy threat model](docs/ml/privacy-threat-model.md) and [DecisionTrace contract](docs/ml/decision-traces.md).
+
+## Getting started
+
+### Requirements
+
+- Node.js 22.13 or newer
+- npm
+- Repository access
+
+The following commands describe the existing local Sites preview workflow; they do not deploy the daily-use Cloudflare Worker.
+
+```bash
 npm run install:ci
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_futuristic_magneto.sql
+```
+
+Initialize a **fresh local database only**:
+
+```bash
+node --import ./scripts/sites-env.mjs \
+  ./node_modules/wrangler/bin/wrangler.js d1 execute DB \
+  --local --config dist/server/wrangler.json \
+  --persist-to .wrangler/state \
+  --file drizzle/0000_futuristic_magneto.sql
+```
+
+Start the local development server:
+
+```bash
 npm run dev
 ```
 
-Run the SQL command only when initializing a fresh local database. Open the local URL printed by the development server. Keep this development server bound to localhost. GitHub stores the source; production hosting and authentication remain on Sites.
+Open the URL printed by the server and keep it bound to localhost. The portable Sites preview supplies a development-only identity; production requires authenticated identity. For local schema changes, use `npm run db:generate` and apply pending SQL through the generated local Wrangler configuration. Never replay applied migrations. Follow the release documentation for daily-use database operations; the local preview workflow is not the production publishing procedure.
 
- The portable Sites preview supplies a development-only identity. Production requests require the platform's authenticated user headers; user records are isolated by that identity.
+### Tests and demos
 
-## Persistence
-
-Cloudflare D1 stores user state with optimistic revision checks. Conflicting writes fail explicitly instead of overwriting newer changes. Daily mission templates are snapshotted by day. Amounts are separated by currency; there is no implicit FX conversion. Recurring to-dos create their next occurrence when completed. Calendar weekly repeats support multiple weekdays and an end date. Device-local preferences are not the source of record.
-
-Generate migrations with `npm run db:generate`. For local preview, build once and apply pending SQL with Wrangler using the generated `dist/server/wrangler.json` and `.wrangler/state`. Never replay applied migrations. Sites applies production migrations during publishing.
-
-## Structure
-
-- `app/page.tsx`: responsive workspace and module views
-- `components/life-editor.tsx`: record editors
-- `lib/life.ts`: validated models, recurrence and scoring
-- `app/api/state/route.ts`: authenticated load/save with revision checks
-- `db/schema.ts`, `drizzle/`: persistent schema and migrations
-
-## V1 boundaries
-
-Manual finance entries; no bank integration or exchange-rate conversion. To-do due dates appear in-app; there are no OS push notifications. Reading/workout-to-goal automatic progress and an AI chat assistant are future additions. All primary records support editable text. Data can be exported as JSON from Settings. The current per-account save payload is limited to 2 MB and reports an error before exceeding it.
-
-WebMCP exposes a read-only today summary and a tool to stage a new to-do editor. It never silently commits a task.
-
-## Activity timing
-Custom activities have server-timestamped start/stop sessions. One active session per account; revision checks prevent concurrent overlap. The timer survives closing the page. Weekly reports use Monday–Sunday in America/New_York, clip cross-week sessions, account for DST, and put elapsed but untracked time in Other. The current week excludes future time. Completed weeks are derived from saved sessions without requiring a notification scheduler. Legacy state saves preserve all timing data.
-
-## Life line and linked progress
-Today prioritizes tasks, events, spending, fitness, and Focus; longer-term progress follows. Timeline combines existing records, recurring events, target dates, completed actions, and time sessions in a seven-day window around any selected date. Life contains goals, projects, reading, fitness, finance, notes, and settings.
-
-Link tasks, daily objectives, books, or workouts to a goal/project and choose a percentage contribution. Full daily completion or Bonus earns that contribution; partial completion earns reward points only. Credits are keyed by action (daily objectives also by date), so retries cannot duplicate them, and undo withdraws the credit. Target progress is the manual baseline plus contributions, capped at 100%. Historical contributions retain their amount even if the source is edited later.
-
-Momentum compares completion counts across the latest two complete seven-day windows and shows recorded time separately. It is not a combined life score. No-data states never fabricate progress. Existing point rewards and accumulated records are retained.
-
-The sidebar slogan is editable, with dated prior versions, restore-to-editor, and confirmed history deletion. It is saved with the account in D1. State version 2 supplies defaults for old records and rejects writes from outdated clients to avoid dropping new fields. The database schema is unchanged. The opening animation joins two rails at the center and respects reduced-motion preferences.
-
-## Behavioral Intelligence Engine (AETIVA-ML-002)
-
-Optional task lifecycle tracking now connects successful task saves to the encrypted device-local behavioral vault. Start, block, resume, complete and reopen are explicit actions; silence is never a failure. Collection requires an unlocked vault and current consent. Tasks, timelines and points continue working without tracking. Events omit task titles and notes, and are separate from the existing D1 task source of record.
-
-Task rows offer a user-requested, task-scoped rule with an adjacent explanation, data provenance, reliability limitations, override controls and expandable DecisionTrace. The automatic gate validates the trace before presentation, even if audit details remain closed. Corrections never reduce points or create failure labels.
-
-M2 adds separate start and conditional-completion interfaces, mature/censored outcome cohorts, temporal splits, deterministic logistic regression, held-out calibration and evaluation. **The trainer only accepts synthetic datasets. Production personalized inference, real-data training and behavioral data transfers remain disabled.** No trained personalized real-user model exists. No M3/M4 or Laurentina changes are included.
-
-```sh
+```bash
 npm test
 npx tsc --noEmit
 npm run demo:behavior
 npm run demo:prediction
 ```
 
-The prediction demo uses explicitly synthetic fixtures and writes `outputs/ml002-synthetic-evaluation.json`. Those metrics test the pipeline, not real-user accuracy. No new dependencies are required. See [architecture and interfaces](docs/ml/architecture.md), [behavioral schema](docs/ml/behavioral-data-schema.md), [evaluation and cold-start behavior](docs/ml/model-evaluation.md), [implementation ledger](docs/ml/trusted-integration.md) and [actual verification results](docs/ml/ml002-verification.md).
+The prediction demo uses synthetic fixtures and writes `outputs/ml002-synthetic-evaluation.json`. It does not require new dependencies or train on real-user data.
 
-### Privacy and verifiability gate
+## Repository structure
 
-Read the [threat model](docs/ml/privacy-threat-model.md) and [DecisionTrace contract](docs/ml/decision-traces.md). In Settings → 隐私与个性化, users can create/unlock an encrypted device-local vault, control collection/personalization/rule consent, inspect/export records, revoke permissions, change the local passphrase or delete behavioral data. Optional consent defaults off; exports are explicit unencrypted downloads. No passphrase recovery service exists.
+```text
+Aevia/
+├── app/
+│   ├── page.tsx                 # Responsive workspace and module views
+│   └── api/state/route.ts      # Authenticated state load/save
+├── components/
+│   └── life-editor.tsx         # Record editors
+├── lib/
+│   └── life.ts                 # Validation, recurrence, and scoring
+├── db/
+│   └── schema.ts               # Persistent schema
+├── drizzle/                    # SQL migrations
+├── scripts/                    # Build and release tooling
+├── docs/
+│   ├── ml/                     # ML architecture and verification
+│   └── release/                # Release records and compatibility policy
+└── README.md
+```
 
-Page close, backgrounding, inactivity, identity changes and storage errors lock the session. Deletion/revocation invalidate pending writes and traces; no real features, predictions or trained models are persistently cached. Local ciphertext does not protect an already compromised unlocked browser. Retention runs on access. Exported copies, backups and other devices cannot be remotely erased. Tests are not security or compliance certification; browser-specific and manual verification limits are documented separately.
+Selected paths, not an exhaustive repository tree.
+
+## Release status
+
+| Item | v1.0.0 release record |
+| :--- | :--- |
+| Released | November 30, 2026 |
+| Deployment source | `04e4349` |
+| Release tag target | `d223dc5` |
+| Hosting | Cloudflare Worker `aetiva-staging` |
+| Writer protocol | Protocol 2 |
+| TypeScript | Passed |
+| Behavior tests | 284 / 284 passed |
+| Release tests | 14 / 14 passed |
+| PWA tests | 9 / 9 passed |
+| Visual and interaction tests | 490 passed |
+| ESLint | Existing baseline retained; not a clean lint claim |
+| Release gate | `allowed` |
+| Cloud isolation drill | Not performed; residual risk accepted |
+
+These are the recorded release-time results, not a live CI or security attestation. For exact version identifiers, deployment configuration and verification, see the [v1.0.0 release record](docs/release/release-1.0.0-2026-11-30.md).
+
+## Maintenance and operations
+
+Phase I is complete. Maintenance is limited to bug fixes and security updates; no new features, personalized production inference, real-user training, or behavioral data transfer are enabled. `RELEASE_CAPABILITIES` remains the controlling release configuration.
+
+<details>
+<summary>Release and rollback runbook</summary>
+
+### Before deployment
+
+1. Run `npm run release:check`; it must report `allowed`. Protected-path changes require a scoped compatibility review and floor update (see [release documentation](docs/release/)).
+2. Read the active Worker version and verify its compatibility, traffic, bindings, variables, and secret names. Record a compatible rollback target.
+3. Take a fresh D1 Time Travel bookmark and a full SQL export. Keep the backup outside the repository with restrictive permissions.
+
+```bash
+umask 077
+backup_dir="$HOME/AETIVA-backups/pre-release-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$backup_dir"
+wrangler d1 time-travel info aetiva-staging --json
+wrangler d1 export aetiva-staging --remote --output "$backup_dir/aetiva-staging.sql"
+```
+
+Record the bookmark and verify the export before proceeding; these snippets are not a substitute for the release gate or preflight checks.
+
+### Build and deploy
+
+```bash
+node scripts/build-staging-app.mjs
+node node_modules/wrangler/bin/wrangler.js deploy \
+  --config staging/web.wrangler.json --no-bundle --keep-vars
+```
+
+After deployment, run:
+
+```bash
+wrangler deployments status --name aetiva-staging
+```
+
+Verify one intended version at 100% traffic, unchanged bindings, variables and secret names, Access interception of anonymous requests, and basic authenticated functionality.
+
+### Rollback
+
+Use `wrangler rollback` with the verified compatible version ID and `--name aetiva-staging`. The v1.0.0 release's recorded preferred rollback source is `1d317fa`; `bf835cc` is the older fallback. Full IDs are in the [release record](docs/release/release-1.0.0-2026-11-30.md) and the original release evidence. Reread the current deployment and verify rollback compatibility before acting on any historical ID.
+
+Never roll back to Protocol 1. A Worker rollback does not restore D1 data. Any destructive database recovery requires separate approval and reconciliation of intervening writes.
+
+</details>
+
+## Scope and limitations
+
+- Finance entries are manual; no bank integration or FX conversion.
+- To-do deadlines appear in-app; no OS push notifications.
+- Reading/workout automatic goal progress and a general AI chat assistant are not part of this release; explicit linked contributions remain supported.
+- Account state can be exported as JSON in Settings; each account save payload is limited to 2 MB, with an explicit error before exceeding the limit.
+- WebMCP exposes a read-only Today summary and a tool to stage a new to-do editor; it never silently commits a task.
+- English default texts for new to-dos and exercises may be persisted in English. Further accessibility improvements, i18n-3, and existing lint issues remain technical debt.
+
+## Documentation
+
+| Topic | Reference |
+| :--- | :--- |
+| Release history | [CHANGELOG](docs/release/CHANGELOG.md) |
+| v1.0.0 deployment | [Release record](docs/release/release-1.0.0-2026-11-30.md) |
+| ML architecture | [Architecture and interfaces](docs/ml/architecture.md) |
+| Behavioral data | [Behavioral schema](docs/ml/behavioral-data-schema.md) |
+| Evaluation | [Model evaluation and cold-start behavior](docs/ml/model-evaluation.md) |
+| Implementation | [Trusted integration ledger](docs/ml/trusted-integration.md) |
+| Verification | [ML-002 verification](docs/ml/ml002-verification.md) |
+| Privacy | [Threat model](docs/ml/privacy-threat-model.md) |
+| Explainability | [DecisionTrace contract](docs/ml/decision-traces.md) |
+
+---
+
+<div align="center">
+
+**AETIVA** · Phase I complete · Built for everyday life.
+
+</div>
