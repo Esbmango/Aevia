@@ -2,6 +2,21 @@
 
 A private Personal Life OS: Today, Timeline, and Life connect daily action to long-term goals and projects. Reward points remain independent from Momentum trends.
 
+## Current state: 1.0.0, maintenance mode
+
+- **Release:** v1.0.0 (2026-11-30), source `04e4349`. Visual Refresh A (Oxford Navy and Warm Ivory, new brand symbol and wordmark), the Chinese/English interface, the motion pass, and the restored launch connecting lines, page-title entrance and liquid-glass material. Details in [docs/release/CHANGELOG.md](docs/release/CHANGELOG.md) and [the release record](docs/release/release-1.0.0-2026-11-30.md).
+- **Live:** Cloudflare Worker `aetiva-staging` at https://aetiva-staging.esbmango.workers.dev behind Cloudflare Access; version `979f5d35-a4ea-4639-9989-6bebcf07b240`; D1 database `aetiva-staging` (`6d84ee25-5f45-4c9c-ad4d-8d9d76c25096`); writer Protocol 2.
+- **Mode:** maintenance only, meaning fixes and security updates, no new features. Personalized models, training and external data transfer stay off (`RELEASE_CAPABILITIES`).
+
+### Release and rollback
+
+1. `npm run release:check` must report `allowed`. A change to a protected path needs its own one-time compatibility review and floor update first (see `docs/release/`).
+2. Back up: `wrangler d1 time-travel info aetiva-staging --json`, then `wrangler d1 export aetiva-staging --remote --output <file>`.
+3. Build: `node scripts/build-staging-app.mjs`.
+4. Deploy: `node node_modules/wrangler/bin/wrangler.js deploy --config staging/web.wrangler.json --no-bundle --keep-vars`.
+5. Verify with `wrangler deployments status --name aetiva-staging`: one version at 100%, bindings and variables unchanged, anonymous requests still sent to Access.
+6. Roll back with `wrangler rollback <version> --name aetiva-staging`: first `6ad673d3-e53b-4ecd-9bae-da4dbd0e48ca` (1d317fa), then `7f024ad4-038c-4105-b44e-1f7f3036b3a9` (bf835cc). Both are Protocol 2; never roll back to a Protocol 1 version. A rollback changes no data.
+
 ## Run locally
 
 Requires Node.js 22.13 or newer. From a fresh clone:
