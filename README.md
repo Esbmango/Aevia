@@ -2,9 +2,7 @@
 
 # AETIVA
 
-### Personal Adaptive Life System
-
-**Make starting easier. Make progress visible. Make restarting possible.**
+### Personal Adaptive Life System / Schedule
 
 A private Life OS connecting daily action, long-term goals, and behavioral intelligence.
 
